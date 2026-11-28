@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 from app.database import Base
 import app.models  # noqa: register all models
 from app.models.core.user import User
@@ -25,9 +26,10 @@ from app.utils.security import get_password_hash
 from app.utils.validators import ensure_one_manager_per_team, validate_manager_constraints_for_user
 from fastapi import HTTPException
 
-# Use an in-memory SQLite database for isolation
-TEST_DB_URL = "sqlite:///./test_constraints.db"
-engine = create_engine(TEST_DB_URL, connect_args={"check_same_thread": False})
+# In-memory SQLite, private to this process: a shared file let two concurrent runs drop each other's tables.
+engine = create_engine(
+    "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+)
 TestSession = sessionmaker(bind=engine)
 
 PASS = 0
@@ -199,9 +201,5 @@ if __name__ == "__main__":
     print("\n" + "=" * 60)
     print(f"  RESULTS: {PASS} passed, {FAIL} failed")
     print("=" * 60)
-
-    # Cleanup test database
-    if os.path.exists("test_constraints.db"):
-        os.remove("test_constraints.db")
 
     sys.exit(1 if FAIL > 0 else 0)

@@ -1,5 +1,5 @@
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy import create_engine, event, text
+from sqlalchemy.orm import Session, sessionmaker, declarative_base
 from app.config import settings
 
 # Create database engine
@@ -27,6 +27,17 @@ engine = create_engine(database_url, **_engine_kwargs)
 
 # Session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+@event.listens_for(Session, "after_begin")
+def _utc_after_begin(session, transaction, connection) -> None:
+    """Naive DateTime columns hold UTC. A non-UTC server timezone would shift aware values and now().
+
+    Set per transaction (not per connection) so it also holds behind a transaction-mode pooler.
+    """
+    if connection.dialect.name == "postgresql":
+        connection.execute(text("SELECT set_config('TimeZone', 'UTC', true)"))
+
 
 # Base class for models (SQLAlchemy 2.0 style)
 Base = declarative_base()

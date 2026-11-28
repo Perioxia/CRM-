@@ -129,6 +129,18 @@ async def get_current_user(
     return user
 
 
+async def require_company_user(
+    current_user: User = Depends(get_current_user)
+) -> User:
+    """Reject users without a company (the platform admin) on routes that create or edit company-owned rows."""
+    if current_user.company_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Company context required"
+        )
+    return current_user
+
+
 async def require_admin(
     current_user: User = Depends(get_current_user)
 ) -> User:

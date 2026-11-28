@@ -69,7 +69,19 @@ def main():
             employee_num=4,
         )
 
-        session.add_all([purchase, sales, manager, md])
+        # Own sales login for e2e/inventory-flow.spec.js: the smoke specs use up sales.e2e's 10-per-5-min login budget.
+        inventory_sales = User(
+            email="sales.inventory.e2e@crm.local",
+            full_name="E2E Inventory Sales",
+            hashed_password=password,
+            role="sales",
+            company_id=company.id,
+            status="active",
+            is_active=True,
+            employee_num=5,
+        )
+
+        session.add_all([purchase, sales, manager, md, inventory_sales])
         session.flush()
 
         alpha_team = Team(
@@ -83,6 +95,7 @@ def main():
             TeamMembership(company_id=company.id, team_id=alpha_team.id, user_id=purchase.id),
             TeamMembership(company_id=company.id, team_id=alpha_team.id, user_id=sales.id),
             TeamMembership(company_id=company.id, team_id=alpha_team.id, user_id=manager.id),
+            TeamMembership(company_id=company.id, team_id=alpha_team.id, user_id=inventory_sales.id),
         ]
         session.add_all(memberships)
         session.flush()
@@ -94,6 +107,14 @@ def main():
             assigned_to_id=sales.id,
         )
         session.add(customer)
+        session.add(
+            Client(
+                company_id=company.id,
+                name="E2E Inventory Client",
+                email="e2e-inventory-client@crm.local",
+                assigned_to_id=inventory_sales.id,
+            )
+        )
         session.commit()
         print("E2E seed complete.")
     finally:

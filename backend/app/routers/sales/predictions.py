@@ -17,6 +17,7 @@ from app.utils.dependencies import (
     get_active_team_id,
     get_current_user,
     require_admin_or_md,
+    require_company_user,
 )
 
 router = APIRouter()
@@ -28,7 +29,7 @@ class TrainIn(BaseModel):
     kind: str = "deal_convert"
 
 
-@router.post("/train")
+@router.post("/train", dependencies=[Depends(require_company_user)])
 def train(payload: TrainIn, db: Session = Depends(get_db),
           current_user: User = Depends(require_admin_or_md)):
     if payload.kind not in _KINDS:
