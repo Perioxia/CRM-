@@ -15,9 +15,9 @@ from app.services.privacy.dsr import (
     export_me,
     get_or_create_settings,
 )
-from app.utils.dependencies import get_current_user, require_admin_or_md
+from app.utils.dependencies import get_current_user, require_admin_or_md, require_company_user
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_company_user)])
 
 
 class RetentionWrite(BaseModel):

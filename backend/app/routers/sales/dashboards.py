@@ -16,9 +16,10 @@ from app.utils.dependencies import (
     ensure_company_access,
     get_current_user,
     require_admin_or_md,
+    require_company_user,
 )
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_company_user)])
 
 _VALID_VIZ = {v.value for v in DashboardWidgetViz}
 

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
 from app.database import get_db
-from app.utils.dependencies import get_current_user, apply_company_scope, ensure_company_access, get_active_team_id, require_admin_or_md
+from app.utils.dependencies import get_current_user, apply_company_scope, ensure_company_access, get_active_team_id, require_admin_or_md, require_company_user
 from app.utils.audit import log_activity
 from app.models.core.user import User
 from app.models.core.team import Team
@@ -213,7 +213,7 @@ def _serialize_deal(deal: Deal, stage: PipelineStage, db: Session | None = None)
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_deal(payload: DealCreate, db: Session = Depends(get_db),
-                current_user: User = Depends(get_current_user),
+                current_user: User = Depends(require_company_user),
                 active_team_id: Optional[int] = Depends(get_active_team_id)):
     if payload.amount is not None and payload.amount < 0:
         raise HTTPException(status_code=400, detail="amount must be >= 0")
@@ -514,7 +514,7 @@ def reject_deal_route(
 
 
 @router.get("/board")
-def deal_board(db: Session = Depends(get_db), current_user: User = Depends(get_current_user),
+def deal_board(db: Session = Depends(get_db), current_user: User = Depends(require_company_user),
                active_team_id: Optional[int] = Depends(get_active_team_id),
                pipeline_id: Optional[int] = Query(None),
                view: Optional[str] = Query(None)):
@@ -618,7 +618,7 @@ def _serialize_stage(s: PipelineStage) -> dict:
 
 
 @router.get("/pipelines")
-def list_pipelines(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def list_pipelines(db: Session = Depends(get_db), current_user: User = Depends(require_company_user)):
     ensure_default_pipeline(db, current_user.company_id)
     pipelines = apply_company_scope(db.query(Pipeline), Pipeline, current_user).order_by(Pipeline.id).all()
     return {"items": [_serialize_pipeline(p) for p in pipelines]}

@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const USERS = {
   purchase: { email: 'purchase.e2e@crm.local', password: 'Passw0rd!', dashboard: '/purchase/dashboard' },
-  sales: { email: 'sales.e2e@crm.local', password: 'Passw0rd!', dashboard: '/sales/dashboard' },
+  sales: { email: 'sales.inventory.e2e@crm.local', password: 'Passw0rd!', dashboard: '/sales/dashboard' },
   manager: { email: 'manager.e2e@crm.local', password: 'Passw0rd!', dashboard: '/manager/dashboard' },
   md: { email: 'md.e2e@crm.local', password: 'Passw0rd!', dashboard: '/md/dashboard' },
 };
@@ -33,7 +33,7 @@ async function openRoleSession(browser, role) {
   return { context, page };
 }
 
-test.fixme('purchase add stock, sales order decrements, manager and md can see update', async ({ browser }) => {
+test('purchase add stock, sales order decrements, manager and md can see update', async ({ browser }) => {
   const soldQty = 3;
   const startingQty = 12;
   const expectedQty = startingQty - soldQty;
@@ -63,22 +63,21 @@ test.fixme('purchase add stock, sales order decrements, manager and md can see u
   await salesPage.getByRole('button', { name: 'Create Order' }).click();
   await expect(salesPage.getByRole('heading', { name: 'Create Draft Record' })).toBeVisible();
 
-  const selects = salesPage.locator('select');
-  // first <select> is client; index 0 is placeholder, index 1 is seeded E2E Client
-  await selects.nth(0).selectOption({ index: 1 });
-  const stockSelect = selects.nth(1);
-  // second <select> is stock item; index 0 is manual, index 1 is the new E2E stock
-  await stockSelect.selectOption({ index: 1 });
+  // The header team switcher is also a <select>, so find the client picker by its placeholder option.
+  const clientSelect = salesPage.locator('select').filter({ has: salesPage.locator('option', { hasText: 'Select a client...' }) });
+  await clientSelect.selectOption({ index: 1 });
+  // index 0 is "manual", index 1 is the stock item this test just added
+  await salesPage.locator('#order-stock-0').selectOption({ index: 1 });
 
   await salesPage.getByPlaceholder('Qty').first().fill(String(soldQty));
-  await salesPage.getByRole('button', { name: 'Initiate Approval' }).click();
+  await salesPage.getByRole('button', { name: 'Save Draft' }).click();
   await expect(salesPage.getByRole('heading', { name: 'Create Draft Record' })).toHaveCount(0);
   await salesSession.context.close();
 
   const managerSession = await openRoleSession(browser, 'manager');
   const managerPage = managerSession.page;
   await managerPage.goto('/manager/stock');
-  await managerPage.getByPlaceholder('Search by name / SKU / category').fill(sku);
+  await managerPage.getByPlaceholder('Search by name, SKU, or category').fill(sku);
   const managerRow = managerPage.locator('tr', { hasText: sku });
   await expect(managerRow).toBeVisible();
   await expect(managerRow).toContainText(`${expectedQty}pcs`);
@@ -87,7 +86,7 @@ test.fixme('purchase add stock, sales order decrements, manager and md can see u
   const mdSession = await openRoleSession(browser, 'md');
   const mdPage = mdSession.page;
   await mdPage.goto('/md/stock');
-  await mdPage.getByPlaceholder('Search by name / SKU / category').fill(sku);
+  await mdPage.getByPlaceholder('Search by name, SKU, or category').fill(sku);
   const mdRow = mdPage.locator('tr', { hasText: sku });
   await expect(mdRow).toBeVisible();
   await expect(mdRow).toContainText(`${expectedQty}pcs`);

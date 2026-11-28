@@ -1,10 +1,10 @@
 const { test, expect } = require('@playwright/test');
 
 const USERS = {
-  purchase: { email: 'purchase.e2e@crm.local', password: 'Passw0rd!', dashboard: '/purchase/dashboard', heading: 'Purchase Cockpit' },
-  sales: { email: 'sales.e2e@crm.local', password: 'Passw0rd!', dashboard: '/sales/dashboard', heading: 'Sales Dashboard' },
-  manager: { email: 'manager.e2e@crm.local', password: 'Passw0rd!', dashboard: '/manager/dashboard', heading: 'Team Dashboard' },
-  md: { email: 'md.e2e@crm.local', password: 'Passw0rd!', dashboard: '/md/dashboard', heading: 'Executive Cockpit' },
+  purchase: { email: 'purchase.e2e@crm.local', password: 'Passw0rd!', dashboard: '/purchase/dashboard', heading: 'Purchase' },
+  sales: { email: 'sales.e2e@crm.local', password: 'Passw0rd!', dashboard: '/sales/dashboard', heading: 'Sales' },
+  manager: { email: 'manager.e2e@crm.local', password: 'Passw0rd!', dashboard: '/manager/dashboard', heading: 'Team' },
+  md: { email: 'md.e2e@crm.local', password: 'Passw0rd!', dashboard: '/md/dashboard', heading: 'Director' },
 };
 
 async function login(page, user) {
@@ -37,7 +37,7 @@ test.describe('Frontend smoke (seeded E2E users)', () => {
       page.on('pageerror', (e) => errors.push(e.message));
 
       await login(page, user);
-      await expect(page.getByRole('heading', { name: user.heading })).toBeVisible({ timeout: 15000 });
+      await expect(page.getByRole('heading', { level: 1, name: user.heading, exact: true })).toBeVisible({ timeout: 15000 });
       await expect(page.getByText(/unable to load|please retry/i)).toHaveCount(0);
 
       expect(errors, `page errors: ${errors.join('; ')}`).toEqual([]);
@@ -48,7 +48,7 @@ test.describe('Frontend smoke (seeded E2E users)', () => {
     await login(page, USERS.sales);
     await page.goto('/sales/clients');
     await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible();
-    await expect(page.getByText(/displaying \d+ client|no clients found/i)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/^\d+ clients?$|no clients yet/i).first()).toBeVisible({ timeout: 15000 });
   });
 
   test('md: revenue page loads', async ({ page }) => {
@@ -61,7 +61,7 @@ test.describe('Frontend smoke (seeded E2E users)', () => {
   test('manager: leads list loads', async ({ page }) => {
     await login(page, USERS.manager);
     await page.goto('/manager/leads');
-    await expect(page.getByRole('heading', { name: 'Leads Pipeline' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Leads', exact: true })).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/unable to load|please retry/i)).toHaveCount(0);
   });
 
@@ -115,7 +115,7 @@ test.describe('Frontend smoke (seeded E2E users)', () => {
   test('md: teams overview loads', async ({ page }) => {
     await login(page, USERS.md);
     await page.goto('/md/teams');
-    await expect(page.getByRole('heading', { name: 'Teams Overview' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Teams', exact: true })).toBeVisible({ timeout: 15000 });
   });
 
   test('manager: team tasks loads', async ({ page }) => {
