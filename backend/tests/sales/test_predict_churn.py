@@ -32,3 +32,11 @@ def test_single_invoice_recent_low():
     out = churn_score([_days_ago(10)], NOW)
     assert out["invoice_count"] == 1
     assert out["band"] == "low"
+
+
+def test_churn_score_accepts_mixed_date_and_datetime():
+    from datetime import date, datetime
+    from app.services.predictions.churn import churn_score
+    out = churn_score([date(2026, 1, 10), datetime(2026, 3, 1, 9, 30)], datetime(2026, 6, 1, 12, 0))
+    assert out["invoice_count"] == 2
+    assert out["days_since_last_invoice"] == 92
