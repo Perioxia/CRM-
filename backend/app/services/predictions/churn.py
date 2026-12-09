@@ -11,15 +11,17 @@ def band_for(risk: float) -> str:
     return "high"
 
 
+def _as_day(value):
+    # paid_date is a Date and created_at a DateTime; compare on calendar days
+    return value.date() if hasattr(value, "date") else value
+
+
 def _days_between(later, earlier) -> int:
-    # accept date or datetime; compare on calendar days to avoid tz / date-vs-datetime issues
-    lo = later.date() if hasattr(later, "date") else later
-    eo = earlier.date() if hasattr(earlier, "date") else earlier
-    return (lo - eo).days
+    return (_as_day(later) - _as_day(earlier)).days
 
 
 def churn_score(event_dates: list, now) -> dict:
-    dates = sorted(event_dates)
+    dates = sorted(_as_day(d) for d in event_dates)
     count = len(dates)
     if count == 0:
         return {"risk": None, "band": None, "days_since_last_invoice": None,
