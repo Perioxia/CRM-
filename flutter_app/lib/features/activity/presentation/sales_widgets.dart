@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 import 'package:perioxia_crm/shared/widgets/status_badge.dart';
 
 /// A converted lead reads as "Client", as on the web.
@@ -138,6 +139,30 @@ class MutedText extends StatelessWidget {
     text,
     style: Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: color ?? context.desk.textSecondary),
+  );
+}
+
+/// How many records the list holds in all, once the server has said.
+class ListTotal extends StatelessWidget {
+  const ListTotal({super.key, required this.list, required this.label});
+
+  final PagedListController<Object?> list;
+
+  /// English source string.
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: list,
+    builder: (context, _) => list.total == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: MutedText('${list.total} ${context.t(label)}'),
+            ),
+          ),
   );
 }
 

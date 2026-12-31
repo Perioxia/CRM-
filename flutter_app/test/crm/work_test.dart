@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/features/clients/presentation/clients_list_screen.dart';
 import 'package:perioxia_crm/features/follow_ups/presentation/follow_ups_screen.dart';
+import 'package:perioxia_crm/features/leads/presentation/leads_list_screen.dart';
 import 'package:perioxia_crm/features/tasks/presentation/tasks_screen.dart';
 import 'package:perioxia_crm/shared/sheets/create_task_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
@@ -86,5 +88,16 @@ void main() {
     await pumpScreen(tester, server, const FollowUpsScreen());
     expect(find.text('CALL · Confirm site visit'), findsOneWidget);
     expect(find.textContaining('2 days overdue'), findsOneWidget);
+  });
+
+  testWidgets('the lead and client lists say how many there are', (
+    tester,
+  ) async {
+    await pumpScreen(tester, crmServer(), const LeadsListScreen());
+    expect(find.text('2 Leads'), findsOneWidget);
+
+    await pumpScreen(tester, crmServer(), const ClientsListScreen());
+    expect(find.text('2 Clients'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

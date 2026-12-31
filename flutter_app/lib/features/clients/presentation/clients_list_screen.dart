@@ -55,6 +55,7 @@ class _ClientsListScreenState extends ConsumerState<ClientsListScreen> {
             },
           ),
         ),
+        ListTotal(list: _clients, label: 'Clients'),
         Expanded(
           child: PagedListView<Client>(
             controller: _clients,

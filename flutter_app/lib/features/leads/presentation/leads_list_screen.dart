@@ -182,6 +182,7 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen> {
                   ),
                 ),
               ),
+            ListTotal(list: _leads, label: 'Leads'),
             Expanded(
               child: PagedListView<Lead>(
                 controller: _leads,
