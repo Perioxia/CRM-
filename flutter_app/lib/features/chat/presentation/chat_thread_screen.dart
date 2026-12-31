@@ -4,6 +4,7 @@ import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/chat.dart';
+import 'package:perioxia_crm/features/calls/call_controller.dart';
 import 'package:perioxia_crm/features/chat/chat_providers.dart';
 import 'package:perioxia_crm/features/chat/chat_service.dart';
 import 'package:perioxia_crm/features/chat/chat_thread.dart';
@@ -128,6 +129,10 @@ class _ThreadState extends ConsumerState<_Thread> {
             title: chat == null
                 ? Text(context.t('Chat'))
                 : _Header(chat: chat, service: service, thread: thread),
+            actions: [
+              if (chat != null && !chat.isTeam && service.info!.callsEnabled)
+                _CallAction(chat: chat),
+            ],
           ),
           body: _body(context, service, thread),
         );
@@ -312,6 +317,35 @@ class _ThreadState extends ConsumerState<_Thread> {
         onPressed: thread.loadOlder,
         child: Text(context.t('Load older messages')),
       ),
+    );
+  }
+}
+
+class _CallAction extends ConsumerWidget {
+  const _CallAction({required this.chat});
+
+  final ChatConversation chat;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final calls = ref.watch(callControllerProvider);
+    return ListenableBuilder(
+      listenable: calls,
+      builder: (context, _) {
+        final other = chat.otherUser;
+        final active = other?.isActive ?? false;
+        return IconButton(
+          tooltip: !active
+              ? context.t('This person has been deactivated')
+              : !ref.watch(chatServiceProvider).live
+              ? context.t('Calls need a live connection')
+              : '${context.t('Voice call')} ${other!.fullName}',
+          onPressed: calls.canCall && active
+              ? () => calls.startCall(chat.id, other!.fullName)
+              : null,
+          icon: const Icon(Icons.call_outlined),
+        );
+      },
     );
   }
 }

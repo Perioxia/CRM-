@@ -8,6 +8,7 @@ import 'package:perioxia_crm/core/i18n/locale_provider.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/data/repositories/telephony_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/calls/call_lines.dart';
 import 'package:perioxia_crm/features/softphone/call_platform.dart';
 import 'package:perioxia_crm/features/softphone/softphone_engine.dart';
 
@@ -87,6 +88,7 @@ class SoftphoneController extends Notifier<SoftphoneState> {
   StreamSubscription<SoftphoneEvent>? _events;
   Timer? _timer;
   CallPlatform _platform = const CallPlatform();
+  CallLines _lines = CallLines();
 
   /// Bumped when the user changes, so late replies are dropped.
   int _session = 0;
@@ -109,6 +111,8 @@ class SoftphoneController extends Notifier<SoftphoneState> {
       }),
     );
     _platform = ref.watch(callPlatformProvider);
+    _lines = ref.watch(callLinesProvider);
+    _lines.phoneBusy = () => state.status != CallStatus.idle;
     final session = ++_session;
     _registering = false;
     ref.onDispose(_release);
@@ -188,6 +192,9 @@ class SoftphoneController extends Notifier<SoftphoneState> {
     }
     if (state.status != CallStatus.idle) {
       throw const ApiException(message: 'Already on a call');
+    }
+    if (_lines.chatBusy()) {
+      throw const ApiException(message: 'You are already in a call');
     }
     final call = ++_call;
     state = state.copyWith(
@@ -269,7 +276,6 @@ class SoftphoneController extends Notifier<SoftphoneState> {
       await _platform.startCallService(
         title: translate(language, state.remoteLabel),
         text: translate(language, 'Call in progress'),
-        channel: translate(language, 'Calls'),
       );
     } catch (error) {
       state = state.copyWith(error: errorMessage(error));
@@ -285,6 +291,8 @@ class SoftphoneController extends Notifier<SoftphoneState> {
       case 'tokenWillExpire':
         unawaited(_renewToken());
       case 'incoming':
+        // Left unanswered, so the company's fallback takes it.
+        if (_lines.chatBusy()) return;
         _call++;
         state = state.copyWith(
           status: CallStatus.incoming,

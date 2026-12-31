@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:perioxia_crm/features/calls/call_device.dart';
 
 final callPlatformProvider = Provider<CallPlatform>(
   (ref) => const CallPlatform(),
@@ -12,7 +12,7 @@ final callPlatformProvider = Provider<CallPlatform>(
 class CallPlatform {
   const CallPlatform();
 
-  static const _channel = MethodChannel('perioxia/softphone');
+  static const _channel = CallDevice.channel;
 
   bool get _android => defaultTargetPlatform == TargetPlatform.android;
 
@@ -24,18 +24,16 @@ class CallPlatform {
   Future<void> startCallService({
     required String title,
     required String text,
-    required String channel,
   }) async {
     if (!_android) return;
-    await _channel.invokeMethod<void>('startCallService', {
+    await _channel.invokeMethod<void>('startCall', {
       'title': title,
       'text': text,
-      'channel': channel,
     });
   }
 
   Future<void> stopCallService() async {
     if (!_android) return;
-    await _channel.invokeMethod<void>('stopCallService');
+    await _channel.invokeMethod<void>('endCall');
   }
 }

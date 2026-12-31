@@ -32,9 +32,10 @@ List<({String title, List<AppMenuItem> items})> menuSections(AppRole? role) {
     'Catalog': [...catalogMenu(role), ...commerceWebMenu(role)],
     'Insights': insightsWebMenu(role),
     'Outreach': outreachWebMenu(role),
-    'Inbox': [...inboxMenu(role), ...publicWebMenu(role)],
+    'Inbox': inboxMenu(role),
     'Manage': adminMenu(role),
     'Settings': settingsWebMenu(role),
+    'About': publicWebMenu(role),
   };
   return [
     for (final area in areas.entries)

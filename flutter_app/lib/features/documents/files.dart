@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/features/public/open_page_button.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
@@ -93,6 +94,7 @@ class CopyRow extends ConsumerWidget {
             ],
           ),
         ),
+        OpenPageButton(value),
         IconButton(
           tooltip: '${context.t('Copy')}: ${context.t(title)}',
           icon: const Icon(Icons.copy, size: 20),

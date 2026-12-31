@@ -28,6 +28,21 @@ Application id / bundle: `com.perioxia.perioxia_crm`. If Play already reserved
 Version: `pubspec.yaml` `1.0.0+1` (versionName / versionCode). The launcher icon
 is the web app's "P" brand mark.
 
+## App links
+
+Links to `/f`, `/w`, `/c`, `/book`, `/p`, `/privacy` and `/accept-invite` on
+`crm.perioxia.com` open in the app once the host proves it belongs to it. Serve
+both files over HTTPS, with no redirect and no sign-in:
+
+- `/.well-known/assetlinks.json` (Android):
+  `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.perioxia.perioxia_crm","sha256_cert_fingerprints":["<Play app signing SHA-256>"]}}]`
+- `/.well-known/apple-app-site-association` (iOS, `Content-Type: application/json`):
+  `{"applinks":{"details":[{"appIDs":["<TEAMID>.com.perioxia.perioxiaCrm"],"components":[{"/":"/f/*"},{"/":"/w/*"},{"/":"/c/*"},{"/":"/book/*"},{"/":"/p/*"},{"/":"/privacy"},{"/":"/accept-invite/*"}]}]}}`
+
+The website's middleware redirects unknown paths to `/login`, so serve these two
+from nginx or exempt `/.well-known/`. The iOS App ID also needs the Associated
+Domains capability.
+
 ## Signing (Play)
 
 1. Create an upload keystore (do **not** commit it).
@@ -38,13 +53,12 @@ is the web app's "P" brand mark.
 
 ## Privacy / data safety
 
-- Permissions expected: `INTERNET`, and for in-app calling `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` and `POST_NOTIFICATIONS`. Attachments go through the system file picker.
+- Permissions expected: see "Permissions" in [`metadata/data_safety.md`](./metadata/data_safety.md). Attachments go through the system file picker.
 - Play Console asks for a declaration (with a short video) for the microphone foreground service: it runs only while a call is on.
-- App Store: `Info.plist` declares the microphone and the `audio` background mode, both for calls.
 - Accounts: email + password / email OTP; optional TOTP 2FA.
 - Privacy policy URL to paste in Play Console / App Store Connect: `https://crm.perioxia.com/privacy` (public page shipped in 7.3, `frontend/app/privacy/page.jsx`; also in `store/metadata/privacy_url.txt`). Ship the frontend so it is live **before** submitting the listing.
 - Data collected: see [`metadata/data_safety.md`](./metadata/data_safety.md). No advertising SDK.
-- Both stores require account deletion for apps that create accounts; not built yet.
+- Account deletion: in the app under Profile, "Delete account". Play also asks for a web address where deletion can be requested; the web app has no such page yet.
 
 ## Listing copy (sales field path)
 

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/router/app_router.dart';
+import 'package:perioxia_crm/core/router/routes/public_web_routes.dart';
 import 'package:perioxia_crm/core/router/sales_home.dart';
 import 'package:perioxia_crm/data/models/user.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
@@ -89,7 +90,7 @@ void main() {
   });
 
   test('every registered route is in the access table', () {
-    final paths = _paths(shellRoutes).toList();
+    final paths = [..._paths(shellRoutes), ..._paths(publicWebRoutes)];
     expect(paths, isNotEmpty);
     for (final path in paths) {
       expect(routeAccess, contains(sectionOf(path)), reason: path);
@@ -98,7 +99,7 @@ void main() {
 
   test('menus and bottom tabs only offer pages the role can open', () {
     for (final role in AppRole.values) {
-      final registered = _paths(shellRoutes).toSet();
+      final registered = {..._paths(shellRoutes), ..._paths(publicWebRoutes)};
       final items = menuSections(role).expand((section) => section.items);
       expect(items, isNotEmpty, reason: '$role');
       for (final item in items) {

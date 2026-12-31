@@ -1,0 +1,34 @@
+{
+    "invoice_number": "DRAFT-0CE3D319",
+    "status": "Paid",
+    "issued_date": "2026-12-31",
+    "due_date": "2027-01-07",
+    "paid_date": "2026-12-31",
+    "client_name": "ZZ Public Pages Client",
+    "seller_gstin": null,
+    "buyer_gstin": null,
+    "place_of_supply": null,
+    "tax_mode": "legacy",
+    "subtotal": 250.0,
+    "tax": 45.0,
+    "cgst": 0.0,
+    "sgst": 0.0,
+    "igst": 0.0,
+    "discount": 0.0,
+    "total": 295.0,
+    "notes": null,
+    "company_name": "Manual QA Co",
+    "items": [
+        {
+            "description": "ZZ service",
+            "quantity": 1,
+            "unit_price": 250.0,
+            "tax": 45.0,
+            "tax_rate": 18.0,
+            "hsn": null,
+            "total": 250.0
+        }
+    ],
+    "payable": false,
+    "payment_url": null
+}

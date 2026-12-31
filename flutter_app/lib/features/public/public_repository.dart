@@ -1,0 +1,247 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:perioxia_crm/core/network/api_exception.dart';
+
+/// A key the server always sends; its value may still be null.
+T _key<T>(Map<String, dynamic> json, String key) {
+  if (!json.containsKey(key)) {
+    throw FormatException('The response has no "$key"');
+  }
+  return json[key] as T;
+}
+
+enum PublicFormKind { lead, widget, support, booking }
+
+/// What a public form says about itself.
+class PublicFormInfo {
+  const PublicFormInfo({
+    this.headline,
+    this.companyName,
+    this.hostName,
+    this.durationMinutes,
+  });
+
+  factory PublicFormInfo.fromJson(
+    PublicFormKind kind,
+    Map<String, dynamic> json,
+  ) {
+    final booking = kind == PublicFormKind.booking;
+    return PublicFormInfo(
+      headline: _key<String?>(json, 'headline'),
+      companyName: _key<String?>(json, 'company_name'),
+      hostName: booking ? _key<String>(json, 'host_name') : null,
+      durationMinutes: booking ? _key<int>(json, 'duration_minutes') : null,
+    );
+  }
+
+  final String? headline;
+  final String? companyName;
+  final String? hostName;
+  final int? durationMinutes;
+}
+
+class PublicLine {
+  const PublicLine({
+    required this.description,
+    required this.quantity,
+    required this.unitPrice,
+    required this.total,
+    this.hsn,
+  });
+
+  factory PublicLine.fromJson(Map<String, dynamic> json) => PublicLine(
+    description: _key<String?>(json, 'description') ?? '',
+    quantity: _key<num>(json, 'quantity'),
+    unitPrice: _key<num>(json, 'unit_price'),
+    total: _key<num>(json, 'total'),
+    hsn: _key<String?>(json, 'hsn'),
+  );
+
+  final String description;
+  final num quantity;
+  final num unitPrice;
+  final num total;
+  final String? hsn;
+}
+
+/// A quote or an invoice as its customer sees it.
+class PublicDocument {
+  const PublicDocument({
+    required this.number,
+    this.title,
+    this.companyName,
+    this.clientName,
+    required this.status,
+    this.issuedDate,
+    this.dueDate,
+    required this.items,
+    required this.subtotal,
+    required this.tax,
+    required this.cgst,
+    required this.sgst,
+    required this.igst,
+    this.taxMode,
+    required this.total,
+    this.sellerGstin,
+    this.buyerGstin,
+    this.placeOfSupply,
+    this.notes,
+    this.canAccept = false,
+    this.canReject = false,
+    this.payable = false,
+  });
+
+  factory PublicDocument.fromJson(
+    Map<String, dynamic> json, {
+    required bool quote,
+  }) => PublicDocument(
+    number: _key<String>(json, quote ? 'quote_number' : 'invoice_number'),
+    title: quote ? _key<String?>(json, 'title') : null,
+    companyName: _key<String?>(json, 'company_name'),
+    clientName: _key<String?>(json, 'client_name'),
+    status: _key<String>(json, 'status'),
+    issuedDate: quote ? null : _key<String?>(json, 'issued_date'),
+    dueDate: quote ? null : _key<String?>(json, 'due_date'),
+    items: [
+      for (final item in _key<List<dynamic>>(json, 'items'))
+        PublicLine.fromJson(item as Map<String, dynamic>),
+    ],
+    subtotal: _key<num>(json, 'subtotal'),
+    tax: _key<num>(json, 'tax'),
+    cgst: _key<num>(json, 'cgst'),
+    sgst: _key<num>(json, 'sgst'),
+    igst: _key<num>(json, 'igst'),
+    taxMode: _key<String?>(json, 'tax_mode'),
+    total: _key<num>(json, 'total'),
+    sellerGstin: _key<String?>(json, 'seller_gstin'),
+    buyerGstin: _key<String?>(json, 'buyer_gstin'),
+    placeOfSupply: _key<String?>(json, 'place_of_supply'),
+    notes: _key<String?>(json, 'notes'),
+    canAccept: quote && _key<bool>(json, 'can_accept'),
+    canReject: quote && _key<bool>(json, 'can_reject'),
+    payable: !quote && _key<bool>(json, 'payable'),
+  );
+
+  final String number;
+  final String? title;
+  final String? companyName;
+  final String? clientName;
+  final String status;
+  final String? issuedDate;
+  final String? dueDate;
+  final List<PublicLine> items;
+  final num subtotal;
+  final num tax;
+  final num cgst;
+  final num sgst;
+  final num igst;
+
+  /// `intra`, `inter`, or null for a plain tax line.
+  final String? taxMode;
+  final num total;
+  final String? sellerGstin;
+  final String? buyerGstin;
+  final String? placeOfSupply;
+  final String? notes;
+  final bool canAccept;
+  final bool canReject;
+  final bool payable;
+}
+
+/// The unauthenticated endpoints behind the customer pages. It sends no
+/// sign-in, so a staff member sees exactly what the customer sees.
+class PublicRepository {
+  PublicRepository(this._dio);
+
+  final Dio _dio;
+
+  static String _formPath(PublicFormKind kind, String slug) {
+    final part = switch (kind) {
+      PublicFormKind.lead => 'forms',
+      PublicFormKind.widget => 'widget',
+      PublicFormKind.support => 'cases',
+      PublicFormKind.booking => 'book',
+    };
+    return '/api/public/$part/${Uri.encodeComponent(slug)}';
+  }
+
+  Future<Map<String, dynamic>> _get(String path) async =>
+      (await _dio.get<dynamic>(path)).data as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> _post(String path, [Object? data]) async =>
+      (await _dio.post<dynamic>(path, data: data)).data as Map<String, dynamic>;
+
+  Future<PublicFormInfo> form(PublicFormKind kind, String slug) async =>
+      PublicFormInfo.fromJson(kind, await _get(_formPath(kind, slug)));
+
+  Future<void> submit(
+    PublicFormKind kind,
+    String slug,
+    Map<String, String> values,
+  ) async {
+    final path = _formPath(kind, slug);
+    await _post(kind == PublicFormKind.widget ? path : '$path/submit', {
+      ...values,
+      // The trap field for form-filling robots; a person leaves it empty.
+      'website': '',
+    });
+  }
+
+  static String _portal(bool quote, String token) =>
+      '/api/portal/${quote ? 'quotes' : 'invoices'}/'
+      '${Uri.encodeComponent(token)}';
+
+  Future<PublicDocument> document(String token, {required bool quote}) async =>
+      PublicDocument.fromJson(await _get(_portal(quote, token)), quote: quote);
+
+  Future<void> answerQuote(String token, {required bool accept}) async {
+    await _post('${_portal(true, token)}/${accept ? 'accept' : 'reject'}');
+  }
+
+  /// The page on which the invoice is paid.
+  Future<String> paymentUrl(String token) async =>
+      _key<String>(await _post('${_portal(false, token)}/pay'), 'payment_url');
+
+  /// The stand-in payment used while no payment provider is set up.
+  Future<void> completeTestPayment(String token) async {
+    await _post('/api/portal/pay-stub/${Uri.encodeComponent(token)}');
+  }
+}
+
+final publicRepositoryProvider = Provider<PublicRepository>(
+  (ref) => PublicRepository(buildDio(ref.watch(httpAdapterProvider))),
+);
+
+final publicFormProvider = FutureProvider.autoDispose
+    .family<PublicFormInfo, (PublicFormKind, String)>(
+      (ref, key) => ref.watch(publicRepositoryProvider).form(key.$1, key.$2),
+    );
+
+final publicDocumentProvider = FutureProvider.autoDispose
+    .family<PublicDocument, (bool quote, String token)>(
+      (ref, key) =>
+          ref.watch(publicRepositoryProvider).document(key.$2, quote: key.$1),
+    );
+
+/// Whether the link itself is wrong, as opposed to the server being
+/// unreachable.
+bool isDeadLink(Object error) =>
+    error is DioException && error.response?.statusCode == 404;
+
+/// The web pages' wording for a refused submission.
+String submitError(
+  Object error, {
+  required String invalid,
+  required String tooMany,
+  required String fallback,
+}) {
+  if (error is! DioException || error.response == null) {
+    return errorMessage(error);
+  }
+  return switch (error.response!.statusCode) {
+    429 => tooMany,
+    400 => invalid,
+    _ => error.response!.data is Map ? errorMessage(error) : fallback,
+  };
+}

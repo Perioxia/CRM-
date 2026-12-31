@@ -1,0 +1,33 @@
+{
+    "quote_number": "QUO-654325C0",
+    "title": "ZZ public quote",
+    "status": "accepted",
+    "client_name": "ZZ Public Pages Client",
+    "seller_gstin": null,
+    "buyer_gstin": null,
+    "place_of_supply": null,
+    "tax_mode": "legacy",
+    "subtotal": 200.0,
+    "tax": 36.0,
+    "cgst": 0.0,
+    "sgst": 0.0,
+    "igst": 0.0,
+    "total": 236.0,
+    "notes": null,
+    "company_name": "Manual QA Co",
+    "items": [
+        {
+            "description": "ZZ service",
+            "quantity": 2,
+            "unit_price": 100.0,
+            "tax": 36.0,
+            "tax_rate": 18.0,
+            "hsn": null,
+            "total": 200.0
+        }
+    ],
+    "can_accept": false,
+    "can_reject": false,
+    "invoice_id": null,
+    "sales_order_id": 2
+}

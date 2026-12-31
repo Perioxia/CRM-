@@ -76,6 +76,17 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
   }
 
   void _done() {
+    if (_recovery != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.t(
+              'Two-factor authentication is on. Sign in again and enter the code from your authenticator app.',
+            ),
+          ),
+        ),
+      );
+    }
     ref.read(authProvider.notifier).cancelMfa();
     context.go('/login');
   }

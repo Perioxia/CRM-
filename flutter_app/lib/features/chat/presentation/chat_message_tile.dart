@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
@@ -7,6 +9,7 @@ import 'package:perioxia_crm/data/repositories/chat_repository.dart';
 import 'package:perioxia_crm/features/chat/chat_format.dart';
 import 'package:perioxia_crm/features/chat/chat_service.dart';
 import 'package:perioxia_crm/features/chat/chat_thread.dart';
+import 'package:perioxia_crm/features/chat/presentation/chat_attachment_viewer.dart';
 import 'package:perioxia_crm/features/chat/presentation/chat_widgets.dart';
 
 /// One row of a thread: a stored message or one still being sent.
@@ -145,7 +148,9 @@ class ChatMessageTile extends ConsumerWidget {
               if (attachment != null)
                 Opacity(
                   opacity: waiting?.failed ?? false ? 0.6 : 1,
-                  child: _Attachment(attachment: attachment, thread: thread),
+                  child: waiting?.file != null && attachment.category == 'image'
+                      ? _PendingImage(file: waiting!.file!)
+                      : _Attachment(attachment: attachment, thread: thread),
                 ),
               if (body.isNotEmpty || unavailable || attachment == null)
                 Opacity(
@@ -293,12 +298,33 @@ class _CallEntry extends StatelessWidget {
     final color = label.missed ? context.desk.error : context.desk.textMuted;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Text(
-        [
-          context.t(label.text),
-          ?label.duration,
-          chatTimeLabel(time),
-        ].join(' · '),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(
+                  label.missed
+                      ? Icons.phone_missed
+                      : label.outgoing
+                      ? Icons.phone_forwarded
+                      : Icons.phone_callback,
+                  size: 13,
+                  color: color,
+                ),
+              ),
+            ),
+            TextSpan(
+              text: [
+                context.t(label.text),
+                ?label.duration,
+                chatTimeLabel(time),
+              ].join(' · '),
+            ),
+          ],
+        ),
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 12, color: color),
       ),
@@ -312,11 +338,31 @@ class _Attachment extends ConsumerWidget {
   final ChatAttachment attachment;
   final ChatThread thread;
 
+  bool get _viewable =>
+      const {'image', 'video', 'audio'}.contains(attachment.category);
+
+  /// Photos, video and audio open in the app; documents in the phone's apps.
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
     final failed = context.t('Could not open the file');
+    final title =
+        attachment.filename ??
+        context.t(chatAttachmentLabel(attachment.category));
     final opener = ref.read(chatUrlOpenerProvider);
     final url = await thread.freshUrl(attachment);
+    if (url != null && _viewable) {
+      await navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatAttachmentViewer(
+            url: chatFileUri(url),
+            category: attachment.category,
+            title: title,
+          ),
+        ),
+      );
+      return;
+    }
     var opened = false;
     if (url != null) {
       try {
@@ -386,9 +432,64 @@ class _Attachment extends ConsumerWidget {
         subtitle: Text(
           note == null ? formatBytes(attachment.size) : context.t(note),
         ),
-        trailing: canOpen ? const Icon(Icons.open_in_new, size: 18) : null,
+        trailing: canOpen
+            ? Icon(
+                attachment.category == 'video' || attachment.category == 'audio'
+                    ? Icons.play_circle_outline
+                    : Icons.open_in_new,
+                size: 18,
+              )
+            : null,
         onTap: canOpen ? () => _open(context, ref) : null,
       ),
+    );
+  }
+}
+
+/// A photo that is still uploading, read from the phone.
+class _PendingImage extends StatefulWidget {
+  const _PendingImage({required this.file});
+
+  final ChatUpload file;
+
+  @override
+  State<_PendingImage> createState() => _PendingImageState();
+}
+
+class _PendingImageState extends State<_PendingImage> {
+  late final Future<Uint8List> _bytes = widget.file
+      .open()
+      .fold(BytesBuilder(), (all, chunk) => all..add(chunk))
+      .then((all) => all.takeBytes());
+
+  @override
+  Widget build(BuildContext context) {
+    final name = Card(
+      margin: const EdgeInsets.only(bottom: 2),
+      child: ListTile(
+        leading: Icon(Icons.image_outlined, color: context.desk.accent),
+        title: Text(widget.file.name, overflow: TextOverflow.ellipsis),
+        subtitle: Text(formatBytes(widget.file.size)),
+      ),
+    );
+    return FutureBuilder(
+      future: _bytes,
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        if (bytes == null) return name;
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 240),
+            child: Image.memory(
+              bytes,
+              fit: BoxFit.contain,
+              semanticLabel: widget.file.name,
+              errorBuilder: (_, _, _) => name,
+            ),
+          ),
+        );
+      },
     );
   }
 }

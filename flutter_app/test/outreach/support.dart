@@ -86,7 +86,6 @@ class FakePlatform extends CallPlatform {
   Future<void> startCallService({
     required String title,
     required String text,
-    required String channel,
   }) async => log.add('start $title');
 
   @override

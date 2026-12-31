@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/features/public/open_page_button.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
@@ -112,6 +113,7 @@ class CopyRow extends StatelessWidget {
             children: [Muted(label), SelectableText(value)],
           ),
         ),
+        OpenPageButton(value),
         IconButton(
           tooltip: context.t('Copy {what}', {'what': label}),
           icon: const Icon(Icons.copy, size: 20),

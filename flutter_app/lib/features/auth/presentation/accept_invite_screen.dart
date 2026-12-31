@@ -24,6 +24,9 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
   bool _loading = false;
   String? _error;
 
+  /// The account exists now; the person signs in on the login screen.
+  bool _accepted = false;
+
   @override
   void dispose() {
     _pwCtrl.dispose();
@@ -48,11 +51,70 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
         context.go('/login');
       }
     } catch (e) {
-      if (mounted) setState(() => _error = errorMessage(e));
+      _failed(e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  /// Accepts with the temporary password that came in the invitation email,
+  /// which is what opening the link on the web does.
+  Future<void> _keepEmailedPassword() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .acceptInvite(token: widget.token, password: '');
+      if (mounted) setState(() => _accepted = true);
+    } catch (e) {
+      _failed(e);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _failed(Object error) {
+    if (!mounted) return;
+    final message = errorMessage(error);
+    setState(() {
+      _accepted =
+          message.contains('already been accepted') ||
+          message.contains('already exists');
+      _error = _accepted ? null : message;
+    });
+  }
+
+  Widget _acceptedBody(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_circle, size: 48, color: context.desk.success),
+          const SizedBox(height: 12),
+          Text(
+            context.t('Invitation accepted'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.t(
+              'Your account is ready. Log in with your email and the password you received with your invitation.',
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () => context.go('/login'),
+            child: Text(context.t('Go to login')),
+          ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -66,81 +128,101 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
         title: Text(context.t('Accept invitation')),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 8),
-                  Text(
-                    context.t(
-                      'Set a password for your account (at least 8 characters).',
-                    ),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: context.desk.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  if (_error != null)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: context.desk.error.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        context.t(_error!),
-                        style: TextStyle(
-                          color: context.desk.error,
-                          fontSize: 13,
+        child: _accepted
+            ? _acceptedBody(context)
+            : SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 8),
+                        Text(
+                          context.t(
+                            'Set a password for your account (at least 8 characters).',
+                          ),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: context.desk.textSecondary,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 24),
+                        if (_error != null)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            margin: const EdgeInsets.only(bottom: 16),
+                            decoration: BoxDecoration(
+                              color: context.desk.error.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              context.t(_error!),
+                              style: TextStyle(
+                                color: context.desk.error,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        TextFormField(
+                          controller: _pwCtrl,
+                          obscureText: true,
+                          decoration: InputDecoration(
+                            labelText: context.t('Password'),
+                            prefixIcon: const Icon(
+                              Icons.lock_outline,
+                              size: 20,
+                            ),
+                          ),
+                          validator: (v) => (v == null || v.length < 8)
+                              ? context.t('At least 8 characters')
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _confirmCtrl,
+                          obscureText: true,
+                          decoration: InputDecoration(
+                            labelText: context.t('Confirm password'),
+                            prefixIcon: const Icon(
+                              Icons.lock_outline,
+                              size: 20,
+                            ),
+                          ),
+                          validator: (v) => v != _pwCtrl.text
+                              ? context.t('Passwords do not match')
+                              : null,
+                        ),
+                        const SizedBox(height: 28),
+                        FilledButton(
+                          onPressed: _loading ? null : _submit,
+                          child: _loading
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(context.t('Activate account')),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _loading ? null : _keepEmailedPassword,
+                          child: Text(
+                            context.t(
+                              'Use the password from my invitation email',
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
                     ),
-                  TextFormField(
-                    controller: _pwCtrl,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: context.t('Password'),
-                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                    ),
-                    validator: (v) => (v == null || v.length < 8)
-                        ? context.t('At least 8 characters')
-                        : null,
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _confirmCtrl,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: context.t('Confirm password'),
-                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                    ),
-                    validator: (v) => v != _pwCtrl.text
-                        ? context.t('Passwords do not match')
-                        : null,
-                  ),
-                  const SizedBox(height: 28),
-                  FilledButton(
-                    onPressed: _loading ? null : _submit,
-                    child: _loading
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(context.t('Activate account')),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -56,6 +56,23 @@ final class ChatSynced extends ChatEvent {
   final ChatSyncState state;
 }
 
+/// A `call.*` frame from the socket.
+final class ChatCallFrame extends ChatEvent {
+  const ChatCallFrame(this.frame);
+  final Map<String, dynamic> frame;
+}
+
+/// The socket went away; the server ends a call it was part of.
+final class ChatSocketLost extends ChatEvent {
+  const ChatSocketLost();
+}
+
+/// This connection is about to close for good, e.g. on sign-out. Frames can
+/// still be sent while this is delivered.
+final class ChatClosing extends ChatEvent {
+  const ChatClosing();
+}
+
 /// The server confirmed one of my messages.
 final class ChatDelivered extends ChatEvent {
   const ChatDelivered(this.conversationId, this.message);
@@ -111,6 +128,7 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _reconnect;
   Timer? _debounce;
   bool _foreground = true;
+  bool _inCall = false;
   bool _connecting = false;
   bool _syncing = false;
   bool _syncAgain = false;
@@ -130,8 +148,42 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
       !live &&
       (_attempt > 0 || info?.wsUrl == null);
 
+  bool get inCall => _inCall;
+
+  /// Runs once when the current call is over.
+  VoidCallback? afterCall;
+
   bool get _active =>
-      !_disposed && _foreground && availability == ChatAvailability.ready;
+      !_disposed &&
+      (_foreground || _inCall) &&
+      availability == ChatAvailability.ready;
+
+  /// A call keeps the socket open while the app is in the background: closing
+  /// it would end the call.
+  set inCall(bool value) {
+    if (_disposed || _inCall == value) return;
+    _inCall = value;
+    if (value) return;
+    if (!_foreground) _suspend();
+    final next = afterCall;
+    afterCall = null;
+    // Not from inside the call's own notification.
+    if (next != null) scheduleMicrotask(next);
+  }
+
+  /// Sends a frame on the chat socket. False when there is no live connection.
+  bool sendFrame(Map<String, Object?> frame) {
+    final socket = _socket;
+    if (_disposed || !live || socket == null) return false;
+    socket.send(jsonEncode(frame));
+    return true;
+  }
+
+  void _suspend() {
+    _stopTimers();
+    _closeSocket();
+    _notify();
+  }
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -249,6 +301,7 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
   void _onClosed(ChatSocket socket) {
     if (!identical(socket, _socket)) return;
     _closeSocket();
+    _events.add(const ChatSocketLost());
     _scheduleReconnect();
   }
 
@@ -273,7 +326,12 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (event is! Map<String, dynamic>) return;
     final conversationId = event['conversation_id'];
-    switch (event['type']) {
+    final type = event['type'];
+    if (type is String && type.startsWith('call.')) {
+      _events.add(ChatCallFrame(event));
+      return;
+    }
+    switch (type) {
       case 'ready':
         _attempt = 0;
         live = true;
@@ -435,9 +493,7 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
     if (_isBackground(state)) {
       if (!_foreground) return;
       _foreground = false;
-      _stopTimers();
-      _closeSocket();
-      _notify();
+      if (!_inCall) _suspend();
     } else if (state == AppLifecycleState.resumed && !_foreground) {
       _foreground = true;
       _attempt = 0;
@@ -462,6 +518,8 @@ class ChatService extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     if (_disposed) return;
+    afterCall = null;
+    _events.add(const ChatClosing());
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _stopTimers();

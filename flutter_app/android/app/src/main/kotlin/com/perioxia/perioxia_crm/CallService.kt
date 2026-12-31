@@ -10,43 +10,43 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 
-private const val CHANNEL = "calls"
-private const val NOTIFICATION_ID = 1
-
-/** Runs while a call is on, so Android keeps the microphone open in the background. */
+/**
+ * Runs while a voice call is on, so Android leaves the microphone open when the
+ * app is in the background.
+ */
 class CallService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = notification(intent)
+        // Stopping is a command too, so it cannot overtake the start.
+        if (intent == null || intent.action == STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val title = intent.getStringExtra(TITLE).orEmpty()
+        val notification = notification(title, intent.getStringExtra(TEXT).orEmpty())
         if (Build.VERSION.SDK_INT >= 30) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
-            )
+            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            startForeground(1, notification)
         }
         return START_NOT_STICKY
     }
 
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        stopSelf()
-    }
-
     @Suppress("DEPRECATION")
-    private fun notification(words: Intent?): Notification {
-        val name = words?.getStringExtra("channel") ?: applicationInfo.loadLabel(packageManager)
-        val builder =
-            if (Build.VERSION.SDK_INT >= 26) {
-                getSystemService(NotificationManager::class.java).createNotificationChannel(
-                    NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_LOW),
-                )
-                Notification.Builder(this, CHANNEL)
-            } else {
-                Notification.Builder(this)
-            }
+    private fun notification(title: String, text: String): Notification {
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL,
+                    applicationInfo.loadLabel(packageManager),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
+            )
+            Notification.Builder(this, CHANNEL)
+        } else {
+            Notification.Builder(this)
+        }
         val open = PendingIntent.getActivity(
             this,
             0,
@@ -55,11 +55,23 @@ class CallService : Service() {
         )
         return builder
             .setSmallIcon(android.R.drawable.stat_sys_phone_call)
-            .setContentTitle(words?.getStringExtra("title"))
-            .setContentText(words?.getStringExtra("text"))
-            .setContentIntent(open)
+            .setContentTitle(title)
+            .setContentText(text)
             .setCategory(Notification.CATEGORY_CALL)
             .setOngoing(true)
+            .setContentIntent(open)
             .build()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
+    companion object {
+        const val STOP = "stop"
+        const val TITLE = "title"
+        const val TEXT = "text"
+        private const val CHANNEL = "calls"
     }
 }
