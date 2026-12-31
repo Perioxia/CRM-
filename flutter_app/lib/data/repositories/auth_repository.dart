@@ -122,6 +122,15 @@ class AuthRepository {
     await _api.post(ApiEndpoints.twoFactorDisable, data: {'password': password});
   }
 
+  /// Replaces every recovery code with a new set.
+  Future<List<String>> twoFactorRegenerate(String password) async {
+    final response = await _api.post(
+      '/api/auth/2fa/recovery-codes/regenerate',
+      data: {'password': password},
+    );
+    return List<String>.from(response.data['recovery_codes'] as List);
+  }
+
   Future<void> forgotPassword(String email) async {
     await _api.post(ApiEndpoints.forgotPassword, data: {'email': email});
   }

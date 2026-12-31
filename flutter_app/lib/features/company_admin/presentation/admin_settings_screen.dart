@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_settings_extras.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
@@ -62,6 +63,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     TextInputType? keyboard,
     int lines = 1,
     String? Function(String text)? validate,
+    String? helper,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextFormField(
@@ -69,7 +71,12 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       keyboardType: keyboard,
       minLines: 1,
       maxLines: lines,
-      decoration: InputDecoration(labelText: context.t(label)),
+      onChanged: helper == null ? null : (_) => setState(() {}),
+      decoration: InputDecoration(
+        labelText: context.t(label),
+        helperText: helper,
+        helperMaxLines: 3,
+      ),
       validator: (value) {
         final message = validate?.call(value?.trim() ?? '');
         return message == null ? null : context.t(message);
@@ -100,6 +107,12 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 _text[field.key]!,
                 field.value,
                 lines: field.key == 'address' ? 3 : 1,
+                helper: field.key == 'invoice_prefix'
+                    ? context.t(
+                        'Invoices are numbered {prefix}-0001, {prefix}-0002, and so on.',
+                        {'prefix': _text[field.key]!.text},
+                      )
+                    : null,
                 validate: required.contains(field.key)
                     ? (text) => text.isEmpty ? 'Required' : null
                     : null,
@@ -160,9 +173,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
             SectionTitle(context.t('Lost reasons')),
             Text(widget.settings.lostReasons.join(', ')),
             const SizedBox(height: 8),
-            Muted(
-              context.t('Lead stages and lost reasons are edited on the web.'),
-            ),
+            Muted(context.t('Lead stages and lost reasons are read-only.')),
+            const AdminSettingsExtras(),
           ],
         ),
       ),

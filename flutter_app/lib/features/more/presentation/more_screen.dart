@@ -7,6 +7,7 @@ import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/user.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/chat/chat_providers.dart';
+import 'package:perioxia_crm/features/modules/presentation/custom_modules_section.dart';
 import 'package:perioxia_crm/features/more/menu/menu_item.dart';
 import 'package:perioxia_crm/features/notifications/providers/notifications_provider.dart';
 import 'package:perioxia_crm/features/team/team_switcher.dart';
@@ -67,6 +68,7 @@ class MoreScreen extends ConsumerWidget {
                 onTap: () => context.push(item.path),
               ),
           ],
+          if (canAccess('/modules', role)) const CustomModulesSection(),
           const SizedBox(height: 20),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),

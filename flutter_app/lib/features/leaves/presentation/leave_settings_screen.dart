@@ -7,6 +7,7 @@ import 'package:perioxia_crm/data/models/admin_leave.dart';
 import 'package:perioxia_crm/data/repositories/leave_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/features/settings/presentation/settings_widgets.dart';
 import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 import 'package:perioxia_crm/shared/widgets/status_badge.dart';
@@ -47,9 +48,12 @@ class _LeaveSettingsScreenState extends ConsumerState<LeaveSettingsScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
     final approver = const {'manager', 'admin', 'md'}.contains(user?.role);
+    final requester =
+        user?.companyId != null &&
+        const {'sales', 'manager', 'purchase'}.contains(user?.role);
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Leave requests'))),
-      floatingActionButton: user?.companyId == null
+      floatingActionButton: !requester
           ? null
           : FloatingActionButton.extended(
               onPressed: _request,
@@ -131,6 +135,14 @@ class _LeaveSettingsScreenState extends ConsumerState<LeaveSettingsScreen> {
   );
 }
 
+/// The web's leave types; the server stores the type at the head of the reason.
+const _leaveTypes = {
+  'Annual': 'Annual Leave',
+  'Sick': 'Sick Leave',
+  'Compassionate': 'Compassionate Leave',
+  'Unpaid': 'Unpaid Leave',
+};
+
 class _RequestSheet extends ConsumerStatefulWidget {
   const _RequestSheet();
 
@@ -140,6 +152,7 @@ class _RequestSheet extends ConsumerStatefulWidget {
 
 class _RequestSheetState extends ConsumerState<_RequestSheet> {
   final _reason = TextEditingController();
+  String _type = _leaveTypes.keys.first;
   late DateTimeRange _range = DateTimeRange(
     start: DateUtils.dateOnly(DateTime.now()),
     end: DateUtils.dateOnly(DateTime.now()),
@@ -179,6 +192,13 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
             context.t('New leave request'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          const SizedBox(height: 12),
+          Picker<String>(
+            label: 'Leave Type',
+            value: _type,
+            options: _leaveTypes,
+            onChanged: (value) => setState(() => _type = value),
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(
@@ -203,7 +223,9 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
                 .request(
                   from: _range.start,
                   to: _range.end,
-                  reason: _reason.text.trim(),
+                  reason: _reason.text.trim().isEmpty
+                      ? _type
+                      : '$_type: ${_reason.text.trim()}',
                 ),
             onSuccess: () => Navigator.pop(context, true),
           ),

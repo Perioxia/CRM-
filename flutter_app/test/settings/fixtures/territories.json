@@ -1,0 +1,19 @@
+{
+ "items": [
+  {
+   "id": 2,
+   "name": "Fixture North",
+   "team_id": 1,
+   "priority": 100,
+   "is_active": true,
+   "rules": [
+    {
+     "id": 2,
+     "match_field": "source",
+     "match_value": "Website"
+    }
+   ]
+  }
+ ],
+ "total": 1
+}

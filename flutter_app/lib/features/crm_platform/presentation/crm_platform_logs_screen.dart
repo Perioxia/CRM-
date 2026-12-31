@@ -81,6 +81,11 @@ class _CrmPlatformLogsScreenState extends ConsumerState<CrmPlatformLogsScreen> {
                           ].join(' · '),
                         ),
                         Muted(formatDateTime(log.time)),
+                        Muted(
+                          context.t('IP address: {ip}', {
+                            'ip': log.ipAddress ?? context.t('N/A'),
+                          }),
+                        ),
                       ],
                     ),
                   ),

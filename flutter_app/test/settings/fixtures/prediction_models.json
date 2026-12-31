@@ -1,0 +1,12 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "kind": "deal_convert",
+   "sample_count": 0,
+   "base_rate": 0.5,
+   "model": "fallback",
+   "trained_at": "2026-12-31T17:42:01.740997"
+  }
+ ]
+}

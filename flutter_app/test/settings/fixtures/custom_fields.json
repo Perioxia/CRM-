@@ -1,0 +1,17 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "entity_type": "deal",
+   "name": "QA parity 738920",
+   "field_key": "qa_738920",
+   "field_type": "picklist",
+   "options": [
+    "A",
+    "B"
+   ],
+   "is_active": false
+  }
+ ],
+ "total": 1
+}

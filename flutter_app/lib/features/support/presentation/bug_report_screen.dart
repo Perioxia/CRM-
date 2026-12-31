@@ -6,6 +6,8 @@ import 'package:perioxia_crm/core/constants/api_endpoints.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 const _categories = [
@@ -136,6 +138,7 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
   @override
   Widget build(BuildContext context) {
     final ready = _message.text.trim().length >= _minChars;
+    final user = ref.watch(authProvider).user;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Report a Bug'))),
       body: ListView(
@@ -221,6 +224,12 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
               onPressed: null,
               child: Text(context.t('Submit Bug Report')),
             ),
+          if (user != null) ...[
+            SectionTitle(context.t('Reporter Details')),
+            InfoRow(context.t('Name'), user.fullName),
+            InfoRow(context.t('Email'), user.email),
+            InfoRow(context.t('Role'), context.t(roleLabel(user.role))),
+          ],
         ],
       ),
     );

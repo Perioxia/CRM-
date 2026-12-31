@@ -2,13 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
+import 'package:perioxia_crm/features/settings/presentation/settings_widgets.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
+import 'package:perioxia_crm/shared/widgets/search_field.dart';
 
 class AdminApprovalsScreen extends ConsumerStatefulWidget {
   const AdminApprovalsScreen({super.key});
@@ -19,11 +22,21 @@ class AdminApprovalsScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
-  late final _signups = PagedListController<PendingSignup>(
-    (skip, limit) => ref
-        .read(companyAdminRepositoryProvider)
-        .approvals(skip: skip, limit: limit),
-  );
+  String _search = '';
+
+  late final _signups = PagedListController<PendingSignup>((skip, limit) {
+    final repo = ref.read(companyAdminRepositoryProvider);
+    Future<PageResult<PendingSignup>> page(int skip, int limit) =>
+        repo.approvals(skip: skip, limit: limit);
+    if (_search.isEmpty) return page(skip, limit);
+    final needle = _search.toLowerCase();
+    return everyMatch(
+      page,
+      (signup) =>
+          signup.name.toLowerCase().contains(needle) ||
+          signup.email.toLowerCase().contains(needle),
+    );
+  });
 
   @override
   void dispose() {
@@ -47,11 +60,27 @@ class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
         ),
         body: TabBarView(
           children: [
-            PagedListView<PendingSignup>(
-              controller: _signups,
-              emptyTitle: 'No pending signups',
-              emptyIcon: Icons.how_to_reg_outlined,
-              itemBuilder: _signup,
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: SearchField(
+                    hint: 'Search name or email',
+                    onChanged: (value) {
+                      _search = value;
+                      _signups.reload();
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: PagedListView<PendingSignup>(
+                    controller: _signups,
+                    emptyTitle: 'No pending signups',
+                    emptyIcon: Icons.how_to_reg_outlined,
+                    itemBuilder: _signup,
+                  ),
+                ),
+              ],
             ),
             _transfers(),
           ],
@@ -99,23 +128,7 @@ class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
           const SizedBox(height: 8),
           _decisions(
             context,
-            approve: (run) async {
-              final ok = await confirmAction(
-                context,
-                title: context.t('Approve signup?'),
-                message: context.t('{name} ({email}) can sign in as {role}.', {
-                  ...who,
-                  'role': context.t(roleLabel(signup.role)),
-                }),
-                confirm: context.t('Approve'),
-              );
-              if (!ok || !context.mounted) return;
-              await run(
-                () => repo.approveSignup(signup.id),
-                success: 'Approved',
-                onSuccess: _signups.refresh,
-              );
-            },
+            approve: (run) => _approve(context, run, signup),
             reject: (run) async {
               final reason = await askWithNote(
                 context,
@@ -138,6 +151,41 @@ class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _approve(
+    BuildContext context,
+    WriteRunner run,
+    PendingSignup signup,
+  ) async {
+    final choice = await showDialog<({String role, int? teamId})>(
+      context: context,
+      builder: (_) => _ApproveDialog(signup: signup),
+    );
+    if (choice == null || !context.mounted) return;
+    final repo = ref.read(companyAdminRepositoryProvider);
+    final changed = choice.role != signup.role || choice.teamId != null;
+    final approvedOnly = context.t(
+      'Approved, but the role or team could not be saved:',
+    );
+    await run(
+      () async {
+        await repo.approveSignup(signup.id);
+        if (!changed) return;
+        try {
+          await repo.updateUser(
+            signup.id,
+            role: choice.role,
+            teamId: choice.teamId,
+          );
+        } catch (error) {
+          _signups.refresh();
+          throw ApiException(message: '$approvedOnly ${errorMessage(error)}');
+        }
+      },
+      success: 'Approved',
+      onSuccess: _signups.refresh,
     );
   }
 
@@ -210,5 +258,85 @@ class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
         ),
       );
     },
+  );
+}
+
+/// The role and team to approve a signup with.
+class _ApproveDialog extends ConsumerStatefulWidget {
+  const _ApproveDialog({required this.signup});
+
+  final PendingSignup signup;
+
+  @override
+  ConsumerState<_ApproveDialog> createState() => _ApproveDialogState();
+}
+
+class _ApproveDialogState extends ConsumerState<_ApproveDialog> {
+  late String _role = widget.signup.role;
+  int? _teamId;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text(context.t('Approve signup?')),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.t('{name} ({email}) can sign in as {role}.', {
+            'name': widget.signup.name,
+            'email': widget.signup.email,
+            'role': context.t(roleLabel(_role)),
+          }),
+        ),
+        const SizedBox(height: 12),
+        Picker<String>(
+          label: 'Role',
+          value: _role,
+          options: {
+            for (final role in {
+              'sales',
+              'manager',
+              'md',
+              'purchase',
+              widget.signup.role,
+            })
+              role: roleLabel(role),
+          },
+          onChanged: (value) => setState(() => _role = value),
+        ),
+        const SizedBox(height: 12),
+        ref
+            .watch(companyAdminTeamListProvider)
+            .when(
+              loading: () => const LinearProgressIndicator(),
+              error: (error, _) => TextButton(
+                onPressed: () => ref.invalidate(companyAdminTeamListProvider),
+                child: Text(context.t('Could not load teams. Tap to retry.')),
+              ),
+              data: (teams) => Picker<int?>(
+                label: 'Team',
+                value: _teamId,
+                translate: false,
+                options: {
+                  null: context.t('No team'),
+                  for (final team in teams) team.id: team.name,
+                },
+                onChanged: (value) => setState(() => _teamId = value),
+              ),
+            ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.t('Cancel')),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, (role: _role, teamId: _teamId)),
+        child: Text(context.t('Approve')),
+      ),
+    ],
   );
 }

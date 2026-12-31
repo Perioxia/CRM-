@@ -1,0 +1,18 @@
+{
+ "items": [
+  {
+   "invoice_id": 7,
+   "provider": "tally",
+   "external_id": "169612b89bdfb5165311687bf444bc8f",
+   "status": "synced",
+   "last_synced_at": "2026-12-31T17:42:00.992290"
+  },
+  {
+   "invoice_id": 8,
+   "provider": "tally",
+   "external_id": null,
+   "status": "skipped",
+   "last_synced_at": "2026-12-31T17:42:00.978299"
+  }
+ ]
+}

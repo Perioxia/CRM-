@@ -6,6 +6,7 @@ import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/repositories/auth_repository.dart';
+import 'package:perioxia_crm/features/auth/presentation/recovery_codes.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 
 class MfaSetupScreen extends ConsumerStatefulWidget {
@@ -103,20 +104,10 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
                 ),
               ),
             if (_recovery != null) ...[
-              Text(
-                context.t(
-                  'Save these recovery codes. You will not see them again. Then sign in with your authenticator.',
-                ),
-              ),
-              const SizedBox(height: 12),
-              SelectableText(
-                _recovery!.join('\n'),
-                style: const TextStyle(fontFamily: 'monospace'),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _done,
-                child: Text(context.t('Back to sign in')),
+              RecoveryCodes(
+                codes: _recovery!,
+                doneLabel: context.t('Back to sign in'),
+                onDone: _done,
               ),
             ] else if (_secret == null) ...[
               Text(
@@ -161,6 +152,7 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
               if (_otpauth != null) ...[
                 const SizedBox(height: 8),
                 SelectableText(_otpauth!, style: const TextStyle(fontSize: 12)),
+                OpenAuthenticatorButton(_otpauth!),
               ],
               const SizedBox(height: 16),
               TextField(

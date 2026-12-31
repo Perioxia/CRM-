@@ -237,6 +237,19 @@ class _UserBody extends ConsumerWidget {
           message: context.t('{name} ({email}) can sign in again.', who),
           write: () => _repo(ref).activateUser(user.id),
         ),
+      if (user.status != 'pending')
+        button(
+          'Set to pending',
+          title: context.t('Set to pending?'),
+          message: context.t('{name} ({email}) waits for approval again.', who),
+          write: () async {
+            await _repo(ref)
+                .setUserStatus(user.id, 'pending', teamId: user.teamId);
+            return null;
+          },
+          done: context.t('Saved'),
+          destructive: true,
+        ),
       if (user.status != 'disabled')
         button(
           'Disable',
@@ -280,6 +293,8 @@ class _UserBody extends ConsumerWidget {
           _rolePicker(context, ref, run),
           const SizedBox(height: 16),
           _teamPicker(context, ref, run),
+          SectionTitle(context.t('Twilio softphone')),
+          _Softphone(user: user),
           const SizedBox(height: 16),
           if (ownAccount)
             Muted(
@@ -293,4 +308,67 @@ class _UserBody extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _Softphone extends ConsumerStatefulWidget {
+  const _Softphone({required this.user});
+
+  final AdminUserDetail user;
+
+  @override
+  ConsumerState<_Softphone> createState() => _SoftphoneState();
+}
+
+class _SoftphoneState extends ConsumerState<_Softphone> {
+  late final _number = TextEditingController(text: widget.user.twilioNumber);
+  late bool _ringMobile = widget.user.ringMobile;
+
+  @override
+  void dispose() {
+    _number.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        controller: _number,
+        keyboardType: TextInputType.phone,
+        decoration: InputDecoration(
+          labelText: context.t('Personal Twilio number'),
+          hintText: context.t('optional'),
+        ),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(context.t('Also ring mobile for inbound')),
+        value: _ringMobile,
+        onChanged: (value) => setState(() => _ringMobile = value),
+      ),
+      WriteBuilder(
+        builder: (context, run) => OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
+          onPressed: run == null
+              ? null
+              : () => run(
+                  () => ref
+                      .read(companyAdminRepositoryProvider)
+                      .saveSoftphone(
+                        widget.user.id,
+                        number: _number.text.trim(),
+                        ringMobile: _ringMobile,
+                        teamId: widget.user.teamId,
+                      ),
+                  success: 'Saved',
+                  onSuccess: () => ref.invalidate(
+                    companyAdminUserDetailProvider(widget.user.id),
+                  ),
+                ),
+          child: Text(context.t('Save softphone')),
+        ),
+      ),
+    ],
+  );
 }

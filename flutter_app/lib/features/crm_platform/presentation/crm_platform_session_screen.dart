@@ -29,6 +29,7 @@ class CrmPlatformSessionScreen extends ConsumerWidget {
               Muted(operator.email),
               const SizedBox(height: 16),
               InfoRow(context.t('User ID'), '${operator.id}'),
+              InfoRow(context.t('Role'), operator.role.toUpperCase()),
               const SizedBox(height: 16),
               Muted(
                 context.t(

@@ -1,0 +1,10 @@
+{
+ "company_code": "BGP",
+ "idp_entity_id": "qa-idp",
+ "idp_sso_url": "https://idp.example.com/sso",
+ "certificate_set": true,
+ "enabled": false,
+ "acs_url": "http://localhost:8000/api/auth/saml/BGP/acs",
+ "sp_entity_id": "http://localhost:8000/api/auth/saml/BGP",
+ "login_path": "/api/auth/saml/BGP/start"
+}

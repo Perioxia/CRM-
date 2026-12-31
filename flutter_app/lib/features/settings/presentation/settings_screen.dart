@@ -5,8 +5,29 @@ import 'package:perioxia_crm/core/constants/api_endpoints.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/i18n/locale_provider.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/theme_mode_provider.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/more/menu/menu_item.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
+
+const _webSettingsExtras = {'/campaigns', '/mass-email', '/cases'};
+
+/// Every area's `/settings/...` menu entry, so a new settings screen only needs
+/// its menu row. The web also links campaigns, mass email and cases here for
+/// the admin and MD.
+List<AppMenuItem> settingsLinks(AppRole? role) {
+  final extras = role == AppRole.admin || role == AppRole.md;
+  final seen = <String>{};
+  return [
+    for (final section in menuSections(role))
+      for (final item in section.items)
+        if ((item.path.startsWith('/settings/') ||
+                extras && _webSettingsExtras.contains(item.path)) &&
+            seen.add(item.path))
+          item,
+  ];
+}
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -75,6 +96,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final links = settingsLinks(appRoleOf(ref.watch(authProvider).user));
 
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Settings'))),
@@ -127,6 +149,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     .select(selection.first),
               ),
             ),
+            if (links.isNotEmpty) _heading('Setup & integrations'),
+            for (final item in links)
+              _link(item.icon, item.label, () => context.push(item.path)),
             _heading('Change Password'),
             Form(
               key: _form,
@@ -189,6 +214,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             _heading('Account & support'),
+            _link(
+              Icons.phonelink_lock_outlined,
+              'Two-factor authentication',
+              () => context.push('/settings/2fa'),
+            ),
             _link(
               Icons.event_busy_outlined,
               'Leave requests',

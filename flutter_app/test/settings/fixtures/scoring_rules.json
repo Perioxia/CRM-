@@ -1,0 +1,14 @@
+{
+ "items": [
+  {
+   "id": 2,
+   "entity_type": "lead",
+   "field": "source",
+   "operator": "eq",
+   "value": "Website",
+   "points": 10,
+   "is_active": true
+  }
+ ],
+ "total": 1
+}

@@ -10,6 +10,21 @@ final companyAdminRepositoryProvider = Provider<CompanyAdminRepository>((ref) {
   return CompanyAdminRepository(ref.watch(apiClientProvider));
 });
 
+/// Every row [keep] accepts, for the filters the server does not offer.
+Future<PageResult<T>> everyMatch<T>(
+  PageFetcher<T> fetch,
+  bool Function(T) keep,
+) async {
+  final all = <T>[];
+  while (true) {
+    final page = await fetch(all.length, 500);
+    all.addAll(page.items);
+    if (page.items.isEmpty || all.length >= page.total!) break;
+  }
+  final items = all.where(keep).toList();
+  return (items: items, total: items.length);
+}
+
 class CompanyAdminRepository {
   final ApiClient _api;
 
@@ -66,6 +81,45 @@ class CompanyAdminRepository {
     await _api.put(
       ApiEndpoints.adminUser(id),
       data: {'role': ?role, 'team_id': teamId ?? 0},
+    );
+  }
+
+  /// `team_id` goes along for the same reason as in [updateUser].
+  Future<void> setUserStatus(
+    int id,
+    String status, {
+    required int? teamId,
+  }) async {
+    await _api.put(
+      ApiEndpoints.adminUser(id),
+      data: {'status': status, 'team_id': teamId ?? 0},
+    );
+  }
+
+  Future<void> saveSoftphone(
+    int id, {
+    required String number,
+    required bool ringMobile,
+    required int? teamId,
+  }) async {
+    await _api.put(
+      ApiEndpoints.adminUser(id),
+      data: {
+        'twilio_phone_number': number,
+        'twilio_ring_mobile': ringMobile,
+        'team_id': teamId ?? 0,
+      },
+    );
+  }
+
+  Future<void> setManagerOf(
+    int userId, {
+    required int teamId,
+    int? managerId,
+  }) async {
+    await _api.put(
+      ApiEndpoints.adminUser(userId),
+      data: {'team_id': teamId, 'manager_id': ?managerId},
     );
   }
 

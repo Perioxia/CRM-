@@ -220,6 +220,8 @@ void main() {
       await tapVisible(tester, find.text('Add member'));
       await tester.tap(find.text('New Hire'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Add 1'));
+      await tester.pumpAndSettle();
       expect(_inDialog('Add New Hire to QA Alpha?'), findsOneWidget);
       await _confirm(tester, 'Add');
       expect(_writes(server), [
@@ -250,7 +252,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.enterText(find.byType(TextField), 'Not ours');
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'Not ours',
+      );
       await _confirm(tester, 'Reject');
       expect(_writes(server), [
         'POST /api/admin/approvals/9/approve',
@@ -503,7 +511,7 @@ void main() {
 
   testWidgets('turning two-factor off asks first', (tester) async {
     final server = AdminServer({
-      '/api/auth/2fa/status': {'enabled': true},
+      '/api/auth/2fa/status': {'enabled': true, 'recovery_codes_remaining': 10},
     });
     await pumpScreen(tester, const TwoFactorSettingsScreen(), server);
     await tester.enterText(find.byType(TextField), 'secret-password');

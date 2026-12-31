@@ -1,0 +1,11 @@
+{
+ "items": [
+  {
+   "id": 2,
+   "name": "Sites",
+   "slug": "sites",
+   "is_active": true
+  }
+ ],
+ "total": 1
+}

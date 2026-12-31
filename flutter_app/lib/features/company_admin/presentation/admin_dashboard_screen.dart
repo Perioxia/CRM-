@@ -8,6 +8,17 @@ import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.d
 import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 
+/// The web paths the server puts in the dashboard, as this app's routes.
+const _appRoutes = {
+  '/admin/users': '/admin-users',
+  '/admin/teams': '/admin-teams',
+  '/admin/teams-hierarchy': '/admin-teams',
+  '/admin/approvals': '/admin-approvals',
+  '/admin/hierarchy': '/admin-hierarchy',
+  '/admin/audit': '/admin-audit-log',
+  '/admin/settings': '/admin-settings',
+};
+
 class AdminDashboardScreen extends ConsumerWidget {
   const AdminDashboardScreen({super.key});
 
@@ -32,10 +43,27 @@ class AdminDashboardScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              StatGrid([
-                for (final stat in dashboard.stats)
-                  (context.t(stat.label), stat.value),
-              ]),
+              StatGrid(
+                [
+                  for (final stat in dashboard.stats)
+                    (context.t(stat.label), stat.value),
+                ],
+                onTap: (index) {
+                  final path = _appRoutes[dashboard.stats[index].route];
+                  if (path != null) context.go(path);
+                },
+              ),
+              SectionTitle(context.t('Action Required')),
+              if (dashboard.actions.isEmpty)
+                Muted(context.t('Nothing waiting right now')),
+              for (final action in dashboard.actions)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(context.t(action.title)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      context.go(_appRoutes[action.link] ?? action.link),
+                ),
               SectionTitle(context.t('Shortcuts')),
               Wrap(
                 spacing: 8,
@@ -58,6 +86,13 @@ class AdminDashboardScreen extends ConsumerWidget {
               ),
               if (dashboard.activity.isNotEmpty) ...[
                 SectionTitle(context.t('Recent activity')),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => context.go('/admin-audit-log'),
+                    child: Text(context.t('View All')),
+                  ),
+                ),
                 for (final entry in dashboard.activity)
                   ListTile(
                     contentPadding: EdgeInsets.zero,

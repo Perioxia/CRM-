@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -68,6 +71,27 @@ class ProfileScreen extends ConsumerWidget {
             Icons.notifications_outlined,
             'Notification categories',
             '/settings/notification-preferences',
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.support_agent_outlined),
+            title: Text(context.t('Contact Support')),
+            subtitle: Text(
+              context.t(
+                "If you're having trouble with your account or permissions, please contact your organization's admin.",
+              ),
+            ),
+            trailing: const Icon(Icons.open_in_new, size: 20),
+            onTap: () => runWrite(context, () async {
+              final opened = await launchUrl(
+                Uri(scheme: 'mailto', path: 'support@perioxia.com'),
+              );
+              if (!opened) {
+                throw const ApiException(
+                  message: 'No email app can open this address.',
+                );
+              }
+            }),
           ),
           const SizedBox(height: 24),
           OutlinedButton.icon(

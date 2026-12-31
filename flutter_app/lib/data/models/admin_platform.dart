@@ -173,8 +173,10 @@ class PlatformLog {
     this.companyId,
     this.performedBy,
     this.time,
+    this.ipAddress,
   });
 
+  final String? ipAddress;
   final String action;
   final int? companyId;
   final String? performedBy;
@@ -185,6 +187,7 @@ class PlatformLog {
     companyId: json['company_id'] as int?,
     performedBy: json['performed_by'] as String?,
     time: parseApiDate(json['timestamp']),
+    ipAddress: json['ip_address'] as String?,
   );
 }
 
@@ -193,16 +196,19 @@ class PlatformOperator {
     required this.id,
     required this.email,
     required this.name,
+    required this.role,
   });
 
   final int id;
   final String email;
   final String name;
+  final String role;
 
   factory PlatformOperator.fromJson(Map<String, dynamic> json) =>
       PlatformOperator(
         id: json['id'] as int,
         email: json['email'] as String,
         name: json['full_name'] as String,
+        role: json['role'] as String,
       );
 }

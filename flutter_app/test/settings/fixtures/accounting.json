@@ -1,0 +1,10 @@
+{
+ "provider": "tally",
+ "status": "connected",
+ "connected_at": "2026-12-31T17:42:21.007607",
+ "last_sync_at": "2026-12-31T17:42:00.999558",
+ "last_error": null,
+ "tally_url": null,
+ "tally_company_name": null,
+ "live": false
+}

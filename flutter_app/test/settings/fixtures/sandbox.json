@@ -1,0 +1,10 @@
+{
+ "is_sandbox": false,
+ "sandbox": {
+  "id": 16,
+  "name": "Manual QA Co (Sandbox)",
+  "company_code": "ZIT",
+  "status": "active",
+  "admin_email": "sandbox.2.1a2c7af9@sandbox.local"
+ }
+}

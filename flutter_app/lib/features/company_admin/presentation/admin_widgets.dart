@@ -215,9 +215,10 @@ class InfoRow extends StatelessWidget {
 
 /// Figure tiles, two to a row on a phone. Labels arrive translated.
 class StatGrid extends StatelessWidget {
-  const StatGrid(this.stats, {super.key});
+  const StatGrid(this.stats, {super.key, this.onTap});
 
   final List<(String label, String value)> stats;
+  final void Function(int index)? onTap;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -228,28 +229,36 @@ class StatGrid extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final (label, value) in stats)
-            Container(
+          for (final (index, (label, value)) in stats.indexed)
+            SizedBox(
               width: width,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
+              child: Material(
                 color: context.desk.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.desk.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Muted(label),
-                  const SizedBox(height: 4),
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: context.desk.border),
+                ),
+                child: InkWell(
+                  onTap: onTap == null ? null : () => onTap!(index),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Muted(label),
+                        const SizedBox(height: 4),
+                        Text(
+                          value,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
         ],

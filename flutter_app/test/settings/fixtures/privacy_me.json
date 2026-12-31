@@ -1,0 +1,9 @@
+{
+ "subject_type": "user",
+ "id": 1,
+ "email": "qa-admin@manualtest.local",
+ "full_name": "QA Admin",
+ "role": "admin",
+ "company_id": 2,
+ "chat_messages_sent": []
+}

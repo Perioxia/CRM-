@@ -26,18 +26,25 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen>
   String _search = '';
   String? _status;
   String? _role;
+  String? _team;
 
-  late final _users = PagedListController<AdminUser>(
-    (skip, limit) => ref
-        .read(companyAdminRepositoryProvider)
-        .users(
-          skip: skip,
-          limit: limit,
-          status: _status,
-          role: _role,
-          search: _search,
-        ),
-  );
+  late final _users = PagedListController<AdminUser>((skip, limit) {
+    final repo = ref.read(companyAdminRepositoryProvider);
+    Future<PageResult<AdminUser>> page(int skip, int limit) =>
+        repo.users(skip: skip, limit: limit, status: _status, role: _role);
+    if (_search.isEmpty && _team == null) return page(skip, limit);
+    // The server cannot search by employee code or filter by team.
+    final needle = _search.toLowerCase();
+    return everyMatch(
+      page,
+      (user) =>
+          (_team == null || user.team == _team) &&
+          (needle.isEmpty ||
+              user.name.toLowerCase().contains(needle) ||
+              user.email.toLowerCase().contains(needle) ||
+              user.code.toLowerCase().contains(needle)),
+    );
+  });
   late final _invites = PagedListController<Invite>(
     (skip, limit) => ref
         .read(companyAdminRepositoryProvider)
@@ -133,6 +140,29 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen>
     ),
   );
 
+  Widget _teamFilter() => ref
+      .watch(companyAdminTeamListProvider)
+      .when(
+        loading: () => const LinearProgressIndicator(),
+        error: (error, _) => TextButton(
+          onPressed: () => ref.invalidate(companyAdminTeamListProvider),
+          child: Text(context.t('Could not load teams. Tap to retry.')),
+        ),
+        data: (teams) => Row(
+          children: [
+            _picker(
+              label: 'Team',
+              value: _team,
+              options: {
+                null: 'All',
+                for (final team in teams) team.name: team.name,
+              },
+              onChanged: (value) => _filter(() => _team = value),
+            ),
+          ],
+        ),
+      );
+
   Widget _staff(BuildContext context) => Column(
     children: [
       Padding(
@@ -140,7 +170,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen>
         child: Column(
           children: [
             SearchField(
-              hint: 'Search name or email',
+              hint: 'Search by name, email or ID',
               initialValue: _search,
               onChanged: (value) => _filter(() => _search = value),
             ),
@@ -170,6 +200,8 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen>
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            _teamFilter(),
           ],
         ),
       ),
@@ -203,6 +235,15 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen>
                           ?user.team,
                           user.code,
                         ].join(' · '),
+                      ),
+                      if (user.phone case final phone?) Muted(phone),
+                      Muted(
+                        context.t('Joined {date} · Last active {active}', {
+                          'date': formatDate(user.joinedAt),
+                          'active': user.lastActive == null
+                              ? '—'
+                              : formatDateTime(user.lastActive),
+                        }),
                       ),
                     ],
                   ),

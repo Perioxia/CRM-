@@ -6,6 +6,7 @@ import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/shared/widgets/paged_list.dart';
+import 'package:perioxia_crm/shared/widgets/search_field.dart';
 
 const _actions = [
   'user_updated',
@@ -39,12 +40,21 @@ class AdminAuditLogScreen extends ConsumerStatefulWidget {
 class _AdminAuditLogScreenState extends ConsumerState<AdminAuditLogScreen> {
   int _days = 30;
   String? _action;
+  String _search = '';
 
-  late final _log = PagedListController<AuditEntry>(
-    (skip, limit) => ref
-        .read(companyAdminRepositoryProvider)
-        .auditLog(skip: skip, limit: limit, days: _days, action: _action),
-  );
+  late final _log = PagedListController<AuditEntry>((skip, limit) {
+    final repo = ref.read(companyAdminRepositoryProvider);
+    Future<PageResult<AuditEntry>> page(int skip, int limit) =>
+        repo.auditLog(skip: skip, limit: limit, days: _days, action: _action);
+    if (_search.isEmpty) return page(skip, limit);
+    final needle = _search.toLowerCase();
+    return everyMatch(
+      page,
+      (entry) =>
+          entry.entity.toLowerCase().contains(needle) ||
+          entry.admin.toLowerCase().contains(needle),
+    );
+  });
 
   @override
   void dispose() {
@@ -63,6 +73,13 @@ class _AdminAuditLogScreenState extends ConsumerState<AdminAuditLogScreen> {
       appBar: AppBar(title: Text(context.t('Audit Logs'))),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: SearchField(
+              hint: 'Search by entity or admin',
+              onChanged: (value) => _filter(() => _search = value),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Row(

@@ -5,15 +5,28 @@ import 'package:perioxia_crm/data/models/sales_json.dart';
 /// response that lost one is shown as an error.
 
 class AdminDashboard {
-  const AdminDashboard({required this.stats, required this.activity});
+  const AdminDashboard({
+    required this.stats,
+    required this.actions,
+    required this.activity,
+  });
 
-  final List<({String label, String value})> stats;
+  final List<({String label, String value, String route})> stats;
+  final List<({String title, String link})> actions;
   final List<({String action, String entity, DateTime? time})> activity;
 
   factory AdminDashboard.fromJson(Map<String, dynamic> json) => AdminDashboard(
     stats: jsonRows(
       json['stats'],
-      (s) => (label: s['label'] as String, value: s['value'] as String),
+      (s) => (
+        label: s['label'] as String,
+        value: s['value'] as String,
+        route: s['route'] as String,
+      ),
+    ),
+    actions: jsonRows(
+      json['action_required'],
+      (a) => (title: a['title'] as String, link: a['link'] as String),
     ),
     activity: jsonRows(
       json['recent_activity'],
@@ -36,8 +49,14 @@ class AdminUser {
     required this.role,
     required this.status,
     this.team,
+    this.phone,
+    this.joinedAt,
+    this.lastActive,
   });
 
+  final String? phone;
+  final String? joinedAt;
+  final String? lastActive;
   final int id;
   final String code;
   final String name;
@@ -54,6 +73,9 @@ class AdminUser {
     role: (json['role'] as String).toLowerCase(),
     status: (json['status'] as String).toLowerCase(),
     team: json['team'] as String?,
+    phone: json['phone'] as String?,
+    joinedAt: json['joined_at'] as String?,
+    lastActive: json['last_active'] as String?,
   );
 }
 
@@ -70,7 +92,14 @@ class AdminUserDetail {
     this.teamId,
     this.teamName,
     this.createdAt,
+    this.twilioNumber,
+    this.ringMobile = true,
   });
+
+  final String? twilioNumber;
+
+  /// Unset on the server means yes.
+  final bool ringMobile;
 
   final int id;
   final String code;
@@ -95,6 +124,8 @@ class AdminUserDetail {
         teamId: json['team_id'] as int?,
         teamName: json['team'] as String?,
         createdAt: parseApiDate(json['created_at']),
+        twilioNumber: json['twilio_phone_number'] as String?,
+        ringMobile: json['twilio_ring_mobile'] as bool? ?? true,
       );
 }
 

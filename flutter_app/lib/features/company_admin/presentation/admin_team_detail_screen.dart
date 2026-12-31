@@ -61,27 +61,34 @@ class _TeamBody extends ConsumerWidget {
     );
   }
 
-  Future<void> _addPerson(
+  Future<List<AdminUser>?> _pick(
+    BuildContext context, {
+    String? role,
+    bool many = false,
+  }) => showModalBottomSheet<List<AdminUser>>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => _PersonPicker(
+      role: role,
+      many: many,
+      memberIds: {for (final member in team.members) member.id},
+    ),
+  );
+
+  Future<void> _addPeople(
     BuildContext context,
     WidgetRef ref,
     WriteRunner run, {
     String? role,
   }) async {
-    final person = await showModalBottomSheet<AdminUser>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _PersonPicker(
-        role: role,
-        memberIds: {for (final member in team.members) member.id},
-      ),
-    );
-    if (person == null || !context.mounted) return;
+    final people = await _pick(context, role: role, many: role == null);
+    if (people == null || !context.mounted) return;
     final ok = await confirmAction(
       context,
       title: context.t('Add to team?'),
       message: context.t('Add {name} to {team}?', {
-        'name': person.name,
+        'name': people.map((person) => person.name).join(', '),
         'team': team.name,
       }),
       confirm: context.t('Add'),
@@ -89,11 +96,56 @@ class _TeamBody extends ConsumerWidget {
     if (!ok || !context.mounted) return;
     var reply = '';
     await run(
-      () async => reply = await _repo(ref).addTeamMember(team.id, person.id),
+      () async {
+        try {
+          for (final person in people) {
+            reply = await _repo(ref).addTeamMember(team.id, person.id);
+          }
+        } catch (_) {
+          // Some may have been added before the refusal.
+          _reload(ref);
+          rethrow;
+        }
+      },
       onSuccess: () {
         showNote(context, reply);
         _reload(ref);
       },
+    );
+  }
+
+  /// A team takes one manager, so the current one leaves before the new one
+  /// joins.
+  Future<void> _changeManager(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run,
+  ) async {
+    final picked = await _pick(context, role: 'manager');
+    if (picked == null || !context.mounted) return;
+    final next = picked.single;
+    final ok = await confirmAction(
+      context,
+      title: context.t('Change manager?'),
+      message: context.t(
+        '{next} replaces {current} as manager of {team}. {current} leaves the team.',
+        {'next': next.name, 'current': team.managerName, 'team': team.name},
+      ),
+      confirm: context.t('Change'),
+    );
+    if (!ok || !context.mounted) return;
+    await run(
+      () async {
+        await _repo(ref).removeTeamMember(team.id, team.managerId!);
+        try {
+          await _repo(ref).addTeamMember(team.id, next.id);
+        } catch (_) {
+          _reload(ref);
+          rethrow;
+        }
+      },
+      success: 'Manager changed',
+      onSuccess: () => _reload(ref),
     );
   }
 
@@ -174,20 +226,24 @@ class _TeamBody extends ConsumerWidget {
               context.t('Manager: {name}', {'name': team.managerName}),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            Muted(
-              context.t('To change the manager, remove the current one first.'),
+            OutlinedButton.icon(
+              onPressed: run == null
+                  ? null
+                  : () => _changeManager(context, ref, run),
+              icon: const Icon(Icons.manage_accounts_outlined),
+              label: Text(context.t('Change manager')),
             ),
           ] else
             OutlinedButton.icon(
               onPressed: run == null
                   ? null
-                  : () => _addPerson(context, ref, run, role: 'manager'),
+                  : () => _addPeople(context, ref, run, role: 'manager'),
               icon: const Icon(Icons.manage_accounts_outlined),
               label: Text(context.t('Assign manager')),
             ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: run == null ? null : () => _addPerson(context, ref, run),
+            onPressed: run == null ? null : () => _addPeople(context, ref, run),
             icon: const Icon(Icons.person_add_outlined),
             label: Text(context.t('Add member')),
           ),
@@ -223,10 +279,13 @@ class _TeamBody extends ConsumerWidget {
 
 /// Active people to add, searched on the server.
 class _PersonPicker extends ConsumerStatefulWidget {
-  const _PersonPicker({required this.memberIds, this.role});
+  const _PersonPicker({required this.memberIds, required this.many, this.role});
 
   final Set<int> memberIds;
   final String? role;
+
+  /// Ticks several people; otherwise a tap picks one.
+  final bool many;
 
   @override
   ConsumerState<_PersonPicker> createState() => _PersonPickerState();
@@ -234,6 +293,7 @@ class _PersonPicker extends ConsumerStatefulWidget {
 
 class _PersonPickerState extends ConsumerState<_PersonPicker> {
   String _search = '';
+  final _chosen = <int, AdminUser>{};
   late final _people = PagedListController<AdminUser>(
     (skip, limit) => ref
         .read(companyAdminRepositoryProvider)
@@ -277,21 +337,54 @@ class _PersonPickerState extends ConsumerState<_PersonPicker> {
                 emptyTitle: 'No users found',
                 itemBuilder: (context, person) {
                   final member = widget.memberIds.contains(person.id);
-                  return ListTile(
+                  final title = Text(person.name);
+                  final subtitle = Text(
+                    [
+                      context.t(roleLabel(person.role)),
+                      person.email,
+                      if (member) context.t('Already a member'),
+                    ].join(' · '),
+                  );
+                  if (!widget.many) {
+                    return ListTile(
+                      enabled: !member,
+                      title: title,
+                      subtitle: subtitle,
+                      onTap: () => Navigator.pop(context, [person]),
+                    );
+                  }
+                  return CheckboxListTile(
                     enabled: !member,
-                    title: Text(person.name),
-                    subtitle: Text(
-                      [
-                        context.t(roleLabel(person.role)),
-                        person.email,
-                        if (member) context.t('Already a member'),
-                      ].join(' · '),
+                    title: title,
+                    subtitle: subtitle,
+                    value: _chosen.containsKey(person.id),
+                    onChanged: (chosen) => setState(
+                      () => chosen!
+                          ? _chosen[person.id] = person
+                          : _chosen.remove(person.id),
                     ),
-                    onTap: () => Navigator.pop(context, person),
                   );
                 },
               ),
             ),
+            if (widget.many)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(64, 48),
+                    ),
+                    onPressed: _chosen.isEmpty
+                        ? null
+                        : () => Navigator.pop(context, _chosen.values.toList()),
+                    child: Text(
+                      context.t('Add {count}', {'count': _chosen.length}),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

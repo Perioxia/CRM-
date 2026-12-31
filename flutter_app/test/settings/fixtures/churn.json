@@ -1,0 +1,30 @@
+{
+ "items": [
+  {
+   "risk": 0.0,
+   "band": "low",
+   "days_since_last_invoice": 0,
+   "typical_interval_days": 1,
+   "invoice_count": 3,
+   "reasons": [
+    "Last invoice 0d ago; usual gap ~1d.",
+    "That is 0.0\u00d7 the usual cadence."
+   ],
+   "client_id": 1,
+   "client_name": "Sahyadri Clinic"
+  },
+  {
+   "risk": 0.0,
+   "band": "low",
+   "days_since_last_invoice": 0,
+   "typical_interval_days": null,
+   "invoice_count": 1,
+   "reasons": [
+    "Single invoice, 0d ago."
+   ],
+   "client_id": 2,
+   "client_name": "Konkan Foods"
+  }
+ ],
+ "total": 6
+}

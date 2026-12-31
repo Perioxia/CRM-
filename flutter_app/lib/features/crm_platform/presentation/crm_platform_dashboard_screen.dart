@@ -8,6 +8,11 @@ import 'package:perioxia_crm/features/crm_platform/presentation/platform_token_b
 import 'package:perioxia_crm/features/crm_platform/providers/crm_platform_providers.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 
+int _share(int count, List<({int planId, int count})> plans) {
+  final total = plans.fold(0, (sum, plan) => sum + plan.count);
+  return total == 0 ? 0 : (count * 100 / total).round();
+}
+
 class CrmPlatformDashboardScreen extends ConsumerWidget {
   const CrmPlatformDashboardScreen({super.key});
 
@@ -47,7 +52,10 @@ class CrmPlatformDashboardScreen extends ConsumerWidget {
                 SectionTitle(context.t('Plans')),
                 StatGrid([
                   for (final plan in metrics.plans)
-                    (planName(plan.planId), '${plan.count}'),
+                    (
+                      planName(plan.planId),
+                      '${plan.count} · ${_share(plan.count, metrics.plans)}%',
+                    ),
                 ]),
                 const SizedBox(height: 20),
                 FilledButton.icon(
@@ -58,6 +66,27 @@ class CrmPlatformDashboardScreen extends ConsumerWidget {
                   icon: const Icon(Icons.how_to_reg_outlined),
                   label: Text(context.t('Review pending companies')),
                 ),
+                const SizedBox(height: 12),
+                for (final (icon, label, path) in const [
+                  (
+                    Icons.business_outlined,
+                    'All companies',
+                    '/platform-companies',
+                  ),
+                  (
+                    Icons.workspace_premium_outlined,
+                    'Plans',
+                    '/platform-plans',
+                  ),
+                  (Icons.list_alt_outlined, 'Audit Logs', '/platform-logs'),
+                ])
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(icon),
+                    title: Text(context.t(label)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go(path),
+                  ),
               ],
             ),
           ),

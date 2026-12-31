@@ -106,10 +106,16 @@ const routeAccess = <String, Set<AppRole>>{
   ...publicAccess,
 };
 
-/// The table key for a location: `/leads/12?tab=1` -> `/leads`.
+/// The table key for a location: `/leads/12?tab=1` -> `/leads`. A screen
+/// with a row of its own, such as `/settings/sso`, keeps both segments.
 String sectionOf(String location) {
   final segments = Uri.parse(location).pathSegments;
-  return segments.isEmpty ? '/' : '/${segments.first}';
+  if (segments.isEmpty) return '/';
+  if (segments.length > 1) {
+    final nested = '/${segments[0]}/${segments[1]}';
+    if (routeAccess.containsKey(nested)) return nested;
+  }
+  return '/${segments.first}';
 }
 
 bool canAccess(String location, AppRole? role) =>

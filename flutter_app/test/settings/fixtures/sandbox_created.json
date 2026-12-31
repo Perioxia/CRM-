@@ -1,0 +1,22 @@
+{
+ "id": 16,
+ "name": "Manual QA Co (Sandbox)",
+ "company_code": "ZIT",
+ "admin_email": "sandbox.2.1a2c7af9@sandbox.local",
+ "password": "not-a-real-password",
+ "login_hint": "Log out and sign in with the sandbox admin email to use the sandbox.",
+ "cloned": {
+  "pipelines": 1,
+  "stages": 5,
+  "products": 4,
+  "custom_fields": 1,
+  "accounts": 5,
+  "clients": 6,
+  "leads": 50,
+  "deals": 15,
+  "invoices": 12,
+  "quotes": 10,
+  "scoring_rules": 0,
+  "custom_modules": 0
+ }
+}

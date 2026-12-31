@@ -1,0 +1,26 @@
+{
+ "items": [
+  {
+   "id": 4,
+   "module_id": 2,
+   "name": "Kind",
+   "field_key": "kind",
+   "field_type": "picklist",
+   "options": [
+    "Roof",
+    "Bath"
+   ],
+   "is_active": true
+  },
+  {
+   "id": 5,
+   "module_id": 2,
+   "name": "Visit",
+   "field_key": "visit",
+   "field_type": "date",
+   "options": null,
+   "is_active": true
+  }
+ ],
+ "total": 2
+}
