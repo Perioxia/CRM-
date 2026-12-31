@@ -40,7 +40,7 @@ void main() {
       AdminServer(),
       locale: const Locale('hi'),
     );
-    await tapVisible(tester, find.text('OTP लॉगिन'));
+    await tapVisible(tester, find.text('ईमेल कोड'));
     expect(find.text('कोड भेजें'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
