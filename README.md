@@ -142,6 +142,20 @@ npm install
 npm run dev
 ```
 
+### 3. Mobile app
+
+Needs Flutter 3.50.4, JDK 21 and the Android SDK. With the backend running locally:
+
+```bash
+cd flutter_app
+flutter pub get
+adb reverse tcp:8000 tcp:8000
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
+
+Without `API_BASE_URL` the app talks to production. Store release steps are in
+[`flutter_app/store/STORE_RELEASE.md`](flutter_app/store/STORE_RELEASE.md).
+
 ## 🚀 Deployment
 
 **Production Recommendation:**

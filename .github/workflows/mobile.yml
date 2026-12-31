@@ -1,0 +1,44 @@
+name: Mobile
+
+# Separate from Tests on purpose: the web deploy waits for Tests, so a mobile failure must not hold it up.
+on:
+  pull_request:
+    paths: ['flutter_app/**', '.github/workflows/mobile.yml']
+  push:
+    branches: [main]
+    paths: ['flutter_app/**', '.github/workflows/mobile.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  flutter:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: flutter_app
+    env:
+      FLUTTER_VERSION: 3.50.4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java and Flutter
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze
+        run: flutter analyze --no-pub
+      - name: Tests
+        run: flutter test --no-pub
+      # Debug only: CI holds no signing key and publishes nothing.
+      - name: Build Android app
+        run: flutter build apk --debug --no-pub

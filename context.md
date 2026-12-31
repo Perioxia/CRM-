@@ -125,7 +125,7 @@ npm run dev-all               # backend :8000, frontend :3000
 | Backend | `cd backend && ./venv/bin/python -m pytest -q` | 891 passed, 2 failed (~2 min) |
 | Frontend unit | `cd frontend && npm run test:paths` (also `test:landing`, `test:brand`, `test:store`, `test:i18n`, plus `node --test lib/leadCsv.test.cjs`) | 27/27 pass |
 | E2E | `cd frontend && npm run test:e2e` (Playwright starts its own servers on :3001/:8001) | not run |
-| Flutter | `cd flutter_app && flutter test` | not run (no Flutter SDK on this machine; it has never been run in CI) |
+| Flutter | `cd flutter_app && flutter analyze && flutter test` | updated 31 Dec 2026: passing; CI in `.github/workflows/mobile.yml` |
 | Manual | `testing.md` | role-by-role checklist |
 
 The two backend failures (both stale tests, safe to fix):
@@ -223,7 +223,7 @@ Every phase item there has a **Residuals** line listing exactly what was left ou
 | **Outbound webhooks** | Push `lead.created`, `deal.stage_changed`, `invoice.paid` to customer URLs | `/settings/webhooks` | HMAC header `X-Perioxia-Signature` | Code done. Retries only when `POST /api/webhooks/retry` is called. |
 | **Public REST API** | Customer integrations | `/settings/api-keys` | `/api/v1/*` | Code done (leads, clients, deals, invoices) |
 | **Data enrichment** | — | — | — | Stub only |
-| **App stores** | Play / App Store listing | `flutter_app/store/STORE_RELEASE.md` | — | Listing copy, privacy page, and signing scaffold are ready. **Never built or submitted.** `android/` and `ios/` are not even generated yet (`flutter create` is a manual step). |
+| **App stores** | Play / App Store listing | `flutter_app/store/STORE_RELEASE.md` | — | Listing copy, privacy page, and signing scaffold are ready. Updated 31 Dec 2026: Android debug build runs on an emulator. No signing key, never submitted, iOS never built. |
 
 ### 8.1 Scheduled jobs: nothing runs on its own
 
@@ -269,7 +269,7 @@ Problem to solve: `reminders/run` and `report-schedule/run` loop over **all comp
 - WhatsApp: no webhook signature check, no media messages, no read/unread state.
 - Appointments: list only (no calendar view), no availability/timezone on public booking, no reschedule/cancel for guests.
 - Hindi covers only the sales-loop screens; settings and manager/MD-only screens are English.
-- Mobile: never built or run on a device; store submission not done.
+- Mobile (31 Dec 2026): tested on an Android emulator only, not on a real phone or iOS; not submitted. No account deletion in the app (stores require it). Campaigns, mass email, cases, custom modules, saved reports and chat calls are web only.
 - Tally from a cloud backend needs a tunnel or agent on the customer LAN.
 - Recurring computations (scoring, churn, rotting) are "as of last run" until the cron exists.
 - AI assistant: multi-step actions aren't fully transactional (documented residual in Phase 0.5).

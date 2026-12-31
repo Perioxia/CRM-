@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Perioxia CRM: multi-tenant SaaS CRM. FastAPI backend (`backend/`), Next.js 15 App Router web app in plain JSX (`frontend/`), Flutter mobile app (`flutter_app/`, never run in CI). `context.md` is the handover doc (integration status, known gaps); it was written 5 Oct 2026 and is partly stale (CI and a deploy pipeline exist now). Pinned versions: Python 3.14 (`.python-version`), Node 24 (`.nvmrc`), PostgreSQL 17.11, Redis 8.0.5.
+Perioxia CRM: multi-tenant SaaS CRM. FastAPI backend (`backend/`), Next.js 15 App Router web app in plain JSX (`frontend/`), Flutter mobile app (`flutter_app/`, CI in `mobile.yml`). `context.md` is the handover doc (integration status, known gaps); it was written 5 Oct 2026 and is partly stale (CI and a deploy pipeline exist now). Pinned versions: Python 3.14 (`.python-version`), Node 24 (`.nvmrc`), PostgreSQL 17.11, Redis 8.0.5.
 
 ## Commands
 
@@ -23,6 +23,12 @@ npm ci --workspaces=false
 npm run test:paths   # also test:landing test:brand test:store test:i18n test:chat test:auth (node --test, CI runs all)
 npm run build
 npm run test:e2e     # Playwright; starts its own backend :8001 (scripts/e2e_seed.py) and frontend :3001
+
+# Mobile (from flutter_app/). Flutter 3.50.4, JDK 21
+flutter analyze && flutter test
+adb reverse tcp:8000 tcp:8000                      # phone or emulator reaches the local backend
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000   # default is production
+node tool/gen_hi.js                                # after changing frontend/lib/i18n/hi.cjs
 ```
 
 CI (`.github/workflows/tests.yml`) runs the backend suite twice: once on SQLite, once on Postgres via `CRM_PG_TEST_URL`. Run the Postgres pass before claiming a backend change works; SQLite hides column-length, FK and date-comparison bugs. Test DB URLs must be local and named `*_test` (Redis: local, db number > 0) or the tests refuse to run (`tests/chat/safety.py`). Tests that need `CHAT_PG_TEST_URL` are skipped without it, including `tests/ops/test_schema_drift.py`.
@@ -52,6 +58,15 @@ Roles are `sales`, `manager`, `md`, `purchase`, `admin` and platform admin. The 
 - `next.config.mjs` proxies `/api/*` to `BACKEND_URL`, so the browser calls only its own origin.
 - Styling uses the "Ledger Desk" Tailwind tokens (`bg-page`, `bg-surface`, `border-border`, `text-primary`, `text-muted`, `btn btn-primary`). Don't add a second style.
 - i18n is English and Hindi. Add every new visible label to `lib/i18n/hi.cjs`, keyed by the English string.
+
+**Mobile** (`flutter_app/`, Riverpod 3 and go_router).
+- The web app is the reference for behaviour, wording and who may do what; the backend for request and response shapes.
+- A response key the screen expects must fail loudly when missing. A `?? []` fallback once left the lead list empty without an error.
+- Data providers are `autoDispose` and `ref.watch` the client or repository, so logout and team switch reload them. Render through `AsyncView` or `when`, not `.value`, which keeps the previous user's data while reloading.
+- Token renewal (`lib/core/network/auth_session.dart`) must stay single-flight: the server revokes every session if a refresh token is sent twice.
+- Every route needs an entry in `lib/core/router/access.dart`; More menu items are in `lib/features/more/menu/`.
+- Labels go through `context.t`; new Hindi strings go in `lib/core/i18n/hi_<area>.dart`. Colours come from `context.desk`.
+- Team chat sends the API origin as the socket `Origin`, so it must be in `CHAT_WS_ALLOWED_ORIGINS`.
 
 **Deploy** (`DEPLOYMENT.md`): a merge to `main` runs Tests, then the Deploy workflow waits for manual approval and runs `deploy/deploy.sh` on the server. The deploy never runs migrations, installs pip packages or edits `.env`; those are manual steps. Review changes under `deploy/` as carefully as app code.
 
