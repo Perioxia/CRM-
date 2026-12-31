@@ -6,6 +6,11 @@ import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/client.dart';
+import 'package:perioxia_crm/features/privacy/privacy_section.dart';
+import 'package:perioxia_crm/features/invoices/presentation/invoice_form_screen.dart';
+import 'package:perioxia_crm/features/documents/presentation/documents_section.dart';
+import 'package:perioxia_crm/features/cases/presentation/client_cases_section.dart';
+import 'package:perioxia_crm/data/models/catalog.dart';
 import 'package:perioxia_crm/data/repositories/activity_repository.dart';
 import 'package:perioxia_crm/data/repositories/client_repository.dart';
 import 'package:perioxia_crm/features/activity/presentation/activity_panels.dart';
@@ -14,6 +19,7 @@ import 'package:perioxia_crm/features/activity/providers/activity_providers.dart
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/clients/presentation/client_fields.dart';
 import 'package:perioxia_crm/features/clients/providers/clients_provider.dart';
+import 'package:perioxia_crm/features/custom_fields/custom_values_section.dart';
 import 'package:perioxia_crm/shared/sheets/add_note_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/create_task_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
@@ -115,8 +121,34 @@ class _ClientBody extends ConsumerWidget {
           Text(client.name, style: Theme.of(context).textTheme.headlineSmall),
           if (client.company != null && client.company!.isNotEmpty)
             MutedText(client.company!),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: StatusBadge(label: 'Active', color: context.desk.success),
+          ),
           ChurnLine(clientId: client.id),
           const SizedBox(height: 8),
+          if (canChange) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => _createOrder(context),
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: Text(context.t('Create Order')),
+                ),
+                if (role == AppRole.sales)
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        context.push('/quotes/new?client_id=${client.id}'),
+                    icon: const Icon(Icons.request_quote_outlined),
+                    label: Text(context.t('Quotation')),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           SectionCard(
             title: 'Contact Information',
             child: Column(
@@ -169,16 +201,58 @@ class _ClientBody extends ConsumerWidget {
               ],
             ),
           ),
+          CustomValuesSection(
+            entity: 'client',
+            values: client.customFields,
+            canEdit: canChange,
+            save: (context, values) async {
+              final container = ProviderScope.containerOf(
+                context,
+                listen: false,
+              );
+              await container.read(clientRepositoryProvider).updateClient(
+                client.id,
+                {'custom_fields': values},
+              );
+              reloadClient(container, client.id);
+            },
+          ),
           _tasks(context),
           _invoices(context),
           _notes(context),
+          DocumentsSection(owner: (type: 'client', id: client.id)),
           CallsPanel(parent: parent, canLog: true),
           MeetingsPanel(parent: parent, canSchedule: true),
-          EmailPanel(parent: parent),
+          EmailPanel(parent: parent, toEmail: client.email),
+          ClientCasesSection(clientId: client.id),
           TimelinePanel(parent: parent),
+          if (canHandlePersonalData(role))
+            PrivacySection(
+              kind: 'clients',
+              id: client.id,
+              name: client.name,
+              onErased: () => reloadClient(
+                ProviderScope.containerOf(context, listen: false),
+                client.id,
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  Future<void> _createOrder(BuildContext context) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final id = await InvoiceFormScreen.open(
+      context,
+      client: ClientOption(
+        id: client.id,
+        name: client.name,
+        company: client.company,
+      ),
+    );
+    if (id == null) return;
+    reloadClient(container, client.id);
   }
 
   Widget _tasks(BuildContext context) => SectionCard(
@@ -187,7 +261,13 @@ class _ClientBody extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (client.tasks.isEmpty)
-          MutedText(context.t('No tasks found for this client.')),
+          MutedText(context.t('No tasks found for this client.'))
+        else
+          MutedText(
+            context.t('{count} Open', {
+              'count': client.tasks.where((task) => !task.isCompleted).length,
+            }),
+          ),
         for (final task in client.tasks)
           InkWell(
             onTap: canAccess('/tasks', role)
@@ -237,7 +317,11 @@ class _ClientBody extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (client.invoices.isEmpty)
-          MutedText(context.t('No transaction history found.')),
+          MutedText(context.t('No transaction history found.'))
+        else
+          MutedText(
+            context.t('{count} Total', {'count': client.invoices.length}),
+          ),
         for (final invoice in client.invoices)
           InkWell(
             onTap: () => context.push('/invoices/${invoice.id}'),

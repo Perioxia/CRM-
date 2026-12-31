@@ -46,8 +46,9 @@ class LeadRules {
       canWork && isConverted && lead.convertedClientId == null;
 }
 
+/// Everyone who works leads may see and restore what they could work on.
 bool canSeeLeadTrash(AppRole? role) =>
-    role == AppRole.manager || role == AppRole.md;
+    role == AppRole.sales || role == AppRole.manager || role == AppRole.md;
 
 /// The server lets only admin and md delete for good, and admin has no leads.
 bool canPurgeLeads(AppRole? role) => role == AppRole.md;

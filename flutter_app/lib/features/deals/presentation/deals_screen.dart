@@ -5,6 +5,13 @@ import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
+import 'package:perioxia_crm/features/imports/presentation/import_menu.dart';
+import 'package:perioxia_crm/features/imports/presentation/csv_import_screen.dart';
+import 'package:perioxia_crm/features/deals/presentation/stage_move.dart';
+import 'package:perioxia_crm/features/deals/presentation/deal_config.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/data/models/deal.dart';
 import 'package:perioxia_crm/data/repositories/deal_repository.dart';
 import 'package:perioxia_crm/features/deals/presentation/deal_card.dart';
@@ -37,6 +44,17 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
   @override
   Widget build(BuildContext context) {
     final filter = ref.watch(dealFilterProvider);
+    final role = appRoleOf(ref.watch(authProvider).user);
+    final canConfigure = role == AppRole.admin || role == AppRole.md;
+    final current = ref
+        .watch(pipelinesProvider)
+        .when(
+          data: (pipelines) =>
+              pipelines.where((p) => p.id == filter.pipelineId).firstOrNull ??
+              (_board ? pipelines.where((p) => p.isDefault).firstOrNull : null),
+          loading: () => null,
+          error: (_, _) => null,
+        );
     return Scaffold(
       appBar: AppBar(
         title: Text(context.t('Deals')),
@@ -47,6 +65,26 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
               _board ? Icons.view_list_outlined : Icons.view_column_outlined,
             ),
             onPressed: () => setState(() => _board = !_board),
+          ),
+          ImportMenuButton(
+            kind: ImportKind.deals,
+            onChanged: () => ref.read(pipelineRevisionProvider.notifier).bump(),
+            first: [
+              (
+                label: 'Saved views',
+                onTap: () => showSheet(context, const SavedViewsSheet()),
+              ),
+              (label: 'Save view', onTap: () => saveCurrentView(context, ref)),
+              if (canConfigure)
+                (label: 'New pipeline', onTap: () => newPipeline(context)),
+              if (canConfigure && current != null)
+                (
+                  label: current.blueprintEnabled
+                      ? 'Stop enforcing blueprint'
+                      : 'Enforce blueprint',
+                  onTap: () => toggleBlueprint(context, current),
+                ),
+            ],
           ),
         ],
       ),
@@ -207,6 +245,21 @@ class _StageColumn extends ConsumerWidget {
   final BoardStage stage;
   final String view;
 
+  /// Admin and md, on a pipeline that enforces a blueprint.
+  bool _canEditRequired(WidgetRef ref) {
+    final role = appRoleOf(ref.watch(authProvider).user);
+    if (role != AppRole.admin && role != AppRole.md) return false;
+    return ref
+        .watch(pipelinesProvider)
+        .when(
+          data: (pipelines) => pipelines.any(
+            (p) => p.id == board.pipelineId && p.blueprintEnabled,
+          ),
+          loading: () => false,
+          error: (_, _) => false,
+        );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final muted = TextStyle(fontSize: 13, color: context.desk.textSecondary);
@@ -227,6 +280,30 @@ class _StageColumn extends ConsumerWidget {
             '${context.t('Won')} ${formatInr(board.wonValue)}',
             style: muted,
           ),
+          if (stage.requiredFields.isNotEmpty)
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final field in stage.requiredFields)
+                  Tag(
+                    context.t(dealRequiredFields[field] ?? field),
+                    context.desk.accent,
+                  ),
+              ],
+            ),
+          if (_canEditRequired(ref))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => RequiredFieldsDialog(stage: stage),
+                ),
+                icon: const Icon(Icons.rule, size: 18),
+                label: Text(context.t('Required to leave')),
+              ),
+            ),
           const SizedBox(height: 8),
           if (stage.deals.isEmpty)
             Padding(

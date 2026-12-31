@@ -44,7 +44,12 @@ void main() {
     server.ok('GET /api/deals/board', {
       'pipeline_id': 1,
       'stages': [
-        {'stage_id': 1, 'name': 'Qualification', 'deals': []},
+        {
+          'stage_id': 1,
+          'name': 'Qualification',
+          'required_fields': <String>[],
+          'deals': [],
+        },
       ],
       'open_forecast': '0.00',
       'won_value': '0.00',

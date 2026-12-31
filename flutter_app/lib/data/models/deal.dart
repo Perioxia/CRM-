@@ -1,4 +1,5 @@
 import 'package:perioxia_crm/data/models/json_num.dart';
+import 'package:perioxia_crm/data/repositories/record_tools_repository.dart';
 
 class NextActivity {
   const NextActivity({required this.kind, required this.title, this.at});
@@ -34,6 +35,7 @@ class Deal {
     this.createdAt,
     this.missingNextActivity = false,
     this.nextActivity,
+    this.customFields = const {},
   });
 
   final int id;
@@ -54,6 +56,7 @@ class Deal {
   final String? createdAt;
   final bool missingNextActivity;
   final NextActivity? nextActivity;
+  final Map<String, String?> customFields;
 
   bool get approvalPending => approvalStatus == 'pending';
   bool get approvalRejected => approvalStatus == 'rejected';
@@ -75,6 +78,7 @@ class Deal {
     source: json['source'] as String?,
     approvalStatus: json['approval_status'] as String?,
     createdAt: json['created_at'] as String?,
+    customFields: customValues(json['custom_fields']),
     missingNextActivity: json['missing_next_activity'] == true,
     nextActivity: json['next_activity'] == null
         ? null
@@ -87,16 +91,19 @@ class Pipeline {
     required this.id,
     required this.name,
     this.isDefault = false,
+    this.blueprintEnabled = false,
   });
 
   final int id;
   final String name;
   final bool isDefault;
+  final bool blueprintEnabled;
 
   factory Pipeline.fromJson(Map<String, dynamic> json) => Pipeline(
     id: json['id'] as int,
     name: json['name'] as String? ?? '',
     isDefault: json['is_default'] == true,
+    blueprintEnabled: json['blueprint_enabled'] == true,
   );
 }
 
@@ -128,6 +135,7 @@ class BoardStage {
     required this.deals,
     this.total,
     this.weighted,
+    this.requiredFields = const [],
   });
 
   final int id;
@@ -135,12 +143,16 @@ class BoardStage {
   final List<Deal> deals;
   final num? total;
   final num? weighted;
+  final List<String> requiredFields;
 
   factory BoardStage.fromJson(Map<String, dynamic> json) => BoardStage(
     id: json['stage_id'] as int,
     name: json['name'] as String? ?? '',
     total: parseNum(json['stage_total']),
     weighted: parseNum(json['weighted_value']),
+    requiredFields: [
+      for (final field in json['required_fields'] as List) field as String,
+    ],
     deals: [
       for (final row in json['deals'] as List? ?? const [])
         Deal.fromJson(row as Map<String, dynamic>),

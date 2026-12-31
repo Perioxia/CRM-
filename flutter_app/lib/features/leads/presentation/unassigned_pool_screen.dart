@@ -10,6 +10,7 @@ import 'package:perioxia_crm/features/activity/presentation/sales_widgets.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/leads/presentation/assign_dialog.dart';
 import 'package:perioxia_crm/features/leads/providers/leads_provider.dart';
+import 'package:perioxia_crm/shared/widgets/live_refresh.dart';
 import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
@@ -42,30 +43,39 @@ class _UnassignedPoolScreenState extends ConsumerState<UnassignedPoolScreen> {
     final role = appRoleOf(ref.watch(authProvider).user);
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Unassigned Pool'))),
-      body: Column(
-        children: [
-          ListenableBuilder(
-            listenable: _pool,
-            builder: (context, _) => _pool.total == null
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: MutedText('${context.t('Total')}: ${_pool.total}'),
+      body: LiveRefresh(
+        onRefresh: () {
+          if (!_pool.isLoading && _pool.items.length <= _pool.pageSize) {
+            _pool.refresh();
+          }
+        },
+        child: Column(
+          children: [
+            ListenableBuilder(
+              listenable: _pool,
+              builder: (context, _) => _pool.total == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: MutedText(
+                          '${context.t('Total')}: ${_pool.total}',
+                        ),
+                      ),
                     ),
-                  ),
-          ),
-          Expanded(
-            child: PagedListView<Lead>(
-              controller: _pool,
-              emptyTitle: 'Pool is clear',
-              emptyIcon: Icons.group_outlined,
-              itemBuilder: (context, lead) =>
-                  _PoolCard(key: ValueKey(lead.id), lead: lead, role: role),
             ),
-          ),
-        ],
+            Expanded(
+              child: PagedListView<Lead>(
+                controller: _pool,
+                emptyTitle: 'Pool is clear',
+                emptyIcon: Icons.group_outlined,
+                itemBuilder: (context, lead) =>
+                    _PoolCard(key: ValueKey(lead.id), lead: lead, role: role),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

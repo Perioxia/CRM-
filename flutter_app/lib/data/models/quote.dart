@@ -62,8 +62,11 @@ class Quote {
     this.scopeText,
     this.createdAt,
     this.lines = const [],
+    this.shareActive = false,
   });
 
+  /// A public link to this quote is live.
+  final bool shareActive;
   final int id;
   final String number;
   final int clientId;
@@ -102,6 +105,7 @@ class Quote {
   bool get approvalRejected => approvalStatus == 'rejected';
 
   factory Quote.fromJson(Map<String, dynamic> json) => Quote(
+    shareActive: json['share_active'] == true,
     id: json['id'] as int,
     number: json['quote_number'] as String? ?? '',
     clientId: json['client_id'] as int,

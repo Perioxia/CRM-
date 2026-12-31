@@ -10,6 +10,7 @@ import 'package:perioxia_crm/features/chat/chat_providers.dart';
 import 'package:perioxia_crm/features/notifications/providers/notifications_provider.dart';
 import 'package:perioxia_crm/features/team/team_providers.dart';
 import 'package:perioxia_crm/features/team/team_switcher.dart';
+import 'package:perioxia_crm/shared/widgets/live_refresh.dart';
 
 typedef ShellTab = ({
   String path,
@@ -190,6 +191,9 @@ class AppShell extends ConsumerWidget {
       showTeams =
           teams.hasError ||
           (teams.value != null && teams.value!.teams.length != 1);
+    } else if (role == AppRole.md || role == AppRole.admin) {
+      final teams = ref.watch(myTeamsProvider);
+      showTeams = (teams.value?.teams.length ?? 0) > 1;
     }
 
     Widget icon(ShellTab tab, IconData data) => tab.path == '/more'
@@ -203,7 +207,10 @@ class AppShell extends ConsumerWidget {
         : Icon(data);
 
     return Scaffold(
-      body: child,
+      body: LiveRefresh(
+        onRefresh: () => ref.invalidate(unreadCountProvider),
+        child: child,
+      ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

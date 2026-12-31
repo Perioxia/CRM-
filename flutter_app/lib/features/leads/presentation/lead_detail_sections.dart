@@ -105,7 +105,10 @@ class LeadTasksSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (open.isEmpty) MutedText(context.t('No pending tasks')),
+          if (open.isEmpty)
+            MutedText(context.t('No pending tasks'))
+          else
+            MutedText(context.t('{count} Open', {'count': open.length})),
           for (final task in open)
             Row(
               key: ValueKey(task.id),

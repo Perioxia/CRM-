@@ -38,6 +38,25 @@ bool taskBelongs(Task task, TaskTab tab, DateTime now, {bool manager = false}) {
   };
 }
 
+/// `Today`, `Tomorrow`, `3 days ago`, else the date; with the time when set.
+String taskDueLabel(BuildContext context, DateTime due, DateTime now) {
+  final days = DateTime.utc(
+    due.year,
+    due.month,
+    due.day,
+  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  final timed = due.hour != 0 || due.minute != 0;
+  final day = switch (days) {
+    0 => context.t('Today'),
+    1 => context.t('Tomorrow'),
+    -1 => context.t('1 day ago'),
+    < 0 => context.t('{count} days ago', {'count': -days}),
+    _ => formatDate(due),
+  };
+  if (!timed) return day;
+  return '$day, ${TimeOfDay.fromDateTime(due).format(context)}';
+}
+
 class TasksScreen extends ConsumerStatefulWidget {
   const TasksScreen({super.key});
 
@@ -95,7 +114,10 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                   for (final task in tasks)
                     if (taskBelongs(task, tab, now, manager: manager)) task,
                 ];
-                return RefreshIndicator(
+                final completed = tasks
+                    .where((task) => task.isCompleted)
+                    .length;
+                final list = RefreshIndicator(
                   onRefresh: () async => reload(),
                   child: shown.isEmpty
                       ? ScrollableFill(
@@ -118,6 +140,26 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                             ),
                           ),
                         ),
+                );
+                if (!manager) return list;
+                return Column(
+                  children: [
+                    Expanded(child: list),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 96, 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: MutedText(
+                          context.t('{count} tasks · Completion: {percent}%', {
+                            'count': shown.length,
+                            'percent': tasks.isEmpty
+                                ? 0
+                                : (completed * 100 / tasks.length).round(),
+                          }),
+                        ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -154,7 +196,7 @@ class _TaskCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final done = task.isCompleted;
     final due = task.due;
-    final timed = due != null && (due.hour != 0 || due.minute != 0);
+    final rep = appRoleOf(ref.watch(authProvider).user) == AppRole.sales;
     return RecordCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,10 +244,12 @@ class _TaskCard extends ConsumerWidget {
                     if (due == null)
                       context.t('No date')
                     else
-                      timed ? formatDateTime(due) : formatDate(due),
+                      taskDueLabel(context, due, DateTime.now()),
                     if (task.priority != null) context.t(task.priority!),
                     if (task.assignedByManager)
-                      context.t('Assigned By Manager'),
+                      context.t('Assigned By Manager')
+                    else if (rep)
+                      context.t('Self Assigned'),
                   ].join(' · '),
                   color: overdue ? context.desk.error : null,
                 ),

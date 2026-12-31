@@ -60,6 +60,7 @@ class Server extends FakeServer {
     ok('GET /api/deals/1/prediction', fixture('prediction'));
     ok('GET /api/timeline/deal/1', fixture('timeline'));
     ok('GET /api/quotes', fixture('quotes'));
+    ok('GET /api/custom-fields', {'items': <Object>[], 'total': 0});
   }
 
   /// Requests that change something.

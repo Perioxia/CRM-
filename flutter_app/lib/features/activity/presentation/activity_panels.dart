@@ -6,6 +6,7 @@ import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/activity.dart';
 import 'package:perioxia_crm/data/repositories/activity_repository.dart';
 import 'package:perioxia_crm/features/activity/presentation/activity_forms.dart';
+import 'package:perioxia_crm/features/activity/presentation/email_compose.dart';
 import 'package:perioxia_crm/features/activity/presentation/paged_section.dart';
 import 'package:perioxia_crm/features/activity/presentation/sales_widgets.dart';
 import 'package:perioxia_crm/features/activity/providers/activity_providers.dart';
@@ -188,36 +189,56 @@ class MeetingsPanel extends ConsumerWidget {
 }
 
 class EmailPanel extends ConsumerWidget {
-  const EmailPanel({super.key, required this.parent});
+  const EmailPanel({super.key, required this.parent, this.toEmail});
 
   final ActivityParent parent;
+
+  /// The record's address, offered when writing to it.
+  final String? toEmail;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ExpandCard(
     title: 'Email',
     child: Consumer(
-      builder: (context, ref, _) => AsyncView<List<EmailEntry>>(
-        value: ref.watch(emailsProvider(parent)),
-        onRetry: () => ref.invalidate(emailsProvider(parent)),
-        isEmpty: (rows) => rows.isEmpty,
-        emptyTitle: 'No emails logged yet.',
-        emptyIcon: Icons.email_outlined,
-        data: (rows) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final email in rows)
-              _Entry(
-                icon: email.direction == 'inbound'
-                    ? Icons.call_received
-                    : Icons.call_made,
-                title: email.subject ?? context.t('(no subject)'),
-                body: email.body,
-                meta: [?email.status, formatDateTime(email.createdAt)],
-              ),
-            if (rows.length >= _serverLimit)
-              MutedText(context.t('Showing the latest 100.')),
-          ],
-        ),
+      builder: (context, ref, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            onPressed: () => showSheet(
+              context,
+              SendEmailSheet(parent: parent, toEmail: toEmail),
+            ),
+            icon: const Icon(Icons.send_outlined),
+            label: Text(context.t('Send email')),
+          ),
+          AsyncView<List<EmailEntry>>(
+            value: ref.watch(emailsProvider(parent)),
+            onRetry: () => ref.invalidate(emailsProvider(parent)),
+            isEmpty: (rows) => rows.isEmpty,
+            emptyTitle: 'No emails logged yet.',
+            emptyIcon: Icons.email_outlined,
+            data: (rows) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final email in rows)
+                  _Entry(
+                    icon: email.direction == 'inbound'
+                        ? Icons.call_received
+                        : Icons.call_made,
+                    title: email.subject ?? context.t('(no subject)'),
+                    body: email.body,
+                    meta: [
+                      ?email.status,
+                      ?email.fromEmail,
+                      formatDateTime(email.createdAt),
+                    ],
+                  ),
+                if (rows.length >= _serverLimit)
+                  MutedText(context.t('Showing the latest 100.')),
+              ],
+            ),
+          ),
+        ],
       ),
     ),
   );

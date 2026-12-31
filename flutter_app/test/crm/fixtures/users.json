@@ -1,0 +1,42 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "email": "qa-admin@manualtest.local",
+   "full_name": "QA Admin",
+   "role": "admin",
+   "team_id": 1
+  },
+  {
+   "id": 4,
+   "email": "qa-md@manualtest.local",
+   "full_name": "QA MD",
+   "role": "md",
+   "team_id": 1
+  },
+  {
+   "id": 2,
+   "email": "qa-manager@manualtest.local",
+   "full_name": "QA Manager",
+   "role": "manager",
+   "team_id": 1
+  },
+  {
+   "id": 5,
+   "email": "qa-purchase@manualtest.local",
+   "full_name": "QA Purchase",
+   "role": "purchase",
+   "team_id": 1
+  },
+  {
+   "id": 3,
+   "email": "qa-sales@manualtest.local",
+   "full_name": "QA Sales",
+   "role": "sales",
+   "team_id": 1
+  }
+ ],
+ "total": 5,
+ "skip": 0,
+ "limit": 500
+}

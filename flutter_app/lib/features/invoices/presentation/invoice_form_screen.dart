@@ -50,17 +50,23 @@ class _Line {
 /// from the purchase desk. Pops the new record's id. Totals and GST are left to
 /// the server.
 class InvoiceFormScreen extends ConsumerStatefulWidget {
-  const InvoiceFormScreen({super.key, this.purchase = false});
+  const InvoiceFormScreen({super.key, this.purchase = false, this.client});
 
   final bool purchase;
 
-  static Future<int?> open(BuildContext context, {bool purchase = false}) =>
-      Navigator.of(context).push<int>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => InvoiceFormScreen(purchase: purchase),
-        ),
-      );
+  /// Chosen already when the order starts from a client.
+  final ClientOption? client;
+
+  static Future<int?> open(
+    BuildContext context, {
+    bool purchase = false,
+    ClientOption? client,
+  }) => Navigator.of(context).push<int>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => InvoiceFormScreen(purchase: purchase, client: client),
+    ),
+  );
 
   @override
   ConsumerState<InvoiceFormScreen> createState() => _InvoiceFormScreenState();
@@ -73,7 +79,7 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
   final _discount = TextEditingController();
   final _dueDays = TextEditingController(text: '30');
   final _notes = TextEditingController();
-  ClientOption? _client;
+  late ClientOption? _client = widget.client;
   ({int? id, Map<int, num> prices})? _book;
 
   @override

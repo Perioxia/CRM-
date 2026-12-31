@@ -1,4 +1,7 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/features/more/menu/menu_item.dart';
 
-List<AppMenuItem> crmWebMenu(AppRole role) => const [];
+List<AppMenuItem> crmWebMenu(AppRole role) => const [
+  AppMenuItem('/cases', 'Cases', Icons.support_agent),
+];

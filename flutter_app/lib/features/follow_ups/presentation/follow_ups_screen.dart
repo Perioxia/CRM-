@@ -127,6 +127,16 @@ class _FollowUpCard extends StatelessWidget {
   final FollowUp item;
   final FollowUpGroup group;
 
+  int get _daysOverdue {
+    final now = DateTime.now();
+    final due = item.scheduledDate!;
+    return DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime.utc(due.year, due.month, due.day)).inDays;
+  }
+
   @override
   Widget build(BuildContext context) => RecordCard(
     onTap: () => context.push('/leads/${item.leadId}'),
@@ -137,11 +147,18 @@ class _FollowUpCard extends StatelessWidget {
           item.leadName ?? '${context.t('Lead')} #${item.leadId}',
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        if (item.notes != null && item.notes!.isNotEmpty) Text(item.notes!),
+        if ([
+              item.channel?.toUpperCase(),
+              item.notes,
+            ].whereType<String>().where((part) => part.isNotEmpty).join(' · ')
+            case final text when text.isNotEmpty)
+          Text(text),
         MutedText(
           [
             formatDate(item.scheduledDate),
             ?item.scheduledTime,
+            if (group == FollowUpGroup.overdue)
+              context.t('{count} days overdue', {'count': _daysOverdue}),
             if (!item.isPending) context.t(item.status),
           ].join(' · '),
           color: group == FollowUpGroup.overdue ? context.desk.error : null,

@@ -6,6 +6,7 @@ import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 
 const _deals = '/api/deals';
 const _products = '/api/products';
+const _savedFilters = '/api/saved-filters';
 
 final dealRepositoryProvider = Provider<DealRepository>(
   (ref) => DealRepository(ref.watch(apiClientProvider)),
@@ -50,6 +51,54 @@ class DealRepository {
     {'pipeline_id': pipelineId},
     DealStage.fromJson,
   )).items;
+
+  /// The signed-in person's saved deal views.
+  Future<List<SavedView>> savedViews() async =>
+      (await _getPage(_savedFilters, {}, SavedView.fromJson)).items;
+
+  Future<void> saveView(String name, {String view = '', int? pipelineId}) =>
+      _api.post<dynamic>(
+        _savedFilters,
+        data: {
+          'name': name,
+          'object_type': 'deal',
+          'filters': {
+            if (view.isNotEmpty) 'view': view,
+            'pipeline_id': ?pipelineId,
+          },
+        },
+      );
+
+  Future<int> createPipeline(String name) async {
+    final response = await _api.post<Map<String, dynamic>>(
+      '$_deals/pipelines',
+      data: {'name': name},
+    );
+    return response.data!['id'] as int;
+  }
+
+  Future<void> setBlueprint(int pipelineId, bool enabled) =>
+      _api.patch<dynamic>(
+        '$_deals/pipelines/$pipelineId',
+        data: {'blueprint_enabled': enabled},
+      );
+
+  Future<void> setRequiredFields(int stageId, List<String> fields) =>
+      _api.patch<dynamic>(
+        '$_deals/stages/$stageId',
+        data: {'required_fields': fields},
+      );
+
+  /// Returns the public path of the new link; any older link stops working.
+  Future<String> createQuoteShare(int quoteId) async {
+    final response = await _api.post<Map<String, dynamic>>(
+      '/api/quotes/$quoteId/share',
+    );
+    return response.data!['url'] as String;
+  }
+
+  Future<void> revokeQuoteShare(int quoteId) =>
+      _api.delete<dynamic>('/api/quotes/$quoteId/share');
 
   Future<DealBoard> board({int? pipelineId, String view = ''}) async =>
       DealBoard.fromJson(
@@ -138,4 +187,30 @@ class DealRepository {
     'limit': limit,
     if (search.isNotEmpty) 'q': search,
   }, ProductRef.fromJson);
+}
+
+class SavedView {
+  const SavedView({
+    required this.id,
+    required this.name,
+    required this.view,
+    this.pipelineId,
+  });
+
+  final int id;
+  final String name;
+
+  /// Empty for all deals, else `due_today` or `rotting`.
+  final String view;
+  final int? pipelineId;
+
+  factory SavedView.fromJson(Map<String, dynamic> json) {
+    final filters = json['filters'] as Map<String, dynamic>;
+    return SavedView(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      view: filters['view'] as String? ?? '',
+      pipelineId: filters['pipeline_id'] as int?,
+    );
+  }
 }

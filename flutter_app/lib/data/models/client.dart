@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/data/models/sales_json.dart';
+import 'package:perioxia_crm/data/repositories/record_tools_repository.dart';
 
 /// A row of `GET /api/clients`.
 class Client {
@@ -12,6 +13,7 @@ class Client {
     this.company,
     this.assignedToName,
     this.accountName,
+    this.createdAt,
   });
 
   final int id;
@@ -21,6 +23,13 @@ class Client {
   final String? company;
   final String? assignedToName;
   final String? accountName;
+  final String? createdAt;
+
+  /// The linked account, else the company typed on the client.
+  String? get organisation {
+    final name = accountName ?? company;
+    return name == null || name.isEmpty ? null : name;
+  }
 
   factory Client.fromJson(Map<String, dynamic> json) => Client(
     id: json['id'] as int,
@@ -30,6 +39,7 @@ class Client {
     company: json['company'] as String?,
     assignedToName: json['assigned_to_name'] as String?,
     accountName: json['account_name'] as String?,
+    createdAt: json['created_at'] as String?,
   );
 }
 
@@ -126,6 +136,7 @@ class ClientDetail {
     this.accountName,
     this.assignedToName,
     this.createdAt,
+    this.customFields = const {},
   });
 
   final int id;
@@ -139,6 +150,7 @@ class ClientDetail {
   final String? accountName;
   final String? assignedToName;
   final DateTime? createdAt;
+  final Map<String, String?> customFields;
   final List<ClientInvoice> invoices;
   final List<ClientNote> notes;
   final List<ClientTask> tasks;
@@ -155,6 +167,7 @@ class ClientDetail {
     accountName: json['account_name'] as String?,
     assignedToName: json['assigned_to_name'] as String?,
     createdAt: parseApiDate(json['created_at']),
+    customFields: customValues(json['custom_fields']),
     invoices: jsonRows(json['invoices'], ClientInvoice.fromJson),
     notes: jsonRows(json['notes'], ClientNote.fromJson),
     tasks: jsonRows(json['tasks'], ClientTask.fromJson),

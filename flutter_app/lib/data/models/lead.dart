@@ -1,5 +1,6 @@
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/data/models/sales_json.dart';
+import 'package:perioxia_crm/data/repositories/record_tools_repository.dart';
 
 /// The three statuses the screens show. Older rows carry pipeline names, which
 /// all mean the lead is still being worked (frontend/lib/leadStatus.js).
@@ -142,6 +143,11 @@ class LeadDetail {
     this.convertedClientId,
     this.createdAt,
     this.score,
+    this.website,
+    this.industry,
+    this.linkedinUrl,
+    this.enrichedAt,
+    this.customFields = const {},
   });
 
   final int id;
@@ -152,6 +158,15 @@ class LeadDetail {
   final String? company;
   final String? source;
   final String? serviceType;
+  final String? website;
+  final String? industry;
+  final String? linkedinUrl;
+
+  /// Set once the company details were filled from the domain.
+  final DateTime? enrichedAt;
+
+  /// Custom field key to its stored value.
+  final Map<String, String?> customFields;
 
   /// The note typed when the lead came in, apart from the notes added later.
   final String? initialNote;
@@ -185,6 +200,11 @@ class LeadDetail {
     convertedClientId: json['converted_client_id'] as int?,
     createdAt: parseApiDate(json['created_at']),
     score: json['score'] as int?,
+    website: json['website'] as String?,
+    industry: json['industry'] as String?,
+    linkedinUrl: json['linkedin_url'] as String?,
+    enrichedAt: parseApiDate(json['enriched_at']),
+    customFields: customValues(json['custom_fields']),
     tasks: jsonRows(json['tasks'], LeadTask.fromJson),
     notes: jsonRows(json['notes_list'], LeadNote.fromJson),
     tags: [for (final tag in json['tags'] as List) tag as String],

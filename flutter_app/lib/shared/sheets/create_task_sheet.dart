@@ -5,9 +5,9 @@ import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/repositories/record_tools_repository.dart';
 import 'package:perioxia_crm/data/repositories/task_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
-import 'package:perioxia_crm/features/leads/providers/leads_provider.dart';
 import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
 import 'package:perioxia_crm/shared/sheets/task_fields.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
@@ -59,9 +59,10 @@ class _CreateTaskSheetState extends ConsumerState<CreateTaskSheet> {
     });
   }
 
-  /// A rep's tasks are their own; a manager or md may give one to a rep.
-  Widget _assignee() => ref
-      .watch(teammatesProvider(null))
+  /// A rep's tasks are their own. As on the web, a manager may give one to
+  /// anyone below management and the md to anyone but an admin.
+  Widget _assignee(AppRole? role) => ref
+      .watch(taskUsersProvider)
       .when(
         loading: () => const LinearProgressIndicator(),
         error: (error, _) => Row(
@@ -73,21 +74,24 @@ class _CreateTaskSheetState extends ConsumerState<CreateTaskSheet> {
               ),
             ),
             TextButton(
-              onPressed: () => ref.invalidate(teammatesProvider(null)),
+              onPressed: () => ref.invalidate(taskUsersProvider),
               child: Text(context.t('Retry')),
             ),
           ],
         ),
-        data: (members) => DropdownButtonFormField<int?>(
+        data: (users) => DropdownButtonFormField<int?>(
           isExpanded: true,
           decoration: InputDecoration(labelText: context.t('Assign To')),
           items: [
             DropdownMenuItem(child: Text(context.t('Myself'))),
-            for (final member in members)
-              DropdownMenuItem(
-                value: member.id,
-                child: Text(member.name, overflow: TextOverflow.ellipsis),
-              ),
+            for (final member in users)
+              if (member.role != 'admin' &&
+                  (role == AppRole.md || member.role != 'md') &&
+                  member.id != ref.watch(authProvider).user?.id)
+                DropdownMenuItem(
+                  value: member.id,
+                  child: Text(member.name, overflow: TextOverflow.ellipsis),
+                ),
           ],
           onChanged: (value) => _assigneeId = value,
         ),
@@ -120,7 +124,7 @@ class _CreateTaskSheetState extends ConsumerState<CreateTaskSheet> {
           value: _due,
           onChanged: (value) => setState(() => _due = value),
         ),
-        if (role == AppRole.manager || role == AppRole.md) _assignee(),
+        if (role == AppRole.manager || role == AppRole.md) _assignee(role),
         WriteButton(
           label: 'Create Task',
           success: 'Task created',
