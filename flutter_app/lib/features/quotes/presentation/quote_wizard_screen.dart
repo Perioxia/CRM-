@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +17,7 @@ import 'package:perioxia_crm/features/deals/presentation/record_picker.dart';
 import 'package:perioxia_crm/features/deals/providers/deals_providers.dart';
 import 'package:perioxia_crm/features/deals/providers/pipeline_revision.dart';
 import 'package:perioxia_crm/features/quotes/presentation/quote_line_editor.dart';
+import 'package:perioxia_crm/features/quotes/providers/pdf_share.dart';
 import 'package:perioxia_crm/features/quotes/providers/quotes_providers.dart';
 import 'package:perioxia_crm/shared/widgets/error_banner.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
@@ -208,6 +211,16 @@ class _QuoteWizardScreenState extends ConsumerState<QuoteWizardScreen> {
     final repository = ref.read(quoteRepositoryProvider);
     final revision = ref.read(pipelineRevisionProvider.notifier);
     final router = GoRouter.of(context);
+    final share = ref.read(pdfSharerProvider);
+    // iPads need somewhere to open the share sheet from.
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null || !box.hasSize
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    final messenger = ScaffoldMessenger.of(context);
+    final pdfFailed = context.t(
+      'The quotation was created, but its PDF could not be shared. Use Share PDF to try again.',
+    );
     Quote? created;
     await run(
       () async {
@@ -215,7 +228,20 @@ class _QuoteWizardScreenState extends ConsumerState<QuoteWizardScreen> {
         revision.bump();
       },
       success: 'Quotation created',
-      onSuccess: () => router.pushReplacement('/quotes/${created!.id}'),
+      onSuccess: () {
+        router.pushReplacement('/quotes/${created!.id}');
+        unawaited(
+          repository
+              .pdf(created!.id)
+              .then((bytes) => share(bytes, '${created!.number}.pdf', origin))
+              .catchError((Object error) {
+                debugPrint('Quote PDF not shared: $error');
+                if (messenger.mounted) {
+                  messenger.showSnackBar(SnackBar(content: Text(pdfFailed)));
+                }
+              }),
+        );
+      },
     );
   }
 

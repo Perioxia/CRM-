@@ -67,6 +67,8 @@ class PriceBook {
 }
 
 class ClientOption {
+  ClientOption({required this.id, required this.name, this.company});
+
   ClientOption.fromJson(Map<String, dynamic> json)
     : id = jsonField<int>(json, 'id'),
       name = jsonField<String>(json, 'name'),

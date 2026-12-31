@@ -17,6 +17,19 @@ class Sharer {
         ),
       );
 
+  Future<void> file(
+    Uint8List bytes,
+    String filename,
+    String mimeType,
+    Rect? origin,
+  ) => SharePlus.instance.share(
+    ShareParams(
+      files: [XFile.fromData(bytes, mimeType: mimeType)],
+      fileNameOverrides: [filename],
+      sharePositionOrigin: origin,
+    ),
+  );
+
   Future<void> text(String text, Rect? origin) => SharePlus.instance.share(
     ShareParams(text: text, sharePositionOrigin: origin),
   );

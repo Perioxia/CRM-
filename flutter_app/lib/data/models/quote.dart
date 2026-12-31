@@ -36,6 +36,7 @@ class Quote {
     required this.number,
     required this.clientId,
     required this.status,
+    required this.shareActive,
     this.title,
     this.planName,
     this.dealId,
@@ -68,6 +69,7 @@ class Quote {
   final String number;
   final int clientId;
   final String status;
+  final bool shareActive;
   final String? title;
   final String? planName;
   final int? dealId;
@@ -106,6 +108,7 @@ class Quote {
     number: json['quote_number'] as String? ?? '',
     clientId: json['client_id'] as int,
     status: json['status'] as String? ?? 'draft',
+    shareActive: json['share_active'] as bool,
     title: json['title'] as String?,
     planName: json['plan_name'] as String?,
     dealId: json['deal_id'] as int?,

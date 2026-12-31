@@ -27,3 +27,24 @@ String ledgerCell(LedgerColumn column, Object? value) {
   }
   return '$value';
 }
+
+/// The rows as a spreadsheet file, under the column headings. Text that a
+/// spreadsheet would run as a formula gets a leading apostrophe.
+String ledgerCsv(
+  List<LedgerColumn> columns,
+  Iterable<Map<String, dynamic>> rows,
+) {
+  String cell(Object? value) {
+    var text = '${value ?? ''}';
+    if (text.startsWith(RegExp(r'[=+\-@\t\r]')) && num.tryParse(text) == null) {
+      text = "'$text";
+    }
+    return '"${text.replaceAll('"', '""')}"';
+  }
+
+  return [
+    columns.map((column) => cell(column.label)).join(','),
+    for (final row in rows)
+      columns.map((column) => cell(row[column.key])).join(','),
+  ].join('\r\n');
+}

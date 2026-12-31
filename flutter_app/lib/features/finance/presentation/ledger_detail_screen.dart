@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
@@ -7,6 +9,8 @@ import 'package:perioxia_crm/data/repositories/ledger_repository.dart';
 import 'package:perioxia_crm/features/finance/presentation/ledger_entry_form.dart';
 import 'package:perioxia_crm/features/finance/presentation/ledger_values.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
+import 'package:perioxia_crm/features/invoices/presentation/share_link_controls.dart';
+import 'package:perioxia_crm/features/invoices/share.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 import 'package:perioxia_crm/shared/widgets/search_field.dart';
@@ -96,6 +100,18 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
     ref.invalidate(_ledgerProvider(_slug));
   }
 
+  /// The web's Export button, as a file handed to the share sheet.
+  Future<void> _export(Ledger ledger) {
+    final sharer = ref.read(sharerProvider);
+    final origin = shareOrigin(context);
+    // The byte order mark tells Excel the file is UTF-8.
+    final csv = '\uFEFF${ledgerCsv(ledger.columns, _rows(ledger))}';
+    return runWrite(
+      context,
+      () => sharer.file(utf8.encode(csv), '$_slug.csv', 'text/csv', origin),
+    );
+  }
+
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -123,6 +139,15 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
             ),
           ),
         ),
+        actions: [
+          ?ledger.whenOrNull(
+            data: (data) => IconButton(
+              tooltip: context.t('Export'),
+              icon: const Icon(Icons.file_download_outlined),
+              onPressed: () => _export(data),
+            ),
+          ),
+        ],
       ),
       floatingActionButton: ledger.when(
         loading: () => null,
@@ -164,6 +189,21 @@ class _LedgerDetailScreenState extends ConsumerState<LedgerDetailScreen> {
       key: const ValueKey('filters'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (!ledger.canEdit)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.lock_outline,
+                  size: 16,
+                  color: context.desk.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Text(context.t('View only')),
+              ],
+            ),
+          ),
         SearchField(
           initialValue: _search,
           onChanged: (value) => setState(() => _search = value),

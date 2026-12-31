@@ -3,6 +3,7 @@ import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/invoice.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 import 'package:perioxia_crm/shared/widgets/status_badge.dart';
 
 /// Asks before a write that moves money or stock. [title] and [action] are
@@ -188,6 +189,7 @@ class InvoiceRowCard extends StatelessWidget {
     required this.row,
     required this.onTap,
     this.status,
+    this.note,
   });
 
   final InvoiceRow row;
@@ -195,6 +197,9 @@ class InvoiceRowCard extends StatelessWidget {
 
   /// Replaces the server status in the badge.
   final String? status;
+
+  /// A further line, already translated.
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -223,6 +228,14 @@ class InvoiceRowCard extends StatelessWidget {
               if (details.isNotEmpty)
                 Text(
                   details,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.desk.textSecondary,
+                  ),
+                ),
+              if (note != null)
+                Text(
+                  note!,
                   style: TextStyle(
                     fontSize: 12,
                     color: context.desk.textSecondary,
@@ -262,6 +275,7 @@ class InvoiceAmounts extends StatelessWidget {
     this.subtotal,
     this.taxRows = const [],
     this.discount,
+    this.discountLabel,
   });
 
   final List<InvoiceLine> lines;
@@ -269,6 +283,9 @@ class InvoiceAmounts extends StatelessWidget {
   final num? subtotal;
   final List<(String, num?)> taxRows;
   final num? discount;
+
+  /// Already translated; replaces the plain "Discount".
+  final String? discountLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -282,7 +299,7 @@ class InvoiceAmounts extends StatelessWidget {
         for (final (label, amount) in taxRows)
           InfoRow(label, formatInr(amount)),
         if (discount != null && discount != 0)
-          InfoRow('Discount', formatInr(discount)),
+          InfoRow(discountLabel ?? 'Discount', formatInr(discount)),
         InfoRow('Total', formatInr(total), strong: true),
       ],
     );
@@ -330,4 +347,70 @@ class _Line extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One row of headline figures. It scrolls sideways so that it stays one line
+/// high above a list.
+class StatStrip extends StatelessWidget {
+  const StatStrip(this.stats, {super.key});
+
+  /// English label, value as shown, and an optional colour for the value.
+  final List<(String, String, Color?)> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          for (final (label, value, color) in stats)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.t(label),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.desk.textSecondary,
+                    ),
+                  ),
+                  Text(
+                    value,
+                    style: TextStyle(fontWeight: FontWeight.w800, color: color),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How many rows the current filter holds.
+class ItemCount extends StatelessWidget {
+  const ItemCount(this.controller, {super.key});
+
+  final PagedListController<Object?> controller;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => switch (controller.total) {
+      final total? => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            context.t('{count} items', {'count': total}),
+            style: TextStyle(fontSize: 12, color: context.desk.textSecondary),
+          ),
+        ),
+      ),
+      null => const SizedBox.shrink(),
+    },
+  );
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/data_scope.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/invoice.dart';
 import 'package:perioxia_crm/data/repositories/purchase_repository.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
@@ -13,7 +14,14 @@ import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 import 'package:perioxia_crm/shared/widgets/search_field.dart';
 
 class PurchaseInvoicesScreen extends ConsumerStatefulWidget {
-  const PurchaseInvoicesScreen({super.key, this.initialStatusFilter});
+  const PurchaseInvoicesScreen({
+    super.key,
+    this.initialStatusFilter,
+    this.initialSearch = '',
+  });
+
+  /// From a `?search=` link.
+  final String initialSearch;
 
   /// From navigation `extra`, e.g. a KPI tap on the dashboard.
   final String? initialStatusFilter;
@@ -26,7 +34,7 @@ class PurchaseInvoicesScreen extends ConsumerStatefulWidget {
 class _PurchaseInvoicesScreenState
     extends ConsumerState<PurchaseInvoicesScreen> {
   late String? _status = widget.initialStatusFilter;
-  String _search = '';
+  late String _search = widget.initialSearch;
   InvoiceSummary? _summary;
 
   late final _controller = PagedListController<InvoiceRow>((skip, limit) async {
@@ -55,8 +63,10 @@ class _PurchaseInvoicesScreenState
   @override
   void didUpdateWidget(PurchaseInvoicesScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialStatusFilter != oldWidget.initialStatusFilter) {
+    if (widget.initialStatusFilter != oldWidget.initialStatusFilter ||
+        widget.initialSearch != oldWidget.initialSearch) {
       _status = widget.initialStatusFilter;
+      _search = widget.initialSearch;
       _controller.reload();
     }
   }
@@ -93,6 +103,8 @@ class _PurchaseInvoicesScreenState
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: SearchField(
+              key: ValueKey(widget.initialSearch),
+              initialValue: widget.initialSearch,
               hint: 'Search client, number or rep',
               onChanged: (value) {
                 _search = value;
@@ -112,28 +124,37 @@ class _PurchaseInvoicesScreenState
             },
           ),
           if (summary != null)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                [
-                  '${context.t('Paid')} ${summary.paid}',
-                  '${context.t('Pending')} ${summary.pending}',
-                  '${context.t('Overdue')} ${summary.overdue}',
-                  '${context.t('Draft')} ${summary.draft}',
-                  '${context.t('Outstanding')} '
-                      '${formatInr(summary.outstanding)}',
-                ].join('  ·  '),
+            StatStrip([
+              (
+                'Total Volume',
+                '${summary.paid + summary.pending + summary.overdue + summary.draft}',
+                null,
               ),
-            ),
+              ('Paid', '${summary.paid}', context.desk.success),
+              ('Pending', '${summary.pending}', context.desk.warning),
+              (
+                'Overdue',
+                '${summary.overdue}',
+                summary.overdue > 0 ? context.desk.error : null,
+              ),
+              ('Draft', '${summary.draft}', null),
+              ('Outstanding', formatInr(summary.outstanding), null),
+            ]),
           Expanded(
             child: PagedListView<InvoiceRow>(
               controller: _controller,
               emptyTitle: 'No invoices',
               emptyIcon: Icons.receipt_long_outlined,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-              itemBuilder: (context, row) =>
-                  InvoiceRowCard(row: row, onTap: () => _open(row.id)),
+              itemBuilder: (context, row) => InvoiceRowCard(
+                row: row,
+                note: switch (row.status) {
+                  'Paid' => context.t('Payment: Settled'),
+                  'Draft' => null,
+                  _ => context.t('Payment: Awaiting'),
+                },
+                onTap: () => _open(row.id),
+              ),
             ),
           ),
         ],

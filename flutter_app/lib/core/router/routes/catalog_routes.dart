@@ -19,7 +19,10 @@ List<RouteBase> get catalogRoutes => [
   GoRoute(
     path: '/orders',
     name: RouteNames.orders,
-    builder: (_, _) => const OrdersScreen(),
+    builder: (_, state) => OrdersScreen(
+      clientId: int.tryParse(state.uri.queryParameters['clientId'] ?? ''),
+      clientName: state.uri.queryParameters['clientName'],
+    ),
   ),
   GoRoute(
     path: '/manager-orders',
@@ -86,6 +89,7 @@ List<RouteBase> get catalogRoutes => [
     name: RouteNames.purchaseInvoices,
     builder: (_, state) => PurchaseInvoicesScreen(
       initialStatusFilter: state.extra is String ? state.extra as String : null,
+      initialSearch: state.uri.queryParameters['search'] ?? '',
     ),
   ),
   GoRoute(

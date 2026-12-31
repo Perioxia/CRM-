@@ -26,10 +26,13 @@ String quoteTotal(BuildContext context, Quote quote) => quote.isMonthly
     : formatInr(quote.total);
 
 class QuoteTile extends StatelessWidget {
-  const QuoteTile(this.quote, {super.key, this.margin});
+  const QuoteTile(this.quote, {super.key, this.margin, this.actions});
 
   final Quote quote;
   final EdgeInsetsGeometry? margin;
+
+  /// Buttons under the figures, on the quotations list.
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -58,6 +61,14 @@ class QuoteTile extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+            if (quote.project != null || quote.website != null)
+              Text(
+                [?quote.project, ?quote.website].join(' · '),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: context.desk.textSecondary,
+                ),
+              ),
             const SizedBox(height: 4),
             Wrap(
               spacing: 6,
@@ -68,6 +79,7 @@ class QuoteTile extends StatelessWidget {
                   ApprovalTag(quote.approvalStatus),
               ],
             ),
+            ?actions,
           ],
         ),
       ),

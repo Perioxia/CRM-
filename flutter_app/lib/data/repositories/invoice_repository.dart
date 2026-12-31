@@ -39,10 +39,12 @@ class InvoiceRepository {
     required int limit,
     String? status,
     String search = '',
+    int? clientId,
   }) => _list(ApiEndpoints.invoices, {
     'skip': skip,
     'limit': limit,
     'status': ?status,
+    'client_id': ?clientId,
     if (search.isNotEmpty) 'search': search,
   });
 

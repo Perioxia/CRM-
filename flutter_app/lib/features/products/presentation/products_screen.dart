@@ -8,6 +8,7 @@ import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/catalog.dart';
 import 'package:perioxia_crm/data/repositories/catalog_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/invoices/presentation/all_rows.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
 import 'package:perioxia_crm/features/products/presentation/product_form_screen.dart';
 import 'package:perioxia_crm/features/products/products_common.dart';
@@ -26,11 +27,24 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   String _search = '';
   String? _kind;
 
-  late final _controller = PagedListController<Product>(
-    (skip, limit) => ref
-        .read(catalogRepositoryProvider)
-        .products(skip: skip, limit: limit, search: _search, kind: _kind),
-  );
+  late final _controller = PagedListController<Product>((skip, limit) {
+    final repository = ref.read(catalogRepositoryProvider);
+    final kind = _kind;
+    Future<CatalogPage<Product>> load(int skip, int limit) =>
+        repository.products(skip: skip, limit: limit, kind: kind);
+    if (_search.isEmpty) return load(skip, limit);
+    // The server matches name and SKU only; the web also matches HSN and type.
+    final needle = _search.toLowerCase();
+    return searchAll(
+      load,
+      (product) => [
+        product.name,
+        product.sku,
+        product.hsn,
+        product.kind,
+      ].any((value) => (value ?? '').toLowerCase().contains(needle)),
+    );
+  });
 
   @override
   void dispose() {
@@ -67,7 +81,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: SearchField(
-              hint: 'Search by name or SKU',
+              hint: 'Search by name, SKU, HSN, or type',
               onChanged: (value) {
                 _search = value;
                 _controller.reload();
@@ -85,6 +99,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               _controller.reload();
             },
           ),
+          ItemCount(_controller),
           Expanded(
             child: PagedListView<Product>(
               controller: _controller,
@@ -126,6 +141,18 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   color: context.desk.textSecondary,
                 ),
               ),
+              if (product.stockItemId != null)
+                Text(
+                  product.stockQuantity == null
+                      ? context.t('Linked stock')
+                      : context.t('Linked stock · qty {count}', {
+                          'count': formatQuantity(product.stockQuantity!),
+                        }),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.desk.textSecondary,
+                  ),
+                ),
               const SizedBox(height: 6),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
@@ -133,15 +160,19 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 spacing: 8,
                 children: [
                   Text(
-                    '${formatInr(product.unitPrice)} · '
-                    'GST ${formatQuantity(product.taxRate)}%',
+                    [
+                      formatInr(product.unitPrice),
+                      'GST ${formatQuantity(product.taxRate)}%',
+                      ?product.unit,
+                    ].join(' · '),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  if (!product.isActive)
-                    StatusBadge(
-                      label: 'Inactive',
-                      color: context.desk.textMuted,
-                    ),
+                  StatusBadge(
+                    label: product.isActive ? 'Active' : 'Inactive',
+                    color: product.isActive
+                        ? context.desk.success
+                        : context.desk.textMuted,
+                  ),
                 ],
               ),
             ],

@@ -40,22 +40,21 @@ class PurchaseMonitoringScreen extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
-              Text(
-                context.t('Trend: {direction}', {
-                  'direction': context.t(data.trend),
-                }),
-                style: TextStyle(color: context.desk.textSecondary),
-              ),
-              const SizedBox(height: 8),
+              _SignalSummary(data),
               MetricGrid([
                 Metric('Pending', '${data.pendingInvoices}'),
                 Metric('Overdue', '${data.overdueInvoices}'),
                 Metric('Overdue amount', formatInr(data.overdueAmount)),
-                Metric('Pending amount', formatInr(data.pendingAmount)),
+                Metric(
+                  'Pending amount',
+                  formatInr(data.pendingAmount),
+                  onTap: _toInvoices(context, role),
+                ),
                 Metric('Paid amount', formatInr(data.paidAmount)),
                 Metric(
                   'Settlement rate',
                   '${formatQuantity(data.settlementRate)}%',
+                  onTap: _toInvoices(context, role),
                 ),
                 Metric('Total invoices', '${data.totalInvoices}'),
               ]),
@@ -72,6 +71,52 @@ class PurchaseMonitoringScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Operational figures lead to the invoices, for those who may open them.
+VoidCallback? _toInvoices(BuildContext context, AppRole? role) =>
+    canAccess('/purchase-invoices', role)
+    ? () => context.push('/purchase-invoices')
+    : null;
+
+class _SignalSummary extends StatelessWidget {
+  const _SignalSummary(this.data);
+
+  final PurchaseMonitoring data;
+
+  @override
+  Widget build(BuildContext context) {
+    int count(String severity) =>
+        data.alerts.where((alert) => alert.severity == severity).length;
+    final trend = switch (data.trend) {
+      'improving' => 'Improving',
+      'worsening' => 'Worsening',
+      _ => 'Stable',
+    };
+    final rate = '${formatQuantity(data.settlementRate)}%';
+    return SectionCard(
+      title: 'Purchase Signal Summary',
+      children: [
+        InfoRow('Active signals', '${data.alerts.length}'),
+        InfoRow('Critical', '${count('High')}'),
+        InfoRow('Warning', '${count('Medium')}'),
+        InfoRow('Low', '${count('Low')}'),
+        InfoRow('Trend', context.t(trend)),
+        const SizedBox(height: 4),
+        Text(
+          data.overdueInvoices > 0
+              ? context.t(
+                  '{count} overdue invoices require attention. Settlement rate: {rate}',
+                  {'count': data.overdueInvoices, 'rate': rate},
+                )
+              : context.t('All invoices on track. Settlement rate: {rate}', {
+                  'rate': rate,
+                }),
+          style: TextStyle(color: context.desk.textSecondary),
+        ),
+      ],
     );
   }
 }

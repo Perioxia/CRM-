@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/invoice.dart';
 import 'package:perioxia_crm/data/repositories/purchase_repository.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
@@ -16,6 +17,13 @@ String reviewState(String status) => switch (status) {
   'Cancelled' => 'Rejected',
   _ => status,
 };
+
+final _pendingCountProvider = FutureProvider.autoDispose<int>((ref) async {
+  final page = await ref
+      .watch(purchaseRepositoryProvider)
+      .sales(skip: 0, limit: 1, status: 'Draft');
+  return page.total!;
+});
 
 class PurchaseSalesListScreen extends ConsumerStatefulWidget {
   const PurchaseSalesListScreen({super.key});
@@ -40,6 +48,7 @@ class _PurchaseSalesListScreenState
       (skip, limit) =>
           repository.sales(skip: skip, limit: limit, status: status),
       _search,
+      sale: true,
     );
   });
 
@@ -51,7 +60,9 @@ class _PurchaseSalesListScreenState
 
   Future<void> _open(int id) async {
     await context.push('/purchase-sales/$id');
-    if (mounted) await _controller.refresh();
+    if (!mounted) return;
+    ref.invalidate(_pendingCountProvider);
+    await _controller.refresh();
   }
 
   @override
@@ -70,6 +81,24 @@ class _PurchaseSalesListScreenState
               },
             ),
           ),
+          ref
+              .watch(_pendingCountProvider)
+              .when(
+                data: (count) => count == 0
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                        child: Text(
+                          context.t('{count} pending review', {'count': count}),
+                          style: TextStyle(color: context.desk.warning),
+                        ),
+                      ),
+                loading: () => const SizedBox.shrink(),
+                error: (_, _) => TextButton(
+                  onPressed: () => ref.invalidate(_pendingCountProvider),
+                  child: Text(context.t('Could not load the totals. Retry')),
+                ),
+              ),
           FilterChips<String?>(
             options: const [
               (null, 'All'),
@@ -86,11 +115,16 @@ class _PurchaseSalesListScreenState
           Expanded(
             child: PagedListView<InvoiceRow>(
               controller: _controller,
+              onRefresh: () => ref.invalidate(_pendingCountProvider),
               emptyTitle: 'Nothing to review',
               emptyIcon: Icons.fact_check_outlined,
               itemBuilder: (context, row) => InvoiceRowCard(
                 row: row,
                 status: reviewState(row.status!),
+                note: [
+                  'SAL-${row.id}',
+                  if (row.status != 'Draft') context.t('Verified'),
+                ].join(' · '),
                 onTap: () => _open(row.id),
               ),
             ),

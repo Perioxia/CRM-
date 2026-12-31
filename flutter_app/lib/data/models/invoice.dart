@@ -92,9 +92,15 @@ class InvoiceLine {
     : description = jsonField<String?>(json, 'description'),
       quantity = jsonField<num>(json, 'quantity'),
       total = jsonField<num>(json, 'total'),
-      unitPrice = null,
+      unitPrice = _each(json),
       hsn = null,
       taxRate = null;
+
+  /// The review endpoint sends no price, so it is the total over the quantity.
+  static num? _each(Map<String, dynamic> json) {
+    final quantity = jsonField<num>(json, 'quantity');
+    return quantity == 0 ? null : jsonField<num>(json, 'total') / quantity;
+  }
 
   final String? description;
   final num quantity;
@@ -172,6 +178,13 @@ class InvoiceDoc {
 
   String get label => number ?? '#$id';
 
+  /// Days from issue to due date.
+  int? get termDays {
+    final from = DateTime.tryParse(issued ?? '');
+    final to = DateTime.tryParse(due ?? '');
+    return from == null || to == null ? null : to.difference(from).inDays;
+  }
+
   /// The states the server can still collect money for.
   bool get isPayable =>
       const {'Draft', 'Pending', 'Overdue'}.contains(status) && total > 0;
@@ -208,6 +221,12 @@ class SaleDetail {
   final List<InvoiceLine> lines;
 
   String get label => number ?? '#$id';
+
+  /// Discount as a share of the subtotal, as the web page works it out.
+  double get discountPercent {
+    final base = (subtotal ?? 0) == 0 ? amount : subtotal!;
+    return base <= 0 ? 0 : (discount ?? 0) * 100 / base;
+  }
 }
 
 class PurchaseDashboard {
@@ -243,7 +262,14 @@ class PurchaseDashboard {
   final List<({String label, int count})> health;
 }
 
-typedef PurchaseAlert = ({String title, String message, String severity});
+typedef PurchaseAlert = ({
+  String title,
+  String message,
+  String severity,
+  String category,
+  String detected,
+  List<String> evidence,
+});
 
 class PurchaseMonitoring {
   PurchaseMonitoring.fromJson(Map<String, dynamic> json)
@@ -256,6 +282,12 @@ class PurchaseMonitoring {
               title: jsonField<String>(alert, 'title'),
               message: jsonField<String>(alert, 'message'),
               severity: jsonField<String>(alert, 'severity'),
+              category: jsonField<String>(alert, 'category'),
+              detected: jsonField<String>(alert, 'detected'),
+              evidence: jsonField<List<dynamic>>(
+                alert,
+                'evidence',
+              ).cast<String>(),
             ),
           )
           .toList(),
