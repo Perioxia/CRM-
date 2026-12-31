@@ -31,7 +31,7 @@ fetch('/api/auth/refresh', {
 });
 ''';
 
-/// Google, Microsoft or company SSO, run in an in-app browser.
+/// Company SSO, run in an in-app browser.
 class SsoScreen extends ConsumerStatefulWidget {
   const SsoScreen({super.key, required this.startPath});
 

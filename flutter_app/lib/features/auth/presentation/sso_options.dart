@@ -26,6 +26,14 @@ class _SsoOptionsState extends ConsumerState<SsoOptions> {
     super.dispose();
   }
 
+  Future<void> _provider(String provider) async {
+    setState(() => _error = null);
+    final open = ref.read(ssoBrowserProvider);
+    if (!await openProviderSignIn(open, provider) && mounted) {
+      setState(() => _error = 'Could not open the sign-in page');
+    }
+  }
+
   Future<void> _company() async {
     final code = _code.text.trim().toUpperCase();
     if (code.isEmpty) {
@@ -71,25 +79,17 @@ class _SsoOptionsState extends ConsumerState<SsoOptions> {
             const Expanded(child: Divider()),
           ],
         ),
-        if (providers.microsoft) ...[
-          OutlinedButton(
-            onPressed: () => context.go('/login/sso?provider=microsoft'),
-            child: Text(context.t('Continue with Microsoft')),
-          ),
-          const SizedBox(height: 8),
-        ],
-        // Google refuses to sign in inside an app's browser.
-        if (providers.google)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              context.t(
-                'Google sign-in works on the website only. Here, use an email code with the same address.',
-              ),
-              textAlign: TextAlign.center,
-              style: muted,
+        for (final (offered, provider, label) in [
+          (providers.google, 'google', 'Continue with Google'),
+          (providers.microsoft, 'microsoft', 'Continue with Microsoft'),
+        ])
+          if (offered) ...[
+            OutlinedButton(
+              onPressed: () => _provider(provider),
+              child: Text(context.t(label)),
             ),
-          ),
+            const SizedBox(height: 8),
+          ],
         TextField(
           controller: _code,
           maxLength: 8,

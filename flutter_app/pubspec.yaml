@@ -40,6 +40,7 @@ dependencies:
   webview_flutter_wkwebview: ^3.27.2
   flutter_webrtc: ^1.8.0
   video_player: ^2.14.1
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

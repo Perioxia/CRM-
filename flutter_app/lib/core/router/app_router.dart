@@ -23,6 +23,7 @@ import 'package:perioxia_crm/features/auth/presentation/login_screen.dart';
 import 'package:perioxia_crm/features/auth/presentation/mfa_setup_screen.dart';
 import 'package:perioxia_crm/features/auth/presentation/mfa_verify_screen.dart';
 import 'package:perioxia_crm/features/auth/presentation/signup_screen.dart';
+import 'package:perioxia_crm/features/auth/presentation/sso_return_screen.dart';
 import 'package:perioxia_crm/features/auth/presentation/sso_screen.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/public/public_links.dart';
@@ -33,6 +34,7 @@ bool _isSignedOutPath(String path) =>
     path == '/login/2fa' ||
     path == '/login/2fa-setup' ||
     path == '/login/sso' ||
+    path == '/sso' ||
     path == '/signup' ||
     path == '/forgot-password' ||
     path.startsWith('/accept-invite/');
@@ -106,15 +108,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/login/sso',
-        builder: (_, state) {
-          final query = state.uri.queryParameters;
-          final company = query['company'];
-          return SsoScreen(
-            startPath: company != null
-                ? '/api/auth/saml/${Uri.encodeComponent(company)}/start'
-                : '/api/auth/oauth/${Uri.encodeComponent(query['provider'] ?? '')}/start',
-          );
-        },
+        builder: (_, state) => SsoScreen(
+          startPath:
+              '/api/auth/saml/${Uri.encodeComponent(state.uri.queryParameters['company'] ?? '')}/start',
+        ),
+      ),
+      GoRoute(
+        path: '/sso',
+        builder: (_, state) => SsoReturnScreen(
+          code: state.uri.queryParameters['code'],
+          errorCode: state.uri.queryParameters['oauth_error'],
+        ),
       ),
       GoRoute(
         path: '/forgot-password',

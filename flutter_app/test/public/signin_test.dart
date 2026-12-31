@@ -138,10 +138,7 @@ void main() {
     await tester.ensureVisible(find.text('Company SSO'));
     await tester.pump();
     expect(find.text('Continue with Microsoft'), findsOneWidget);
-    expect(
-      find.textContaining('Google sign-in works on the website'),
-      findsOneWidget,
-    );
+    expect(find.text('Continue with Google'), findsOneWidget);
 
     await tester.tap(find.text('Company SSO'));
     await settle(tester);

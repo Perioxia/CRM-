@@ -80,6 +80,15 @@ class AuthRepository {
     await _api.post(ApiEndpoints.requestOtp, data: {'email': email});
   }
 
+  /// Swaps the code from a browser sign-in for a session.
+  Future<LoginResult> exchangeAppSso(String code, String verifier) async {
+    final response = await _api.post(
+      '/api/auth/oauth/exchange',
+      data: {'code': code, 'verifier': verifier},
+    );
+    return _signIn(response);
+  }
+
   Future<LoginResult> loginOtp(String email, String otpCode) async {
     final response = await _api.post(
       ApiEndpoints.loginOtp,

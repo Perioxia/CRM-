@@ -19,6 +19,7 @@ enum AuthStatus {
   error,
   mfaChallenge,
   mfaSetup,
+
   /// Signed in, but the server could not be reached to confirm it.
   offline,
 }
@@ -50,16 +51,15 @@ class AuthState {
     String? setupToken,
     String? pendingEmail,
     String? pendingPassword,
-  }) =>
-      AuthState(
-        status: status ?? this.status,
-        user: user ?? this.user,
-        error: error,
-        mfaToken: mfaToken ?? this.mfaToken,
-        setupToken: setupToken ?? this.setupToken,
-        pendingEmail: pendingEmail ?? this.pendingEmail,
-        pendingPassword: pendingPassword ?? this.pendingPassword,
-      );
+  }) => AuthState(
+    status: status ?? this.status,
+    user: user ?? this.user,
+    error: error,
+    mfaToken: mfaToken ?? this.mfaToken,
+    setupToken: setupToken ?? this.setupToken,
+    pendingEmail: pendingEmail ?? this.pendingEmail,
+    pendingPassword: pendingPassword ?? this.pendingPassword,
+  );
 }
 
 class AuthNotifier extends Notifier<AuthState> {
@@ -87,7 +87,8 @@ class AuthNotifier extends Notifier<AuthState> {
     } on PlatformException catch (e) {
       debugPrint('Secure storage read failed: ${e.code}');
       await _endSession(
-          'Could not read your saved sign-in. Please sign in again.');
+        'Could not read your saved sign-in. Please sign in again.',
+      );
       return;
     }
     // A version that stored only an access token cannot renew it.
@@ -137,7 +138,11 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
-  Future<void> _finishComplete(LoginResult result, String email, String password) async {
+  Future<void> _finishComplete(
+    LoginResult result,
+    String email,
+    String password,
+  ) async {
     final user = result.user!;
     if (_isPlatformAdminUser(user) && password.isNotEmpty) {
       try {
@@ -151,7 +156,11 @@ class AuthNotifier extends Notifier<AuthState> {
     state = AuthState(status: AuthStatus.authenticated, user: user);
   }
 
-  Future<void> _applyLoginResult(LoginResult result, String email, String password) async {
+  Future<void> _applyLoginResult(
+    LoginResult result,
+    String email,
+    String password,
+  ) async {
     if (result.mfaRequired && (result.mfaToken ?? '').isNotEmpty) {
       state = AuthState(
         status: AuthStatus.mfaChallenge,
@@ -188,7 +197,9 @@ class AuthNotifier extends Notifier<AuthState> {
       state = AuthState(status: AuthStatus.error, error: errorMessage(e));
     } catch (e) {
       state = const AuthState(
-          status: AuthStatus.error, error: 'Login failed. Please try again.');
+        status: AuthStatus.error,
+        error: 'Login failed. Please try again.',
+      );
     }
   }
 
@@ -205,14 +216,19 @@ class AuthNotifier extends Notifier<AuthState> {
       state = AuthState(status: AuthStatus.error, error: errorMessage(e));
     } catch (e) {
       state = const AuthState(
-          status: AuthStatus.error, error: 'OTP verification failed.');
+        status: AuthStatus.error,
+        error: 'OTP verification failed.',
+      );
     }
   }
 
   Future<void> verifyMfa(String code) async {
     final token = state.mfaToken;
     if (token == null || token.isEmpty) {
-      state = const AuthState(status: AuthStatus.error, error: 'Session expired. Sign in again.');
+      state = const AuthState(
+        status: AuthStatus.error,
+        error: 'Session expired. Sign in again.',
+      );
       return;
     }
     final email = state.pendingEmail ?? '';
@@ -223,7 +239,10 @@ class AuthNotifier extends Notifier<AuthState> {
       if (result.isComplete) {
         await _finishComplete(result, email, password);
       } else {
-        state = const AuthState(status: AuthStatus.error, error: 'Verification failed.');
+        state = const AuthState(
+          status: AuthStatus.error,
+          error: 'Verification failed.',
+        );
       }
     } on DioException catch (e) {
       state = AuthState(
@@ -241,6 +260,16 @@ class AuthNotifier extends Notifier<AuthState> {
         pendingEmail: email,
         pendingPassword: password,
       );
+    }
+  }
+
+  Future<void> completeAppSso(String code, String verifier) async {
+    state = const AuthState(status: AuthStatus.loading);
+    try {
+      final result = await _repo.exchangeAppSso(code, verifier);
+      await _applyLoginResult(result, result.user?.email ?? '', '');
+    } on DioException catch (e) {
+      state = AuthState(status: AuthStatus.error, error: errorMessage(e));
     }
   }
 
@@ -282,8 +311,7 @@ class AuthNotifier extends Notifier<AuthState> {
     try {
       await _repo.logout();
     } on DioException {
-      warning =
-          'Signed out on this phone, but the server could not be reached to end the session.';
+      warning = 'Signed out on this phone, but the server could not be reached to end the session.';
     } finally {
       await _endSession(warning);
     }
@@ -323,5 +351,6 @@ class AuthNotifier extends Notifier<AuthState> {
       u.role == 'admin' && u.companyId == null;
 }
 
-final authProvider =
-    NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+final authProvider = NotifierProvider<AuthNotifier, AuthState>(
+  AuthNotifier.new,
+);

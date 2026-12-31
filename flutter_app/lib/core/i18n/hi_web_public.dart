@@ -13,7 +13,6 @@ const hiWebPublic = <String, String>{
   'Email code': 'ईमेल कोड',
   'or': 'या',
   'Continue with Microsoft': 'Microsoft से जारी रखें',
-  'Google sign-in works on the website only. Here, use an email code with the same address.': 'Google साइन-इन केवल वेबसाइट पर चलता है। यहाँ उसी पते पर ईमेल कोड का उपयोग करें।',
   'Company SSO': 'कंपनी SSO',
   'Enter your company code to use company SSO.':
       'कंपनी SSO के लिए अपना कंपनी कोड डालें।',
@@ -176,4 +175,5 @@ const hiWebPublic = <String, String>{
       'क्या इनवॉइस भेजने के लिए Razorpay ज़रूरी है?',
   'No. You can send a GST invoice as a PDF without it. Connect Razorpay when you want the customer to pay from the same link.': 'नहीं। GST इनवॉइस PDF के रूप में इसके बिना भेज सकते हैं। ग्राहक से उसी लिंक पर भुगतान लेना हो तो Razorpay जोड़ें।',
   'Start 14-day trial': '14 दिन का ट्रायल शुरू करें',
+  'Continue with Google': 'Google से जारी रखें',
 };

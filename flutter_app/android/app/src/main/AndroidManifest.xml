@@ -38,6 +38,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- The end of a Google or Microsoft sign-in in the browser. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="perioxiacrm"/>
+            </intent-filter>
             <!-- Links a company sends its customers, and invitations. Opening
                  them without asking needs /.well-known/assetlinks.json on the
                  host. -->
