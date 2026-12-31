@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/invoice.dart';
 import 'package:perioxia_crm/data/repositories/invoice_repository.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
@@ -47,6 +48,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                 total: doc.total,
               ),
               InvoiceFacts(doc),
+              PaymentTimeline(doc),
               InvoiceLinks(
                 invoice: doc,
                 reloading: invoice.isLoading,
@@ -118,6 +120,58 @@ class InvoiceFacts extends StatelessWidget {
           if (value != null && value.isNotEmpty) InfoRow(label, value),
         if (invoice.ackDate != null)
           InfoRow('Ack date', formatDateTime(invoice.ackDate)),
+        if (invoice.termDays case final days?)
+          InfoRow('Payment Terms', context.t('Net {days}', {'days': days})),
+      ],
+    );
+  }
+}
+
+/// The steps of `paymentTimeline` in `InvoiceDetailPage.jsx`, worked out from
+/// the status and the two dates.
+class PaymentTimeline extends StatelessWidget {
+  const PaymentTimeline(this.invoice, {super.key});
+
+  final InvoiceDoc invoice;
+
+  @override
+  Widget build(BuildContext context) {
+    final paid = invoice.status == 'Paid';
+    final sent = const {'Pending', 'Overdue', 'Paid'}.contains(invoice.status);
+    final steps = [
+      if (invoice.issued != null) ('Invoice Created', invoice.issued, true),
+      if (sent) ('Invoice Sent', invoice.issued, true),
+      if (invoice.due != null) ('Payment Due', invoice.due, paid),
+      // The server does not send the day it was paid.
+      ('Payment Received', null, paid),
+    ];
+    return SectionCard(
+      title: 'Payment Timeline',
+      children: [
+        for (final (label, date, done) in steps)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Icon(
+                  done ? Icons.check_circle : Icons.schedule,
+                  size: 20,
+                  color: done ? context.desk.success : context.desk.textMuted,
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(context.t(label))),
+                Text(
+                  date != null
+                      ? formatDate(date)
+                      : context.t(done ? 'Done' : 'Pending'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.desk.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

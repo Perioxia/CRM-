@@ -58,6 +58,29 @@ class PagedListController<T> extends ChangeNotifier {
 
   Future<void> retry() => _load(first: _firstPageFailed || _items.isEmpty);
 
+  /// Fetches the loaded rows again in place, for a list that keeps itself
+  /// current. A failure leaves the rows as they are.
+  Future<void> poll() async {
+    const serverMaximum = 500;
+    final loaded = _items.length;
+    if (!_started || _loading || _error != null || loaded > serverMaximum) {
+      return;
+    }
+    final generation = _generation;
+    final PageResult<T> page;
+    try {
+      page = await _fetch(0, loaded < pageSize ? pageSize : loaded);
+    } catch (error) {
+      debugPrint('Background refresh failed: $error');
+      return;
+    }
+    if (_isStale(generation) || _loading || _items.length != loaded) return;
+    _items = [...page.items];
+    _total = page.total;
+    _hasMore = page.total != null && _items.length < page.total!;
+    notifyListeners();
+  }
+
   Future<void> _load({required bool first}) async {
     final generation = first ? ++_generation : _generation;
     _started = true;
@@ -103,6 +126,7 @@ class PagedListView<T> extends ConsumerStatefulWidget {
     this.emptySubtitle,
     this.emptyIcon = Icons.inbox_outlined,
     this.padding = const EdgeInsets.all(16),
+    this.onRefresh,
   });
 
   final PagedListController<T> controller;
@@ -113,6 +137,9 @@ class PagedListView<T> extends ConsumerStatefulWidget {
   final String? emptySubtitle;
   final IconData emptyIcon;
   final EdgeInsetsGeometry padding;
+
+  /// Called on pull to refresh, for figures shown beside the list.
+  final VoidCallback? onRefresh;
 
   @override
   ConsumerState<PagedListView<T>> createState() => _PagedListViewState<T>();
@@ -152,7 +179,10 @@ class _PagedListViewState<T> extends ConsumerState<PagedListView<T>> {
       builder: (context, _) {
         final controller = widget.controller;
         return RefreshIndicator(
-          onRefresh: controller.refresh,
+          onRefresh: () {
+            widget.onRefresh?.call();
+            return controller.refresh();
+          },
           child: controller.items.isEmpty
               ? _placeholder(context)
               : _list(context),

@@ -59,7 +59,28 @@ class PurchaseSaleDetailScreen extends ConsumerWidget {
                 subtotal: data.subtotal,
                 taxRows: [('Tax', data.tax)],
                 discount: data.discount,
+                discountLabel: context.t('Discount ({percent}%)', {
+                  'percent': formatQuantity(
+                    double.parse(data.discountPercent.toStringAsFixed(1)),
+                  ),
+                }),
                 total: data.amount,
+              ),
+              if (data.discountPercent >= 10) const _DiscountWarning(),
+              SectionCard(
+                title: 'Invoice Linkage',
+                children: [
+                  InfoRow('Sale', 'SAL-${data.id}'),
+                  InfoRow('Invoice status', context.t(data.status)),
+                ],
+              ),
+              SectionCard(
+                title: 'Audit Trail',
+                children: [
+                  InfoRow('Created by', data.salesperson ?? '—'),
+                  if (data.status == 'Draft')
+                    Text(context.t('Awaiting review')),
+                ],
               ),
               if (data.status == 'Draft')
                 _Review(sale: data, reloading: sale.isLoading),
@@ -69,6 +90,22 @@ class PurchaseSaleDetailScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _DiscountWarning extends StatelessWidget {
+  const _DiscountWarning();
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    child: ListTile(
+      leading: Icon(Icons.warning_amber_rounded, color: context.desk.warning),
+      title: Text(context.t('High Discount Applied')),
+      subtitle: Text(
+        context.t('Discount exceeds 10% threshold. Review required.'),
+      ),
+    ),
+  );
 }
 
 /// Approve and reject. Only a draft is waiting for either.

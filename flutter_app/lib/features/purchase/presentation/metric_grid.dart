@@ -66,35 +66,82 @@ class MetricGrid extends StatelessWidget {
   }
 }
 
+Color severityColor(BuildContext context, String severity) =>
+    switch (severity) {
+      'High' => context.desk.error,
+      'Medium' => context.desk.warning,
+      _ => context.desk.info,
+    };
+
+/// A tap opens the evidence, as the web's alert drawer does.
 class AlertCard extends StatelessWidget {
   const AlertCard(this.alert, {super.key});
 
   final PurchaseAlert alert;
 
-  @override
-  Widget build(BuildContext context) {
-    return SectionCard(
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 8,
+  void _open(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              alert.title,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              context.t('{severity} severity', {
+                'severity': context.t(alert.severity),
+              }),
+              style: TextStyle(color: severityColor(context, alert.severity)),
             ),
+            Text(alert.title, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(alert.message),
+            const SizedBox(height: 12),
             Text(
-              context.t(alert.severity),
-              style: TextStyle(
-                color: alert.severity == 'High'
-                    ? context.desk.error
-                    : context.desk.warning,
-              ),
+              context.t('Evidence'),
+              style: Theme.of(context).textTheme.titleSmall,
             ),
+            for (final line in alert.evidence) Text(line),
           ],
         ),
-        Text(alert.message),
-      ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => _open(context),
+      child: SectionCard(
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              Text(
+                alert.title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                context.t(alert.severity),
+                style: TextStyle(color: severityColor(context, alert.severity)),
+              ),
+            ],
+          ),
+          Text(alert.message),
+          Text(
+            '${context.t(alert.category)} · ${context.t(alert.detected)}',
+            style: TextStyle(fontSize: 12, color: context.desk.textSecondary),
+          ),
+          if (alert.evidence.isNotEmpty)
+            Text(
+              alert.evidence.first,
+              style: TextStyle(fontSize: 12, color: context.desk.textSecondary),
+            ),
+        ],
+      ),
     );
   }
 }

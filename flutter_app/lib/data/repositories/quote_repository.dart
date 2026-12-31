@@ -60,6 +60,17 @@ class QuoteRepository {
     return Uint8List.fromList(response.data!);
   }
 
+  /// Returns the public path of the new link; any older link stops working.
+  Future<String> createShareLink(int id) async {
+    final response = await _api.post<Map<String, dynamic>>(
+      '$_quotes/$id/share',
+    );
+    return response.data!['url'] as String;
+  }
+
+  Future<void> revokeShareLink(int id) =>
+      _api.delete<dynamic>('$_quotes/$id/share');
+
   Future<void> accept(int id) => _api.post<dynamic>('$_quotes/$id/accept');
 
   Future<void> approve(int id) => _api.post<dynamic>('$_quotes/$id/approve');

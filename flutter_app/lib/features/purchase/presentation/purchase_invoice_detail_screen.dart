@@ -46,6 +46,7 @@ class PurchaseInvoiceDetailScreen extends ConsumerWidget {
                 total: doc.total,
               ),
               InvoiceFacts(doc),
+              PaymentTimeline(doc),
               _Actions(invoice: doc, reloading: invoice.isLoading),
               InvoiceLinks(
                 invoice: doc,

@@ -5,6 +5,7 @@ import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/catalog.dart';
 import 'package:perioxia_crm/data/models/client.dart';
 import 'package:perioxia_crm/data/repositories/activity_repository.dart';
 import 'package:perioxia_crm/data/repositories/client_repository.dart';
@@ -14,6 +15,7 @@ import 'package:perioxia_crm/features/activity/providers/activity_providers.dart
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/clients/presentation/client_fields.dart';
 import 'package:perioxia_crm/features/clients/providers/clients_provider.dart';
+import 'package:perioxia_crm/features/invoices/presentation/invoice_form_screen.dart';
 import 'package:perioxia_crm/shared/sheets/add_note_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/create_task_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
@@ -170,7 +172,7 @@ class _ClientBody extends ConsumerWidget {
             ),
           ),
           _tasks(context),
-          _invoices(context),
+          _invoices(context, ProviderScope.containerOf(context, listen: false)),
           _notes(context),
           CallsPanel(parent: parent, canLog: true),
           MeetingsPanel(parent: parent, canSchedule: true),
@@ -231,11 +233,58 @@ class _ClientBody extends ConsumerWidget {
     ),
   );
 
-  Widget _invoices(BuildContext context) => SectionCard(
+  Future<void> _createOrder(
+    BuildContext context,
+    ProviderContainer container,
+  ) async {
+    final id = await InvoiceFormScreen.open(
+      context,
+      client: ClientOption(id: client.id, name: client.name),
+    );
+    if (id == null) return;
+    reloadClient(container, client.id);
+  }
+
+  Widget _invoices(
+    BuildContext context,
+    ProviderContainer container,
+  ) => SectionCard(
     title: 'Orders & Invoices',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            if (canChange)
+              OutlinedButton.icon(
+                onPressed: () => _createOrder(context, container),
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: Text(context.t('Create Order')),
+              ),
+            // The web offers this on the sales pages only.
+            if (role == AppRole.sales)
+              OutlinedButton.icon(
+                onPressed: () =>
+                    context.push('/quotes/new?client_id=${client.id}'),
+                icon: const Icon(Icons.request_quote_outlined, size: 18),
+                label: Text(context.t('Quotation')),
+              ),
+            if (canAccess('/orders', role) && client.invoices.isNotEmpty)
+              TextButton(
+                onPressed: () => context.push(
+                  Uri(
+                    path: '/orders',
+                    queryParameters: {
+                      'clientId': '${client.id}',
+                      'clientName': client.name,
+                    },
+                  ).toString(),
+                ),
+                child: Text(context.t('View orders')),
+              ),
+          ],
+        ),
         if (client.invoices.isEmpty)
           MutedText(context.t('No transaction history found.')),
         for (final invoice in client.invoices)

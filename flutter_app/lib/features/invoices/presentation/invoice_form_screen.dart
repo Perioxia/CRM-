@@ -10,6 +10,7 @@ import 'package:perioxia_crm/data/repositories/invoice_repository.dart';
 import 'package:perioxia_crm/data/repositories/purchase_repository.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
 import 'package:perioxia_crm/features/invoices/presentation/picker_screen.dart';
+import 'package:perioxia_crm/features/products/products_common.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
@@ -50,17 +51,23 @@ class _Line {
 /// from the purchase desk. Pops the new record's id. Totals and GST are left to
 /// the server.
 class InvoiceFormScreen extends ConsumerStatefulWidget {
-  const InvoiceFormScreen({super.key, this.purchase = false});
+  const InvoiceFormScreen({super.key, this.purchase = false, this.client});
 
   final bool purchase;
 
-  static Future<int?> open(BuildContext context, {bool purchase = false}) =>
-      Navigator.of(context).push<int>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => InvoiceFormScreen(purchase: purchase),
-        ),
-      );
+  /// Chosen already, when the form is opened from that client.
+  final ClientOption? client;
+
+  static Future<int?> open(
+    BuildContext context, {
+    bool purchase = false,
+    ClientOption? client,
+  }) => Navigator.of(context).push<int>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => InvoiceFormScreen(purchase: purchase, client: client),
+    ),
+  );
 
   @override
   ConsumerState<InvoiceFormScreen> createState() => _InvoiceFormScreenState();
@@ -73,7 +80,7 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
   final _discount = TextEditingController();
   final _dueDays = TextEditingController(text: '30');
   final _notes = TextEditingController();
-  ClientOption? _client;
+  late ClientOption? _client = widget.client;
   ({int? id, Map<int, num> prices})? _book;
 
   @override
@@ -121,8 +128,12 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
           .read(catalogRepositoryProvider)
           .products(search: search, skip: skip, limit: limit, activeOnly: true),
       label: (p) => p.name,
-      detail: (p) =>
-          '${formatInr(p.unitPrice)} · GST ${formatQuantity(p.taxRate)}%',
+      detail: (p) => [
+        formatInr(p.unitPrice),
+        context.t(kindLabels[p.kind] ?? p.kind),
+        'GST ${formatQuantity(p.taxRate)}%',
+        ?p.sku,
+      ].join(' · '),
     );
     if (picked == null || !mounted) return;
     final prices = _book?.prices ?? pricing.prices;
@@ -146,8 +157,11 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
           .read(catalogRepositoryProvider)
           .stock(search: search, skip: skip, limit: limit, inStockOnly: true),
       label: (s) => s.name,
-      detail: (s) =>
-          '${formatInr(s.unitPrice)} · ${s.quantity} ${s.unit ?? ''}',
+      detail: (s) => [
+        formatInr(s.unitPrice),
+        '${s.quantity} ${s.unit ?? ''}',
+        ?s.sku,
+      ].join(' · '),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -204,11 +218,39 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
     };
   }
 
+  /// The same stock item on several lines is counted together.
+  String? _stockProblem() {
+    for (final line in _lines) {
+      final stock = line.stock;
+      if (stock == null) continue;
+      final requested = _lines
+          .where((other) => other.stock?.id == stock.id)
+          .fold(0, (sum, other) => sum + _quantity(other));
+      if (requested > stock.quantity) {
+        return context.t(
+          'Insufficient stock for "{name}". Available: {available}, requested total: {requested}.',
+          {
+            'name': stock.name,
+            'available': stock.quantity,
+            'requested': requested,
+          },
+        );
+      }
+    }
+    return null;
+  }
+
+  static int _quantity(_Line line) =>
+      int.tryParse(line.quantity.text.trim()) ?? 0;
+
   Future<void> _submit(WriteRunner run, int? bookId) async {
     if (!_form.currentState!.validate()) return;
-    if (_client == null) {
+    final problem = _client == null
+        ? context.t('Select a client')
+        : _stockProblem();
+    if (problem != null) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.t('Select a client'))));
+          .showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
     final args = {'client': _client!.name, 'count': _lines.length};
@@ -296,7 +338,12 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
                       for (final book in pricing.books)
                         DropdownMenuItem(
                           value: book.id,
-                          child: Text(book.name),
+                          child: Text(
+                            book.isDefault
+                                ? '${book.name} ${context.t('(default)')}'
+                                : book.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                     ],
                     onChanged: _selectBook,
@@ -334,6 +381,7 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
                 helperMaxLines: 2,
               ),
               validator: _amountValidator,
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -345,6 +393,7 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
                 labelText: context.t('Discount amount'),
               ),
               validator: _amountValidator,
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -363,7 +412,9 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
                 labelText: context.t('Notes (optional)'),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            _totals(),
+            const SizedBox(height: 8),
             WriteBuilder(
               builder: (context, run) => FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
@@ -383,6 +434,33 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// What the order comes to as typed. The server's figures replace these
+  /// once it is saved.
+  Widget _totals() {
+    num subtotal = 0;
+    num lineTax = 0;
+    for (final line in _lines) {
+      final amount = (_parseAmount(line.unitPrice.text) ?? 0) * _quantity(line);
+      subtotal += amount;
+      lineTax += amount * (line.product?.taxRate ?? 18) / 100;
+    }
+    final tax = _parseAmount(_tax.text) ?? lineTax;
+    final discount = _parseAmount(_discount.text) ?? 0;
+    return SectionCard(
+      title: 'Estimate',
+      children: [
+        InfoRow('Subtotal', formatInr(subtotal)),
+        InfoRow('Tax', formatInr(tax)),
+        InfoRow('Discount', formatInr(discount)),
+        InfoRow(
+          'Final Order Value',
+          formatInr(subtotal + tax - discount),
+          strong: true,
+        ),
+      ],
     );
   }
 
@@ -414,6 +492,18 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
               ),
           ],
         ),
+        if (line.product case final product?)
+          InputChip(
+            label: Text(product.name, overflow: TextOverflow.ellipsis),
+            deleteButtonTooltipMessage: context.t('No catalog product'),
+            onDeleted: () => setState(() => line.product = null),
+          ),
+        if (line.stock case final stock?)
+          InputChip(
+            label: Text(stock.name, overflow: TextOverflow.ellipsis),
+            deleteButtonTooltipMessage: context.t('Custom item (manual)'),
+            onDeleted: () => setState(() => line.stock = null),
+          ),
         if (line.stock != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -445,6 +535,7 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
                 validator: (v) => (int.tryParse(v ?? '') ?? 0) <= 0
                     ? context.t('Required')
                     : null,
+                onChanged: (_) => setState(() {}),
               ),
             ),
             const SizedBox(width: 8),
@@ -460,6 +551,7 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
                   errorMaxLines: 3,
                 ),
                 validator: (v) => _amountValidator(v, required: true),
+                onChanged: (_) => setState(() {}),
               ),
             ),
           ],

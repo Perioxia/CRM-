@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
@@ -40,8 +42,25 @@ class _StockScreenState extends ConsumerState<StockScreen> {
         ),
   );
 
+  late final Timer _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    // As on the web, quantities follow the server while the list is open.
+    _poll = Timer.periodic(const Duration(seconds: 30), (_) {
+      final visible = ModalRoute.of(context)?.isCurrent ?? true;
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (visible &&
+          (lifecycle == null || lifecycle == AppLifecycleState.resumed)) {
+        _controller.poll();
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _poll.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -166,6 +185,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
               _controller.reload();
             },
           ),
+          ItemCount(_controller),
           Expanded(
             child: PagedListView<StockItem>(
               controller: _controller,

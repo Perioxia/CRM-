@@ -11,6 +11,7 @@ import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/deals/presentation/pipeline_widgets.dart';
 import 'package:perioxia_crm/features/deals/providers/deals_providers.dart';
 import 'package:perioxia_crm/features/deals/providers/pipeline_revision.dart';
+import 'package:perioxia_crm/features/invoices/presentation/share_link_controls.dart';
 import 'package:perioxia_crm/features/quotes/presentation/quote_tile.dart';
 import 'package:perioxia_crm/features/quotes/providers/pdf_share.dart';
 import 'package:perioxia_crm/features/quotes/providers/quotes_providers.dart';
@@ -37,6 +38,7 @@ class QuoteDetailScreen extends ConsumerWidget {
             children: [
               _Header(quote),
               _Actions(quote),
+              _ShareLink(quote),
               _Lines(quote),
               _Totals(quote),
               _Details(quote),
@@ -130,19 +132,6 @@ class _Actions extends ConsumerWidget {
       await action.write();
       revision.bump();
     }, success: action.success);
-  }
-
-  Future<void> _share(BuildContext context, WidgetRef ref, WriteRunner run) {
-    final repository = ref.read(quoteRepositoryProvider);
-    final share = ref.read(pdfSharerProvider);
-    final box = context.findRenderObject() as RenderBox?;
-    final origin = box == null
-        ? null
-        : box.localToGlobal(Offset.zero) & box.size;
-    return run(
-      () async =>
-          share(await repository.pdf(quote.id), '${quote.number}.pdf', origin),
-    );
   }
 
   @override
@@ -245,7 +234,7 @@ class _Actions extends ConsumerWidget {
                 builder: (context) => OutlinedButton.icon(
                   onPressed: run == null
                       ? null
-                      : () => _share(context, ref, run),
+                      : () => run(() => shareQuotePdf(ref, context, quote)),
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   label: Text(context.t('Share PDF')),
                 ),
@@ -254,6 +243,33 @@ class _Actions extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The client portal link, as on the web deal page.
+class _ShareLink extends ConsumerWidget {
+  const _ShareLink(this.quote);
+
+  final Quote quote;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repository = ref.watch(quoteRepositoryProvider);
+    return ShareLinkControls(
+      shareActive: quote.shareActive,
+      reloading: ref.watch(quoteProvider(quote.id)).isLoading,
+      onChanged: () => ref.invalidate(quoteProvider(quote.id)),
+      create: () => repository.createShareLink(quote.id),
+      revoke: () => repository.revokeShareLink(quote.id),
+      replaceMessage: context.t(
+        'The current link for quote {number} will stop working.',
+        {'number': quote.number},
+      ),
+      revokeMessage: context.t(
+        'The client will no longer be able to open quote {number}.',
+        {'number': quote.number},
+      ),
     );
   }
 }

@@ -19,7 +19,13 @@ String? appPathForWebLink(String? link, AppRole? role) {
     'deals' => id == null ? '/${parts.first}' : '/${parts.first}/$id',
     'invoices' when id != null =>
       purchase ? '/purchase-invoice/$id' : '/invoices/$id',
-    'invoices' => purchase ? '/purchase-invoices' : '/invoices',
+    'invoices' when purchase => Uri(
+      path: '/purchase-invoices',
+      queryParameters: Uri.parse(link).queryParameters['search'] == null
+          ? null
+          : {'search': Uri.parse(link).queryParameters['search']},
+    ).toString(),
+    'invoices' => '/invoices',
     'leaves' => '/settings/leave',
     'settings' when parts.length > 1 && parts[1] == 'leave' =>
       '/settings/leave',

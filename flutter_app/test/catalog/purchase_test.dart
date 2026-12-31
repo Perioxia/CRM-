@@ -112,7 +112,8 @@ void main() {
   testWidgets('invoice list shows the server summary', (tester) async {
     final server = CatalogServer();
     await open(tester, server, AppRole.purchase, '/purchase-invoices');
-    expect(find.textContaining('Draft 5'), findsOneWidget);
+    expect(find.text('Total Volume'), findsOneWidget);
+    expect(find.text('5'), findsNWidgets(2));
     expect(find.text('Neel Motors'), findsOneWidget);
     await tapOn(tester, find.widgetWithText(ChoiceChip, 'Overdue'));
     expect(server.requests.last.query['status'], 'Overdue');
