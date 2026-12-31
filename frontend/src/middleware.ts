@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isCustomerPath } from '../lib/publicPaths.cjs';
 
 export function middleware(request) {
   const token = request.cookies.get('access_token')?.value;
@@ -16,14 +17,7 @@ export function middleware(request) {
     isAuthEntry ||
     pathname === '/settings/security' ||
     pathname === '/privacy' ||
-    pathname === '/f' ||
-    pathname.startsWith('/f/') ||
-    pathname === '/w' ||
-    pathname.startsWith('/w/') ||
-    pathname === '/p' ||
-    pathname.startsWith('/p/') ||
-    pathname === '/book' ||
-    pathname.startsWith('/book/');
+    isCustomerPath(pathname);
 
   // Bounce signed-in users off login/signup only — not off /settings/security.
   if (token && isAuthEntry) {

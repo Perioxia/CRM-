@@ -12,7 +12,7 @@
     "test:store": "node --test lib/storePrivacy.test.cjs",
     "test:i18n": "node --test lib/i18n/i18n.test.cjs",
     "test:chat": "node --test lib/chatFormat.test.cjs lib/chatMedia.test.cjs lib/chatCalls.test.cjs",
-    "test:auth": "node --test lib/authRefresh.test.cjs",
+    "test:auth": "node --test lib/authRefresh.test.cjs lib/publicPaths.test.cjs",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
