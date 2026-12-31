@@ -157,11 +157,8 @@ class ApprovalItem(BaseModel):
     id: int
     name: str
     email: str
-    phone: Optional[str] = None
-    requested_role: str
-    requested_team: Optional[str] = None
-    submitted_at: Optional[str] = None
-    status: str
+    role: str
+    requested_at: Optional[str] = None
 
 
 class ApprovalListResponse(BaseModel):
