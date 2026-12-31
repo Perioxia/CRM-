@@ -1,0 +1,51 @@
+{
+ "items": [
+  {
+   "id": 7,
+   "company_id": 2,
+   "name": "GST register",
+   "report_type": "gst_invoices",
+   "filters": {
+    "start_date": null,
+    "end_date": null,
+    "status": null,
+    "group_by": "date"
+   },
+   "created_by_id": 4,
+   "created_at": "2026-12-31T18:09:40.235352Z",
+   "updated_at": "2026-12-31T18:09:40.235352Z"
+  },
+  {
+   "id": 6,
+   "company_id": 2,
+   "name": "Open pipeline",
+   "report_type": "deals_pipeline",
+   "filters": {
+    "start_date": null,
+    "end_date": null,
+    "pipeline_id": null,
+    "group_by": "stage"
+   },
+   "created_by_id": 4,
+   "created_at": "2026-12-31T18:09:40.173698Z",
+   "updated_at": "2026-12-31T18:09:40.173698Z"
+  },
+  {
+   "id": 5,
+   "company_id": 2,
+   "name": "Monthly leads",
+   "report_type": "leads_invoices",
+   "filters": {
+    "start_date": null,
+    "end_date": null,
+    "source": null,
+    "service_type": null,
+    "group_by": "source"
+   },
+   "created_by_id": 4,
+   "created_at": "2026-12-31T18:09:40.120747Z",
+   "updated_at": "2026-12-31T18:09:40.120747Z"
+  }
+ ],
+ "total": 3
+}

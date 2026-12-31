@@ -365,6 +365,7 @@ void main() {
         server,
         role: AppRole.manager,
       );
+      await tapVisible(tester, find.text('Roster'));
       await tapVisible(tester, find.text('Remove'));
       expect(_inDialog('Remove QA Sales from QA Alpha?'), findsOneWidget);
       await _confirm(tester, 'Remove');
@@ -387,6 +388,7 @@ void main() {
         server,
         role: AppRole.manager,
       );
+      await tapVisible(tester, find.text('Roster'));
       await tapVisible(tester, find.text('Transfer'));
       await tester.tap(find.byType(DropdownButtonFormField<int>));
       await tester.pumpAndSettle();

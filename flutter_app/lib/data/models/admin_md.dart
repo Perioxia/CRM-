@@ -10,51 +10,117 @@ class MdDashboard {
     required this.invoiceHealth,
     required this.brief,
     required this.trends,
+    required this.momentum,
+    required this.outcomes,
+    required this.clientGrowth,
+    required this.activeClients,
+    required this.atRisk,
   });
 
-  final List<({String label, String value})> kpis;
+  /// [route] is a web path.
+  final List<({String label, String value, String route})> kpis;
   final List<({String stage, int count})> stages;
   final List<({String name, int count})> invoiceHealth;
-  final List<({String title, String summary})> brief;
-  final List<({String name, String delta})> trends;
+  final List<({String title, String summary, String link})> brief;
+  final List<({String name, String delta, String trend})> trends;
 
-  factory MdDashboard.fromJson(Map<String, dynamic> json) => MdDashboard(
-    kpis: jsonRows(
-      json['kpis'],
-      (k) => (label: k['label'] as String, value: k['value'] as String),
-    ),
-    stages: jsonRows(
-      jsonObject(json['pipelineSummary'])['stageDistribution'],
-      (s) => (stage: s['stage'] as String, count: s['count'] as int),
-    ),
-    invoiceHealth: jsonRows(
-      jsonObject(json['financeSnapshot'])['invoiceHealth'],
-      (i) => (name: i['name'] as String, count: i['value'] as int),
-    ),
-    brief: jsonRows(
-      json['aiBrief'],
-      (b) => (title: b['title'] as String, summary: b['summary'] as String),
-    ),
-    trends: jsonRows(
-      json['trendWatchlist'],
-      (t) => (name: t['name'] as String, delta: t['delta'] as String),
-    ),
-  );
+  /// The last seven days: paid revenue and new leads.
+  final List<({String day, num revenue, int leads})> momentum;
+  final List<({String stage, int count})> outcomes;
+  final List<({String month, int clients})> clientGrowth;
+  final int activeClients;
+  final int atRisk;
+
+  factory MdDashboard.fromJson(Map<String, dynamic> json) {
+    final momentum = jsonObject(json['salesMomentum']);
+    final clients = jsonObject(json['clientSnapshot']);
+    final clientStatus = jsonObject(clients['status']);
+    return MdDashboard(
+      kpis: jsonRows(
+        json['kpis'],
+        (k) => (
+          label: k['label'] as String,
+          value: k['value'] as String,
+          route: k['route'] as String,
+        ),
+      ),
+      stages: jsonRows(
+        jsonObject(json['pipelineSummary'])['stageDistribution'],
+        (s) => (stage: s['stage'] as String, count: s['count'] as int),
+      ),
+      invoiceHealth: jsonRows(
+        jsonObject(json['financeSnapshot'])['invoiceHealth'],
+        (i) => (name: i['name'] as String, count: i['value'] as int),
+      ),
+      brief: jsonRows(
+        json['aiBrief'],
+        (b) => (
+          title: b['title'] as String,
+          summary: b['summary'] as String,
+          link: b['link'] as String,
+        ),
+      ),
+      trends: jsonRows(
+        json['trendWatchlist'],
+        (t) => (
+          name: t['name'] as String,
+          delta: t['delta'] as String,
+          trend: t['trend'] as String,
+        ),
+      ),
+      momentum: jsonRows(
+        momentum['trend'],
+        (d) => (
+          day: d['date'] as String,
+          revenue: d['revenue'] as num,
+          leads: d['sales'] as int,
+        ),
+      ),
+      outcomes: jsonRows(
+        momentum['outcomes'],
+        (o) => (stage: o['stage'] as String, count: o['count'] as int),
+      ),
+      clientGrowth: jsonRows(
+        clients['growth'],
+        (g) => (month: g['date'] as String, clients: g['count'] as int),
+      ),
+      activeClients: clientStatus['active'] as int,
+      atRisk: clientStatus['risk'] as int,
+    );
+  }
 }
 
 class MdRevenue {
   const MdRevenue({
     required this.kpis,
     required this.insight,
+    required this.daily,
+    required this.breakdown,
     required this.weeks,
     required this.risks,
+    required this.aiInsights,
   });
 
-  final List<({String label, String value, String? change})> kpis;
+  final List<({String label, String value, String? change, String trend})> kpis;
   final String insight;
+
+  /// Paid revenue of each of the last thirty days; [date] is `Mar 05`.
+  final List<({String date, num value})> daily;
+  final List<({String name, num value})> breakdown;
   final List<({String period, String revenue, String delta})> weeks;
-  final List<({String signal, String severity, String metric, String detected})>
+
+  /// [delta] is how long overdue, e.g. `-20d`.
+  final List<
+    ({
+      String signal,
+      String severity,
+      String metric,
+      String delta,
+      String detected,
+    })
+  >
   risks;
+  final List<({String tag, String title, List<String> evidence})> aiInsights;
 
   factory MdRevenue.fromJson(Map<String, dynamic> json) => MdRevenue(
     kpis: jsonRows(
@@ -63,9 +129,18 @@ class MdRevenue {
         label: k['label'] as String,
         value: k['value'] as String,
         change: k['change'] as String?,
+        trend: k['trend'] as String,
       ),
     ),
     insight: json['trendInsight'] as String,
+    daily: jsonRows(
+      json['revenueTrend'],
+      (d) => (date: d['date'] as String, value: d['value'] as num),
+    ),
+    breakdown: jsonRows(
+      jsonObject(json['breakdown'])['byPeriod'],
+      (b) => (name: b['name'] as String, value: b['value'] as num),
+    ),
     weeks: jsonRows(
       json['summaryTable'],
       (w) => (
@@ -80,7 +155,16 @@ class MdRevenue {
         signal: r['signal'] as String,
         severity: r['severity'] as String,
         metric: r['metric'] as String,
+        delta: r['delta'] as String,
         detected: r['detected'] as String,
+      ),
+    ),
+    aiInsights: jsonRows(
+      json['aiInsights'],
+      (i) => (
+        tag: i['tag'] as String,
+        title: i['title'] as String,
+        evidence: (i['evidence'] as List).cast<String>(),
       ),
     ),
   );
@@ -111,7 +195,8 @@ class MdTeam {
   final num conversionRate;
   final num revenue;
   final int orders;
-  final List<({String name, String role})> members;
+  final List<({int id, String name, String email, String role, String status})>
+  members;
 
   factory MdTeam.fromJson(Map<String, dynamic> json) => MdTeam(
     id: json['id'] as int,
@@ -125,7 +210,13 @@ class MdTeam {
     orders: json['order_count'] as int,
     members: jsonRows(
       json['members'],
-      (m) => (name: m['full_name'] as String, role: m['role'] as String),
+      (m) => (
+        id: m['id'] as int,
+        name: m['full_name'] as String,
+        email: m['email'] as String,
+        role: m['role'] as String,
+        status: m['status'] as String,
+      ),
     ),
   );
 }
@@ -170,6 +261,9 @@ class MdEmployeeDetail {
     required this.teamLeads,
     required this.teamConverted,
     required this.teamAverage,
+    required this.leadTrend,
+    required this.conversionTrend,
+    required this.activityTrend,
   });
 
   final MdEmployee employee;
@@ -180,11 +274,25 @@ class MdEmployeeDetail {
   final int teamConverted;
   final num teamAverage;
 
+  /// Counts of the last seven days, oldest first.
+  final List<int> leadTrend;
+  final List<int> conversionTrend;
+  final List<int> activityTrend;
+
+  int get winRate => leads > 0 ? (converted * 100 / leads).round() : 0;
+  int get teamWinRate =>
+      teamLeads > 0 ? (teamConverted * 100 / teamLeads).round() : 0;
+
   factory MdEmployeeDetail.fromJson(Map<String, dynamic> json) {
     final person = jsonObject(json['employee']);
     final own = jsonObject(json['performance']);
     final team = jsonObject(json['team_performance']);
+    final trends = jsonObject(json['trends']);
+    List<int> series(String key) => (trends[key] as List).cast<int>();
     return MdEmployeeDetail(
+      leadTrend: series('sales'),
+      conversionTrend: series('conversion'),
+      activityTrend: series('activity'),
       employee: MdEmployee(
         id: person['id'] as int,
         code: person['formatted_id'] as String,
@@ -267,12 +375,18 @@ class MdPoints {
     required this.totalPoints,
     required this.totalBonus,
     required this.topPerformer,
+    required this.topTier,
+    required this.topPoints,
+    required this.tierCount,
   });
 
   final List<MdPointsRow> people;
   final int totalPoints;
   final num totalBonus;
   final String topPerformer;
+  final String topTier;
+  final int topPoints;
+  final int tierCount;
 }
 
 class MdPointsRow {
@@ -283,6 +397,8 @@ class MdPointsRow {
     required this.points,
     required this.tier,
     required this.bonus,
+    required this.target,
+    required this.trend,
   });
 
   final String code;
@@ -291,6 +407,10 @@ class MdPointsRow {
   final int points;
   final String tier;
   final num bonus;
+  final int target;
+
+  /// `up`, `flat` or `down`.
+  final String trend;
 
   factory MdPointsRow.fromJson(Map<String, dynamic> json) => MdPointsRow(
     code: json['id'] as String,
@@ -299,6 +419,8 @@ class MdPointsRow {
     points: json['points'] as int,
     tier: json['tier'] as String,
     bonus: json['bonus_amount'] as num,
+    target: json['target'] as int,
+    trend: json['trend'] as String,
   );
 }
 
@@ -329,7 +451,11 @@ class MdLeader {
   );
 }
 
-({String title, String evidence}) _insight(Map<String, dynamic> json) => (
+({String tag, String title, String evidence}) _insight(
+  Map<String, dynamic> json,
+  String tagKey,
+) => (
+  tag: json[tagKey] as String,
   title: json['title'] as String,
   evidence: (json['evidence'] as List).join(', '),
 );
@@ -343,6 +469,9 @@ class MdSales {
     required this.observation,
     required this.teams,
     required this.insights,
+    required this.trend,
+    required this.stages,
+    required this.signals,
   });
 
   final int total;
@@ -351,10 +480,16 @@ class MdSales {
   final num winRate;
   final String observation;
   final List<({String team, int leads, int won, num winRate})> teams;
-  final List<({String title, String evidence})> insights;
+  final List<({String tag, String title, String evidence})> insights;
+
+  /// The last seven days: paid revenue and new leads.
+  final List<({String day, num revenue, int count})> trend;
+  final List<({String name, int value})> stages;
+  final List<({String label, String value, String metric})> signals;
 
   factory MdSales.fromJson(Map<String, dynamic> json) {
     final summary = jsonObject(json['summary']);
+    final funnel = jsonObject(json['funnel']);
     return MdSales(
       total: summary['total_deals'] as int,
       active: summary['active'] as int,
@@ -370,21 +505,52 @@ class MdSales {
           winRate: t['win_rate'] as num,
         ),
       ),
-      insights: jsonRows(json['aiInsights'], _insight),
+      insights: jsonRows(json['aiInsights'], (i) => _insight(i, 'tag')),
+      trend: jsonRows(
+        json['salesTrend'],
+        (d) => (
+          day: d['date'] as String,
+          revenue: d['revenue'] as num,
+          count: d['count'] as int,
+        ),
+      ),
+      stages: jsonRows(
+        funnel['stages'],
+        (s) => (name: s['name'] as String, value: s['value'] as int),
+      ),
+      signals: jsonRows(
+        funnel['signals'],
+        (s) => (
+          label: s['label'] as String,
+          value: s['value'] as String,
+          metric: s['metric'] as String,
+        ),
+      ),
     );
   }
 }
+
+typedef MdAlert = ({
+  String title,
+  String message,
+  String severity,
+  String type,
+});
 
 class MdMonitoring {
   const MdMonitoring({
     required this.alerts,
     required this.teams,
     required this.notes,
+    required this.riskTrend,
   });
 
-  final List<({String title, String message, String severity})> alerts;
+  final List<MdAlert> alerts;
   final List<({String team, int leads})> teams;
-  final List<({String title, String evidence})> notes;
+  final List<({String tag, String title, String evidence})> notes;
+
+  /// Open risk signals at the end of each of the last seven days.
+  final List<({String day, int value})> riskTrend;
 
   factory MdMonitoring.fromJson(Map<String, dynamic> json) => MdMonitoring(
     alerts: jsonRows(
@@ -393,12 +559,17 @@ class MdMonitoring {
         title: a['title'] as String,
         message: a['message'] as String,
         severity: a['severity'] as String,
+        type: a['type'] as String,
       ),
     ),
     teams: jsonRows(
       json['team_status'],
       (t) => (team: t['team'] as String, leads: t['leads'] as int),
     ),
-    notes: jsonRows(json['ai_interpretation'], _insight),
+    notes: jsonRows(json['ai_interpretation'], (i) => _insight(i, 'type')),
+    riskTrend: jsonRows(
+      json['risk_trend'],
+      (r) => (day: r['date'] as String, value: r['value'] as int),
+    ),
   );
 }

@@ -1,8 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/features/ai_assistant/ai_chat.dart';
+import 'package:perioxia_crm/features/ai_assistant/presentation/ai_steps.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+
+/// The web names the assistant after the role's own page.
+String aiTitle(AppRole? role) => switch (role) {
+  AppRole.admin => 'Admin AI Assistant',
+  AppRole.manager => 'Manager AI Assistant',
+  AppRole.md => 'MD AI Assistant',
+  AppRole.purchase => 'Purchase AI Assistant',
+  AppRole.sales => 'Sales AI Assistant',
+  _ => 'AI Assistant',
+};
+
+String _hint(AppRole? role) => switch (role) {
+  AppRole.md || AppRole.manager || AppRole.admin =>
+    'Try: "Create team Alpha and add an expense entry to daily_expenses"',
+  AppRole.sales => 'Try: "List teams" or "Create a task for Alex due Friday"',
+  _ => 'Try: "What is today revenue and current business snapshot?"',
+};
 
 class AiAssistantScreen extends ConsumerStatefulWidget {
   const AiAssistantScreen({super.key});
@@ -26,15 +48,22 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     if (message.isEmpty || ref.read(aiChatProvider).sending) return;
     _input.clear();
     setState(() {});
-    ref.read(aiChatProvider.notifier).send(message, dryRun: _dryRun);
+    ref
+        .read(aiChatProvider.notifier)
+        .send(
+          message,
+          dryRun: _dryRun,
+          pageTitle: aiTitle(appRoleOf(ref.read(authProvider).user)),
+        );
   }
 
   @override
   Widget build(BuildContext context) {
     final chat = ref.watch(aiChatProvider);
     final canSend = !chat.sending && _input.text.trim().isNotEmpty;
+    final role = appRoleOf(ref.watch(authProvider).user);
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('AI Assistant'))),
+      appBar: AppBar(title: Text(context.t(aiTitle(role)))),
       body: Column(
         children: [
           Expanded(
@@ -68,16 +97,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                         _Turn(turn: chat.turns[chat.turns.length - 1 - index]),
                   ),
           ),
-          if (chat.sending) ...[
-            const LinearProgressIndicator(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                context.t('Working on your request'),
-                style: TextStyle(fontSize: 12, color: context.desk.textMuted),
-              ),
-            ),
-          ],
+          if (chat.sending) const _Progress(),
           Material(
             color: context.desk.surface,
             child: SafeArea(
@@ -111,7 +131,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                             onChanged: (_) => setState(() {}),
                             onSubmitted: (_) => _send(),
                             decoration: InputDecoration(
-                              hintText: context.t('Type a message'),
+                              hintText: context.t(_hint(role)),
+                              hintMaxLines: 2,
                               isDense: true,
                               counterText: '',
                             ),
@@ -168,41 +189,82 @@ class _Turn extends StatelessWidget {
                   : turn.text,
               style: turn.failed ? TextStyle(color: context.desk.error) : null,
             ),
-            for (final step in turn.steps)
+            if (turn.failed && _providerMissing(turn.text))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      step.succeeded
-                          ? Icons.check_circle_outline
-                          : Icons.error_outline,
-                      size: 16,
-                      color: step.succeeded
-                          ? context.desk.success
-                          : context.desk.warning,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        [
-                          context.t(aiToolName(step.action)),
-                          context.t(step.outcome),
-                          ?step.reason,
-                        ].join(' · '),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.desk.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  context.t(
+                    'This is a server configuration issue. OpenAI or Gemini API keys are not set on your backend. Add OPENAI_KEY or GEMINI_API_KEY, restart the API, then try again.',
+                  ),
+                  style: TextStyle(color: context.desk.warning),
                 ),
               ),
+            if (turn.steps.isNotEmpty) AiSteps(turn.steps),
           ],
         ),
       ),
     );
   }
+}
+
+bool _providerMissing(String message) =>
+    message.contains('No AI provider configured') ||
+    message.contains('OPENAI_KEY') ||
+    message.contains('GEMINI_API_KEY');
+
+const _phases = [
+  'Understanding your request',
+  'Calling AI to plan tools and parameters',
+  'Executing and validating actions',
+];
+
+/// The web's three stages of a request. They move on by time, as there: the
+/// server answers once, with everything.
+class _Progress extends StatefulWidget {
+  const _Progress();
+
+  @override
+  State<_Progress> createState() => _ProgressState();
+}
+
+class _ProgressState extends State<_Progress> {
+  int _phase = 0;
+  late final List<Timer> _timers;
+
+  @override
+  void initState() {
+    super.initState();
+    _timers = [
+      Timer(const Duration(milliseconds: 450), () {
+        setState(() => _phase = 1);
+      }),
+      Timer(const Duration(milliseconds: 1300), () {
+        setState(() => _phase = 2);
+      }),
+    ];
+  }
+
+  @override
+  void dispose() {
+    for (final timer in _timers) {
+      timer.cancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const LinearProgressIndicator(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+        child: Text(
+          '${context.t('Working on your request')} '
+          '(${_phase + 1}/${_phases.length}) ${context.t(_phases[_phase])}',
+          style: TextStyle(fontSize: 12, color: context.desk.textMuted),
+        ),
+      ),
+    ],
+  );
 }

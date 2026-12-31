@@ -455,7 +455,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('Send'));
       await settle(tester);
-      expect(find.text('Working on your request'), findsOneWidget);
+      expect(find.textContaining('Working on your request'), findsOneWidget);
       reply.complete((
         200,
         {
@@ -482,11 +482,9 @@ void main() {
         {'role': 'user', 'text': 'List teams'},
       ]);
       expect(find.text('Here are the teams.'), findsOneWidget);
-      expect(find.text('List teams · Done'), findsOneWidget);
-      expect(
-        find.text('Delete team · Not completed · Team has members'),
-        findsOneWidget,
-      );
+      expect(find.text('2 step(s)'), findsOneWidget);
+      expect(find.text('Delete team · Not completed'), findsOneWidget);
+      expect(find.text('Team has members'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

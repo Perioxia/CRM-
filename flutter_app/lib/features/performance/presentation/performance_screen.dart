@@ -74,6 +74,13 @@ class PerformanceScreen extends ConsumerWidget {
                 title: 'Pipeline Health',
                 child: _row(context, 'Stalled Leads (14d+)', data.stalledLeads),
               ),
+              Center(
+                child: MutedText(
+                  context.t('Snapshot as of {date}', {
+                    'date': formatDate(DateTime.now()),
+                  }),
+                ),
+              ),
             ],
           ),
         ),

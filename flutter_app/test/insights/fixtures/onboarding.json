@@ -1,0 +1,42 @@
+{
+ "dismissed": false,
+ "complete": false,
+ "steps": [
+  {
+   "key": "sample_data",
+   "label": "Add sample leads (or import your own)",
+   "done": true
+  },
+  {
+   "key": "import_csv",
+   "label": "Import leads from CSV",
+   "done": false
+  },
+  {
+   "key": "invite_teammate",
+   "label": "Invite a teammate",
+   "done": true
+  },
+  {
+   "key": "connect_whatsapp",
+   "label": "Connect WhatsApp",
+   "done": false
+  },
+  {
+   "key": "connect_email",
+   "label": "Connect Gmail or Outlook",
+   "done": false
+  },
+  {
+   "key": "create_form",
+   "label": "Create a website lead form",
+   "done": true
+  },
+  {
+   "key": "send_quote",
+   "label": "Create a quote on a deal",
+   "done": true
+  }
+ ],
+ "lead_count": 53
+}

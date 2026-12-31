@@ -1,0 +1,54 @@
+{
+ "kpis": {
+  "openDeals": 17,
+  "openValue": 1916876120.0,
+  "weightedForecast": 573984112.0,
+  "wonValue": 0.0
+ },
+ "chartData": [
+  {
+   "name": "Qualification",
+   "deals": 10,
+   "value": 1912536120.0
+  },
+  {
+   "name": "Negotiation",
+   "deals": 3,
+   "value": 3315000.0
+  },
+  {
+   "name": "Proposal",
+   "deals": 4,
+   "value": 1025000.0
+  }
+ ],
+ "gridData": [
+  {
+   "title": "ZZ cf deal 8739456",
+   "client": "Redacted",
+   "stage": "Qualification",
+   "amount": 10.0,
+   "probability": 10,
+   "expected_close": "",
+   "owner_id": 3
+  },
+  {
+   "title": "ZZ parity deal 8739025",
+   "client": "ZZ Live a 14025793",
+   "stage": "Qualification",
+   "amount": 100.0,
+   "probability": 10,
+   "expected_close": "",
+   "owner_id": 3
+  },
+  {
+   "title": "PL test reapproval",
+   "client": "—",
+   "stage": "Qualification",
+   "amount": 950000000.0,
+   "probability": 50,
+   "expected_close": "",
+   "owner_id": 3
+  }
+ ]
+}

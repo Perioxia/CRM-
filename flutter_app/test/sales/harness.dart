@@ -64,6 +64,7 @@ SalesServer salesServer() {
   final server = SalesServer();
   const empty = {'items': <Object>[], 'total': 0};
   server
+    ..get('/api/onboarding/status', {'complete': true, 'steps': <Object>[]})
     ..get('/api/teams/mine', {
       'teams': [
         {'id': 1, 'name': 'QA Alpha'},

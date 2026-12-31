@@ -1,0 +1,58 @@
+{
+ "kpis": {
+  "totalInvoices": 12,
+  "totalTaxable": 23667.0,
+  "totalCgst": 0.0,
+  "totalSgst": 0.0,
+  "totalIgst": 0.0,
+  "totalAmount": 27914.06
+ },
+ "chartData": [
+  {
+   "name": "2026-12-31",
+   "invoices": 12,
+   "tax": 0.0
+  }
+ ],
+ "gridData": [
+  {
+   "invoice": "DRAFT-D1080579",
+   "client": "ZZ Live a 14025793",
+   "date": "2026-12-31",
+   "seller_gstin": "",
+   "buyer_gstin": "",
+   "cgst": 0.0,
+   "sgst": 0.0,
+   "igst": 0.0,
+   "total": 11.8,
+   "irn": "",
+   "status": "Draft"
+  },
+  {
+   "invoice": "DRAFT-113D89F4",
+   "client": "ZZ Catalog Client",
+   "date": "2026-12-31",
+   "seller_gstin": "",
+   "buyer_gstin": "",
+   "cgst": 0.0,
+   "sgst": 0.0,
+   "igst": 0.0,
+   "total": 12.39,
+   "irn": "",
+   "status": "Cancelled"
+  },
+  {
+   "invoice": "DRAFT-082D8629",
+   "client": "ZZ Catalog Client",
+   "date": "2026-12-31",
+   "seller_gstin": "",
+   "buyer_gstin": "",
+   "cgst": 0.0,
+   "sgst": 0.0,
+   "igst": 0.0,
+   "total": 105.0,
+   "irn": "",
+   "status": "Cancelled"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "kpis": {
+  "totalRevenue": 12.39,
+  "totalInvoices": 12,
+  "totalLeads": 53,
+  "convertedLeads": 1
+ },
+ "chartData": [
+  {
+   "name": "Unknown",
+   "leads": 5,
+   "revenue": 12.39
+  },
+  {
+   "name": "Website",
+   "leads": 14,
+   "revenue": 0
+  },
+  {
+   "name": "LinkedIn",
+   "leads": 1,
+   "revenue": 0
+  }
+ ],
+ "gridData": [
+  {
+   "id": "DRAFT-D1080579",
+   "client": "ZZ Live a 14025793",
+   "amount": 11.8,
+   "status": "Draft",
+   "source": "LinkedIn",
+   "service_type": "AMC",
+   "date": "2026-12-31"
+  },
+  {
+   "id": "DRAFT-113D89F4",
+   "client": "ZZ Catalog Client",
+   "amount": 12.39,
+   "status": "Cancelled",
+   "source": "Unknown",
+   "service_type": "Unknown",
+   "date": "2026-12-31"
+  },
+  {
+   "id": "DRAFT-082D8629",
+   "client": "ZZ Catalog Client",
+   "amount": 105.0,
+   "status": "Cancelled",
+   "source": "Unknown",
+   "service_type": "Unknown",
+   "date": "2026-12-31"
+  }
+ ]
+}

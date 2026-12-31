@@ -8,6 +8,8 @@ import 'package:perioxia_crm/features/activity/presentation/sales_widgets.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/dashboard/presentation/dashboard_widgets.dart';
 import 'package:perioxia_crm/features/dashboard/providers/dashboard_provider.dart';
+import 'package:perioxia_crm/features/insights/presentation/charts.dart';
+import 'package:perioxia_crm/features/insights/presentation/onboarding_checklist.dart';
 import 'package:perioxia_crm/features/leads/providers/leads_provider.dart';
 import 'package:perioxia_crm/shared/sheets/create_lead_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
@@ -64,6 +66,7 @@ class DashboardScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
+              const OnboardingChecklist(),
               StatGrid([
                 (
                   label: 'Total Leads',
@@ -123,23 +126,10 @@ class DashboardScreen extends ConsumerWidget {
 
   Widget _revenue(BuildContext context, DashboardData data) => SectionCard(
     title: 'Revenue',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(formatInr(data.totalRevenue)),
-        const SizedBox(height: 8),
-        LinearProgressIndicator(
-          value: (data.paidRevenue / data.totalRevenue).clamp(0, 1).toDouble(),
-          minHeight: 8,
-          color: context.desk.success,
-          backgroundColor: context.desk.warning.withValues(alpha: 0.3),
-        ),
-        const SizedBox(height: 8),
-        MutedText('${context.t('Paid')} ${formatInr(data.paidRevenue)}'),
-        MutedText(
-          '${context.t('Outstanding')} ${formatInr(data.outstandingRevenue)}',
-        ),
-      ],
+    child: RevenueSplitBar(
+      total: data.totalRevenue,
+      paid: data.paidRevenue,
+      outstanding: data.outstandingRevenue,
     ),
   );
 }

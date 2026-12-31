@@ -139,6 +139,7 @@ class MemberPerformance {
   const MemberPerformance({
     required this.name,
     required this.email,
+    required this.joined,
     required this.leads,
     required this.converted,
     required this.lost,
@@ -152,6 +153,7 @@ class MemberPerformance {
 
   final String name;
   final String email;
+  final DateTime? joined;
   final int leads;
   final int converted;
   final int lost;
@@ -171,6 +173,7 @@ class MemberPerformance {
     return MemberPerformance(
       name: member['full_name'] as String,
       email: member['email'] as String,
+      joined: parseApiDate(member['created_at']),
       leads: leads['total'] as int,
       converted: leads['converted'] as int,
       lost: leads['lost'] as int,

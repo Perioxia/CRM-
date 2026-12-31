@@ -1,83 +1,172 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/admin_md.dart';
 import 'package:perioxia_crm/data/repositories/md_repository.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/features/insights/presentation/charts.dart';
+import 'package:perioxia_crm/features/insights/presentation/insight_widgets.dart';
 import 'package:perioxia_crm/features/md/providers/md_providers.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
-class MdEmployeeDetailScreen extends ConsumerWidget {
+class MdEmployeeDetailScreen extends ConsumerStatefulWidget {
   const MdEmployeeDetailScreen({super.key, required this.userId});
 
   final int userId;
 
-  Future<void> _transfer(BuildContext context, MdEmployee person) async {
+  @override
+  ConsumerState<MdEmployeeDetailScreen> createState() =>
+      _MdEmployeeDetailScreenState();
+}
+
+class _MdEmployeeDetailScreenState
+    extends ConsumerState<MdEmployeeDetailScreen> {
+  String _trend = 'Sales';
+
+  /// The web's two views; incentive picks out the conversion figures.
+  bool _incentive = false;
+
+  Future<void> _transfer(MdEmployee person) async {
     final sent = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _TransferSheet(person: person),
     );
-    if (sent == true && context.mounted) {
+    if (sent == true && mounted) {
       showNote(context, context.t('Transfer request sent to your admin'));
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final provider = mdEmployeeDetailProvider(widget.userId);
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Employee'))),
       body: AsyncView<MdEmployeeDetail>(
-        value: ref.watch(mdEmployeeDetailProvider(userId)),
-        onRetry: () => ref.invalidate(mdEmployeeDetailProvider(userId)),
-        data: (detail) {
-          final person = detail.employee;
-          return ListView(
+        value: ref.watch(provider),
+        onRetry: () => ref.invalidate(provider),
+        data: (detail) => RefreshIndicator(
+          onRefresh: () => ref.refresh(provider.future),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                person.name,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              Muted(person.email),
-              const SizedBox(height: 12),
-              InfoRow(context.t('Employee ID'), person.code),
-              InfoRow(context.t('Role'), context.t(roleLabel(person.role))),
-              InfoRow(context.t('Team'), person.team ?? '—'),
-              InfoRow(
-                context.t('Status'),
-                context.t(statusLabel(person.status)),
-              ),
-              InfoRow(context.t('Phone'), detail.phone ?? '—'),
-              SectionTitle(context.t('Performance')),
-              InfoRow(context.t('Assigned leads'), '${detail.leads}'),
-              InfoRow(context.t('Converted'), '${detail.converted}'),
-              if (person.team != null) ...[
-                SectionTitle(context.t('Team context')),
-                InfoRow(context.t('Team leads'), '${detail.teamLeads}'),
-                InfoRow(context.t('Converted'), '${detail.teamConverted}'),
-                InfoRow(
-                  context.t('Average leads per member'),
-                  '${detail.teamAverage}',
-                ),
-              ],
-              if (person.role == 'sales' || person.role == 'manager') ...[
-                const SizedBox(height: 20),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(64, 48),
-                  ),
-                  onPressed: () => _transfer(context, person),
-                  icon: const Icon(Icons.swap_horiz),
-                  label: Text(context.t('Request transfer')),
-                ),
-              ],
-            ],
-          );
-        },
+            children: _content(detail),
+          ),
+        ),
       ),
+    );
+  }
+
+  List<Widget> _content(MdEmployeeDetail detail) {
+    final person = detail.employee;
+    final highlight = _incentive ? context.desk.accent : null;
+    final values = switch (_trend) {
+      'Sales' => detail.leadTrend,
+      'Conversion' => detail.conversionTrend,
+      _ => detail.activityTrend,
+    };
+    final today = DateTime.now();
+    return [
+      Text(person.name, style: Theme.of(context).textTheme.headlineSmall),
+      Muted(person.email),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final (value, label) in const [
+            (false, 'Escalation'),
+            (true, 'Incentive'),
+          ])
+            ChoiceChip(
+              label: Text(context.t(label)),
+              selected: _incentive == value,
+              onSelected: (_) => setState(() => _incentive = value),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      InfoRow(context.t('Employee ID'), person.code),
+      InfoRow(context.t('Role'), context.t(roleLabel(person.role))),
+      InfoRow(context.t('Team'), person.team ?? '—'),
+      InfoRow(context.t('Status'), context.t(statusLabel(person.status))),
+      InfoRow(context.t('Phone'), detail.phone ?? '—'),
+      SectionTitle(context.t('Performance')),
+      KpiGrid([
+        Kpi(context.t('Assigned leads'), '${detail.leads}'),
+        Kpi(context.t('Converted'), '${detail.converted}'),
+        Kpi(
+          context.t('Conversion Rate'),
+          '${detail.winRate}%',
+          color: highlight,
+        ),
+        Kpi(context.t('Team Avg Leads'), '${detail.teamAverage}'),
+      ]),
+      Panel(
+        title: context.t('7-Day Activity Trends'),
+        children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final name in const ['Sales', 'Conversion', 'Activity'])
+                ChoiceChip(
+                  label: Text(context.t(name)),
+                  selected: _trend == name,
+                  onSelected: (_) => setState(() => _trend = name),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TrendChart(
+            labels: [
+              for (var i = values.length - 1; i >= 0; i--)
+                DateFormat('d/M').format(today.subtract(Duration(days: i))),
+            ],
+            series: [
+              ChartSeries(context.t(_trend), values, context.desk.accent),
+            ],
+          ),
+        ],
+      ),
+      if (person.team != null)
+        Panel(
+          title: context.t('Team Benchmark Comparison'),
+          children: [
+            InfoRow(context.t('Team leads'), '${detail.teamLeads}'),
+            InfoRow(context.t('Team conversions'), '${detail.teamConverted}'),
+            _benchmark(
+              'Leads against the team average',
+              detail.leads,
+              detail.teamAverage,
+            ),
+            _benchmark(
+              'Conversion rate against the team',
+              detail.winRate,
+              detail.teamWinRate,
+              suffix: '%',
+            ),
+          ],
+        ),
+      if (person.role == 'sales' || person.role == 'manager') ...[
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
+          onPressed: () => _transfer(person),
+          icon: const Icon(Icons.swap_horiz),
+          label: Text(context.t('Request transfer')),
+        ),
+      ],
+    ];
+  }
+
+  Widget _benchmark(String label, num own, num team, {String suffix = ''}) {
+    final difference = (own - team).round();
+    return InfoRow(
+      context.t(label),
+      '$own$suffix / $team$suffix (${difference > 0 ? '+' : ''}$difference$suffix)',
     );
   }
 }

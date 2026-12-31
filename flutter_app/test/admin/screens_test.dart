@@ -251,8 +251,11 @@ final screens = <ScreenCase>[
     'team reports',
     ManagerReportsScreen(),
     role: AppRole.manager,
-    responses: {'/api/manager/reports/performance': 'manager_report'},
-    shows: 'Paid revenue',
+    responses: {
+      '/api/leads/dashboard': 'leads_dashboard',
+      '/api/manager/reports/performance': 'manager_report',
+    },
+    shows: 'Outstanding',
   ),
   ScreenCase(
     'manager leads',
@@ -278,14 +281,14 @@ final screens = <ScreenCase>[
     MdRevenueScreen(),
     role: AppRole.md,
     responses: {'/api/md/revenue': 'md_revenue'},
-    shows: '30D Growth · +0%',
+    shows: '30D Growth',
   ),
   const ScreenCase(
     'MD teams',
     MdTeamsScreen(),
     role: AppRole.md,
     responses: {'/api/md/teams': 'md_teams'},
-    shows: 'QA Alpha',
+    shows: 'Company performance',
     empty: {
       '/api/md/teams': {'teams': _none},
     },
@@ -326,7 +329,14 @@ final screens = <ScreenCase>[
       '/api/md/points': {
         'performance': _none,
         'total': 0,
-        'summary': {'totalPoints': 0, 'totalBonus': 0, 'topPerformer': 'N/A'},
+        'summary': {
+          'totalPoints': 0,
+          'totalBonus': 0,
+          'topPerformer': 'N/A',
+          'topTier': 'N/A',
+          'topPoints': 0,
+          'tierCount': 0,
+        },
       },
     },
     emptyText: 'Nobody earns points yet',
