@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import secrets
 from dataclasses import dataclass
 from datetime import timedelta
@@ -18,6 +20,9 @@ from app.models.core.user import User
 from app.utils.security import create_access_token, decode_access_token
 
 PROVIDERS = frozenset({"google", "microsoft"})
+
+# Where the mobile app is waiting when it started the sign-in.
+APP_REDIRECT = "perioxiacrm:///sso"
 
 GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
@@ -61,29 +66,55 @@ def redirect_uri(provider: str) -> str:
     return f"{base}/api/auth/oauth/{provider}/callback"
 
 
-def make_state(provider: str) -> str:
-    return create_access_token(
-        data={"provider": provider, "nonce": secrets.token_urlsafe(16)},
-        expires_delta=timedelta(minutes=10),
-        audience="oauth_state",
-    )
+def make_state(provider: str, app_challenge: Optional[str] = None) -> str:
+    data = {"provider": provider, "nonce": secrets.token_urlsafe(16)}
+    if app_challenge:
+        data["app_challenge"] = app_challenge
+    return create_access_token(data=data, expires_delta=timedelta(minutes=10), audience="oauth_state")
 
 
-def parse_state(state: str, expected_provider: str) -> None:
+def parse_state(state: str, expected_provider: str) -> Optional[str]:
+    """Check the state and return the app's challenge, or None for a web sign-in."""
     payload = decode_access_token(state, audience="oauth_state")
     if payload is None:
         raise OAuthError("denied")
     if payload.get("provider") != expected_provider:
         raise OAuthError("denied")
+    return payload.get("app_challenge")
 
 
-def authorization_url(provider: str) -> str:
+def _challenge_of(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode()).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+
+
+def make_app_code(user: User, app_challenge: str) -> str:
+    """A short-lived code the app swaps for a session. Another app that catches the redirect
+    cannot use it without the verifier."""
+    return create_access_token(
+        data={"uid": user.id, "ver": int(user.token_version or 0), "app_challenge": app_challenge},
+        expires_delta=timedelta(seconds=60),
+        audience="oauth_app_code",
+    )
+
+
+def read_app_code(db: Session, code: str, verifier: str) -> User:
+    payload = decode_access_token(code, audience="oauth_app_code")
+    if payload is None or not secrets.compare_digest(_challenge_of(verifier), payload["app_challenge"]):
+        raise OAuthError("denied")
+    user = db.query(User).filter(User.id == payload["uid"]).first()
+    if user is None or int(user.token_version or 0) != payload["ver"]:
+        raise OAuthError("denied")
+    return user
+
+
+def authorization_url(provider: str, app_challenge: Optional[str] = None) -> str:
     if provider not in PROVIDERS:
         raise OAuthError("provider")
     if not provider_enabled(provider):
         raise OAuthError("provider")
 
-    state = make_state(provider)
+    state = make_state(provider, app_challenge)
     if provider == "google":
         params = {
             "client_id": settings.GOOGLE_OAUTH_CLIENT_ID,
