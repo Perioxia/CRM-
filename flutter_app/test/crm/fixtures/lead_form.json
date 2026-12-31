@@ -1,0 +1,17 @@
+{
+ "slug": "wKS3b1U5paMp9PkKG3Mxlw",
+ "name": "Website",
+ "headline": "Get a quote",
+ "is_active": true,
+ "default_team_id": 1,
+ "default_source": "Website",
+ "public_path": "/f/wKS3b1U5paMp9PkKG3Mxlw",
+ "widget_path": "/w/wKS3b1U5paMp9PkKG3Mxlw",
+ "embed_script_path": "/api/public/widget/wKS3b1U5paMp9PkKG3Mxlw/embed.js",
+ "teams": [
+  {
+   "id": 1,
+   "name": "QA Alpha"
+  }
+ ]
+}

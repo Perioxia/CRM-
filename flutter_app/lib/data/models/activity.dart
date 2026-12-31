@@ -83,9 +83,11 @@ class EmailEntry {
     this.direction,
     this.status,
     this.createdAt,
+    this.fromEmail,
   });
 
   final int id;
+  final String? fromEmail;
   final String? subject;
   final String? body;
   final String? direction;
@@ -99,6 +101,7 @@ class EmailEntry {
     direction: json['direction'] as String?,
     status: json['status'] as String?,
     createdAt: parseApiDate(json['created_at']),
+    fromEmail: json['from_email'] as String?,
   );
 }
 

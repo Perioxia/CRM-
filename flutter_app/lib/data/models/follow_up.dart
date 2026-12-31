@@ -12,6 +12,7 @@ class FollowUp {
     this.scheduledDate,
     this.scheduledTime,
     this.notes,
+    this.channel,
   });
 
   final int id;
@@ -25,6 +26,9 @@ class FollowUp {
   /// `11:30 AM`.
   final String? scheduledTime;
   final String? notes;
+
+  /// `call`, `whatsapp` and the like, when a cadence set one.
+  final String? channel;
 
   bool get isPending => status == 'Pending';
 
@@ -49,5 +53,6 @@ class FollowUp {
     scheduledDate: parseApiDate(json['scheduled_date']),
     scheduledTime: json['scheduled_time'] as String?,
     notes: json['notes'] as String?,
+    channel: json['channel'] as String?,
   );
 }

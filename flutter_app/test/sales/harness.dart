@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,7 +96,12 @@ SalesServer salesServer() {
     ..get('/api/calls', fixture('calls'))
     ..get('/api/meetings', fixture('meetings'))
     ..get('/api/emails', fixture('emails'))
-    ..get('/api/whatsapp/messages', fixture('whatsapp'));
+    ..get('/api/whatsapp/messages', fixture('whatsapp'))
+    ..get('/api/import/last', {'batch': null})
+    ..get('/api/import/sheets', {'url': null, 'last_synced_at': null})
+    ..get('/api/custom-fields', empty)
+    ..get('/api/mailbox', {'connected': false, 'email': null})
+    ..get('/api/calendar', {'connected': false, 'email': null});
   return server;
 }
 
@@ -127,6 +133,7 @@ Future<ProviderContainer> pumpScreen(
   Locale locale = const Locale('en'),
   ThemeData? theme,
   bool settle = true,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = const Size(360, 640);
   tester.view.devicePixelRatio = 1;
@@ -140,6 +147,7 @@ Future<ProviderContainer> pumpScreen(
     overrides: [
       httpAdapterProvider.overrideWithValue(server),
       authProvider.overrideWith(() => _Signed(role)),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);

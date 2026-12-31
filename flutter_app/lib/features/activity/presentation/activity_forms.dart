@@ -4,6 +4,7 @@ import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/data/repositories/activity_repository.dart';
+import 'package:perioxia_crm/features/activity/presentation/email_compose.dart';
 import 'package:perioxia_crm/features/activity/providers/activity_providers.dart';
 import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
@@ -145,6 +146,7 @@ class _ScheduleMeetingSheetState extends ConsumerState<ScheduleMeetingSheet> {
   Widget build(BuildContext context) => SheetFrame(
     title: 'Schedule meeting',
     children: [
+      const ConnectionNote(calendar: true),
       TextField(
         controller: _subject,
         textCapitalization: TextCapitalization.sentences,

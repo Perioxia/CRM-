@@ -1,0 +1,17 @@
+{
+ "total": 1,
+ "items": [
+  {
+   "id": 1,
+   "client_id": null,
+   "subject": "ZZ case 8739012",
+   "body": "Details",
+   "status": "pending",
+   "requester_name": null,
+   "requester_email": null,
+   "source": "crm",
+   "created_at": "2026-12-31T17:43:33.138304",
+   "updated_at": "2026-12-31T17:43:33.161055"
+  }
+ ]
+}

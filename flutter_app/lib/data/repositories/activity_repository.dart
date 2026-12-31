@@ -12,6 +12,7 @@ final activityRepositoryProvider = Provider<ActivityRepository>((ref) {
 class ActivityParent {
   const ActivityParent.lead(this.id) : type = 'lead';
   const ActivityParent.client(this.id) : type = 'client';
+  const ActivityParent.deal(this.id) : type = 'deal';
 
   final String type;
   final int id;

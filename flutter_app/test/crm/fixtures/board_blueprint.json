@@ -1,0 +1,29 @@
+{
+ "pipeline_id": 16,
+ "pipeline_name": "ZZ pipe 8739025",
+ "stages": [
+  {
+   "stage_id": 76,
+   "name": "Qualification",
+   "stage_type": "open",
+   "stage_total": "0.00",
+   "weighted_value": "0.00",
+   "required_fields": [
+    "amount",
+    "client_id"
+   ],
+   "deals": []
+  },
+  {
+   "stage_id": 77,
+   "name": "Proposal",
+   "stage_type": "open",
+   "stage_total": "0.00",
+   "weighted_value": "0.00",
+   "required_fields": [],
+   "deals": []
+  }
+ ],
+ "open_forecast": "0.00",
+ "won_value": "0.00"
+}

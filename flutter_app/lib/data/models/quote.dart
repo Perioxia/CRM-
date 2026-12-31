@@ -69,6 +69,8 @@ class Quote {
   final String number;
   final int clientId;
   final String status;
+
+  /// A public link to this quote is live.
   final bool shareActive;
   final String? title;
   final String? planName;

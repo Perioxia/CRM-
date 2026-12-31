@@ -30,6 +30,10 @@ final pipelinesProvider = FutureProvider.autoDispose<List<Pipeline>>(
   (ref) => ref.watch(dealRepositoryProvider).pipelines(),
 );
 
+final savedViewsProvider = FutureProvider.autoDispose<List<SavedView>>(
+  (ref) => ref.watch(dealRepositoryProvider).savedViews(),
+);
+
 final dealStagesProvider = FutureProvider.autoDispose
     .family<List<DealStage>, int>(
       (ref, pipelineId) => ref.watch(dealRepositoryProvider).stages(pipelineId),

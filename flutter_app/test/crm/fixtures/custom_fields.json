@@ -1,0 +1,14 @@
+{
+ "items": [
+  {
+   "id": 4,
+   "entity_type": "lead",
+   "name": "ZZ CRM budget",
+   "field_key": "zz_crm_8739012",
+   "field_type": "number",
+   "options": null,
+   "is_active": true
+  }
+ ],
+ "total": 1
+}

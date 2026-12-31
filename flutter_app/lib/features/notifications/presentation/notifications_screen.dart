@@ -10,6 +10,7 @@ import 'package:perioxia_crm/data/repositories/notification_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/notifications/notification_link.dart';
 import 'package:perioxia_crm/features/notifications/providers/notifications_provider.dart';
+import 'package:perioxia_crm/shared/widgets/live_refresh.dart';
 import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
@@ -88,13 +89,20 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           ),
         ],
       ),
-      body: PagedListView<AppNotification>(
-        controller: _list,
-        emptyTitle: 'No notifications',
-        emptySubtitle: "You're all caught up!",
-        emptyIcon: Icons.notifications_none,
-        itemBuilder: (context, item) =>
-            _tile(context, item, item.isRead || _read.contains(item.id)),
+      body: LiveRefresh(
+        onRefresh: () {
+          if (!_list.isLoading && _list.items.length <= _list.pageSize) {
+            _list.refresh();
+          }
+        },
+        child: PagedListView<AppNotification>(
+          controller: _list,
+          emptyTitle: 'No notifications',
+          emptySubtitle: "You're all caught up!",
+          emptyIcon: Icons.notifications_none,
+          itemBuilder: (context, item) =>
+              _tile(context, item, item.isRead || _read.contains(item.id)),
+        ),
       ),
     );
   }

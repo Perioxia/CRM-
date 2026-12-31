@@ -29,13 +29,25 @@ Server _server() {
         'name': 'Qualification and discovery',
         'stage_total': '9999999999.00',
         'weighted_value': '9999999999.00',
+        'required_fields': [
+          'title',
+          'amount',
+          'expected_close',
+          'client_id',
+          'probability',
+        ],
         'deals': [deal],
       },
     ],
   });
   server.ok('GET /api/deals/pipelines', {
     'items': [
-      {'id': 1, 'name': _longName, 'is_default': true},
+      {
+        'id': 1,
+        'name': _longName,
+        'is_default': true,
+        'blueprint_enabled': true,
+      },
       {'id': 2, 'name': 'Renewals'},
     ],
   });

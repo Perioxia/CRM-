@@ -9,10 +9,14 @@ import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/lead.dart';
 import 'package:perioxia_crm/data/repositories/activity_repository.dart';
 import 'package:perioxia_crm/data/repositories/lead_repository.dart';
+import 'package:perioxia_crm/features/privacy/privacy_section.dart';
+import 'package:perioxia_crm/features/documents/presentation/documents_section.dart';
+import 'package:perioxia_crm/data/repositories/record_tools_repository.dart';
 import 'package:perioxia_crm/features/activity/presentation/activity_panels.dart';
 import 'package:perioxia_crm/features/activity/presentation/sales_widgets.dart';
 import 'package:perioxia_crm/features/activity/providers/activity_providers.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/custom_fields/custom_values_section.dart';
 import 'package:perioxia_crm/features/leads/lead_rules.dart';
 import 'package:perioxia_crm/features/leads/presentation/assign_dialog.dart';
 import 'package:perioxia_crm/features/leads/presentation/lead_detail_sections.dart';
@@ -261,6 +265,38 @@ class _LeadBody extends ConsumerWidget {
                   label: 'Service Interested In',
                   value: lead.serviceType,
                 ),
+                if (lead.website != null && lead.website!.isNotEmpty)
+                  InfoRow(
+                    icon: Icons.language,
+                    label: 'Website',
+                    value: lead.website,
+                  ),
+                if (lead.industry != null && lead.industry!.isNotEmpty)
+                  InfoRow(
+                    icon: Icons.factory_outlined,
+                    label: 'Industry',
+                    value: lead.industry,
+                  ),
+                if (lead.linkedinUrl != null && lead.linkedinUrl!.isNotEmpty)
+                  InkWell(
+                    onTap: () => runWrite(context, () async {
+                      final url = Uri.tryParse(lead.linkedinUrl!);
+                      if (url == null ||
+                          !await launchUrl(
+                            url,
+                            mode: LaunchMode.externalApplication,
+                          )) {
+                        throw const ApiException(
+                          message: 'Could not open the link',
+                        );
+                      }
+                    }),
+                    child: InfoRow(
+                      icon: Icons.link,
+                      label: 'LinkedIn',
+                      value: lead.linkedinUrl,
+                    ),
+                  ),
                 InfoRow(
                   icon: Icons.person_outline,
                   label: 'Assignee',
@@ -276,6 +312,16 @@ class _LeadBody extends ConsumerWidget {
               ],
             ),
           ),
+          CustomValuesSection(
+            entity: 'lead',
+            values: lead.customFields,
+            canEdit: rules.canWork && rules.isActive,
+            save: (context, values) => changeLead(
+              context,
+              lead.id,
+              (leads) => leads.updateLead(lead.id, {'custom_fields': values}),
+            ),
+          ),
           if (rules.canWork) DuplicatesSection(lead: lead),
           LeadTasksSection(rules: rules),
           LeadNotesSection(rules: rules),
@@ -284,10 +330,21 @@ class _LeadBody extends ConsumerWidget {
           if (rules.canWork) ...[
             CallsPanel(parent: parent, canLog: true),
             MeetingsPanel(parent: parent, canSchedule: true),
-            EmailPanel(parent: parent),
+            EmailPanel(parent: parent, toEmail: lead.email),
             WhatsAppPanel(parent: parent),
+            DocumentsSection(owner: (type: 'lead', id: lead.id)),
           ],
           TimelinePanel(parent: parent),
+          if (canHandlePersonalData(rules.role))
+            PrivacySection(
+              kind: 'leads',
+              id: lead.id,
+              name: lead.name,
+              onErased: () => reloadLead(
+                ProviderScope.containerOf(context, listen: false),
+                lead.id,
+              ),
+            ),
         ],
       ),
     );
@@ -356,6 +413,26 @@ class _LeadButtons extends ConsumerWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
+          if (rules.canWork && lead.enrichedAt != null)
+            Chip(label: Text(context.t('Enriched'))),
+          if (rules.canWork && lead.enrichedAt == null)
+            OutlinedButton.icon(
+              onPressed: run == null
+                  ? null
+                  : () {
+                      final tools = ref.read(recordToolsRepositoryProvider);
+                      run(
+                        () => changeLead(
+                          context,
+                          lead.id,
+                          (_) => tools.enrichLead(lead.id),
+                        ),
+                        success: 'Company details filled',
+                      );
+                    },
+              icon: const Icon(Icons.auto_fix_high_outlined),
+              label: Text(context.t('Fill from domain')),
+            ),
           if (rules.canClaim)
             FilledButton.icon(
               onPressed: run == null

@@ -1,0 +1,62 @@
+{
+ "headers": [
+  "Name",
+  "Email",
+  "Phone",
+  "Extra"
+ ],
+ "suggested_mapping": {
+  "name": "Name",
+  "email": "Email",
+  "phone": "Phone"
+ },
+ "mapping": {
+  "name": "Name",
+  "email": "Email",
+  "phone": "Phone"
+ },
+ "rows": [
+  {
+   "index": 1,
+   "status": "new",
+   "values": {
+    "name": "ZZ Imp 8739025",
+    "email": "zzimp8739025@example.com",
+    "phone": "7287390251",
+    "company": "",
+    "source": "",
+    "service_type": "",
+    "website": "",
+    "industry": "",
+    "linkedin_url": "",
+    "notes": ""
+   },
+   "matched_lead_id": null,
+   "reason": null
+  },
+  {
+   "index": 2,
+   "status": "invalid",
+   "values": {
+    "name": "",
+    "email": "bad@example.com",
+    "phone": "",
+    "company": "",
+    "source": "",
+    "service_type": "",
+    "website": "",
+    "industry": "",
+    "linkedin_url": "",
+    "notes": ""
+   },
+   "matched_lead_id": null,
+   "reason": "missing name"
+  }
+ ],
+ "counts": {
+  "new": 1,
+  "duplicate": 0,
+  "invalid": 1,
+  "total": 2
+ }
+}

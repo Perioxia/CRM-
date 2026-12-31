@@ -122,15 +122,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('only a manager or md is offered the trash', (tester) async {
+  testWidgets('everyone who works leads is offered the trash', (tester) async {
     await pumpScreen(tester, salesServer(), const LeadsListScreen());
-    expect(find.byTooltip('Trash'), findsNothing);
-    await pumpScreen(
-      tester,
-      salesServer(),
-      const LeadsListScreen(),
-      role: AppRole.manager,
-    );
     expect(find.byTooltip('Trash'), findsOneWidget);
   });
 
@@ -239,13 +232,13 @@ void main() {
     expect(server.writes.single.path, '/api/leads/46/purge');
   });
 
-  testWidgets('trash: a rep is refused without asking the server', (
+  testWidgets('trash: a rep restores but cannot delete for good', (
     tester,
   ) async {
     final server = salesServer();
     await pumpScreen(tester, server, const LeadTrashScreen());
-    expect(find.text('You do not have permission to do this.'), findsOneWidget);
-    expect(server.queries('/api/leads/trash'), isEmpty);
+    expect(find.text('Restore'), findsWidgets);
+    expect(find.text('Delete forever'), findsNothing);
   });
 
   testWidgets('trash: empty and error states', (tester) async {

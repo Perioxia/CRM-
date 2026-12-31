@@ -9,7 +9,9 @@ import 'package:perioxia_crm/data/models/deal.dart';
 import 'package:perioxia_crm/data/models/quote.dart';
 import 'package:perioxia_crm/data/repositories/deal_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/custom_fields/custom_values_section.dart';
 import 'package:perioxia_crm/features/deals/presentation/deal_activity_page.dart';
+import 'package:perioxia_crm/features/deals/presentation/deal_extras.dart';
 import 'package:perioxia_crm/features/deals/presentation/deal_form_page.dart';
 import 'package:perioxia_crm/features/deals/presentation/next_step_page.dart';
 import 'package:perioxia_crm/features/deals/presentation/pipeline_widgets.dart';
@@ -43,7 +45,23 @@ class DealDetailScreen extends ConsumerWidget {
             if (deal.approvalPending || deal.approvalRejected) _Approval(deal),
             if (deal.stageType == 'open') _NextStep(deal),
             _Details(deal),
+            CustomValuesSection(
+              entity: 'deal',
+              values: deal.customFields,
+              canEdit: true,
+              save: (context, values) async {
+                final container = ProviderScope.containerOf(
+                  context,
+                  listen: false,
+                );
+                await container.read(dealRepositoryProvider).update(deal.id, {
+                  'custom_fields': values,
+                });
+                container.read(pipelineRevisionProvider.notifier).bump();
+              },
+            ),
             _Quotes(deal),
+            DealContact(dealId: deal.id),
             _Score(deal.id),
             _Prediction(deal.id),
             _Activity(deal.id),
@@ -275,7 +293,15 @@ class _Quotes extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (quotes.isEmpty) Text(context.t('No quotes yet')),
-              for (final quote in quotes) QuoteTile(quote),
+              for (final quote in quotes) ...[
+                QuoteTile(quote),
+                QuoteShare(key: ValueKey(quote.id), quote: quote),
+              ],
+              if (quotes.isNotEmpty)
+                TextButton(
+                  onPressed: () => context.push('/quotes?deal_id=${deal.id}'),
+                  child: Text(context.t('View all')),
+                ),
             ],
           ),
         ),

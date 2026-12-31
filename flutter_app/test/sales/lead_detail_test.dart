@@ -72,7 +72,8 @@ void main() {
     expect(converted.needsClientRecord, isTrue);
     expect(rules(AppRole.sales, {'status': 'Lost'}).canReopen, isTrue);
 
-    expect(canSeeLeadTrash(AppRole.sales), isFalse);
+    expect(canSeeLeadTrash(AppRole.sales), isTrue);
+    expect(canSeeLeadTrash(AppRole.purchase), isFalse);
     expect(canPurgeLeads(AppRole.manager), isFalse);
     expect(canPurgeLeads(AppRole.md), isTrue);
   });

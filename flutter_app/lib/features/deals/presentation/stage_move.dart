@@ -29,7 +29,8 @@ class MovingDeals extends Notifier<Set<int>> {
   void remove(int id) => state = {...state}..remove(id);
 }
 
-const _requiredFields = {
+/// The fields a blueprint may require before a deal leaves a stage.
+const dealRequiredFields = {
   'title': 'Title',
   'amount': 'Amount',
   'expected_close': 'Expected Close',
@@ -45,7 +46,8 @@ String moveRefusal(BuildContext context, Object error) {
   final missing = detail is Map ? detail['missing_fields'] : null;
   if (missing is! List || missing.isEmpty) return reason;
   final names = [
-    for (final field in missing) context.t(_requiredFields[field] ?? '$field'),
+    for (final field in missing)
+      context.t(dealRequiredFields[field] ?? '$field'),
   ];
   return '$reason: ${names.join(', ')}';
 }
