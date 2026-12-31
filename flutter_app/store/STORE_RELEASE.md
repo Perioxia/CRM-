@@ -26,7 +26,7 @@ Application id / bundle: `com.perioxia.perioxia_crm`. If Play already reserved
 `PRODUCT_BUNDLE_IDENTIFIER` in Xcode to match.
 
 Version: `pubspec.yaml` `1.0.0+1` (versionName / versionCode). The launcher icon
-is still the Flutter default.
+is the web app's "P" brand mark.
 
 ## Signing (Play)
 
