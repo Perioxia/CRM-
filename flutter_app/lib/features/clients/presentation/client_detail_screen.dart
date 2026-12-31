@@ -20,6 +20,7 @@ import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/clients/presentation/client_fields.dart';
 import 'package:perioxia_crm/features/clients/providers/clients_provider.dart';
 import 'package:perioxia_crm/features/custom_fields/custom_values_section.dart';
+import 'package:perioxia_crm/features/softphone/softphone_call_button.dart';
 import 'package:perioxia_crm/shared/sheets/add_note_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/create_task_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
@@ -109,6 +110,7 @@ class _ClientBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final parent = ActivityParent.client(client.id);
+    final container = ProviderScope.containerOf(context, listen: false);
     return RefreshIndicator(
       onRefresh: () async => reloadClient(
         ProviderScope.containerOf(context, listen: false),
@@ -221,6 +223,12 @@ class _ClientBody extends ConsumerWidget {
           _invoices(context),
           _notes(context),
           DocumentsSection(owner: (type: 'client', id: client.id)),
+          SoftphoneCallButton(
+            clientId: client.id,
+            toPhone: client.phone,
+            label: client.name,
+            onPlaced: () => reloadClient(container, client.id),
+          ),
           CallsPanel(parent: parent, canLog: true),
           MeetingsPanel(parent: parent, canSchedule: true),
           EmailPanel(parent: parent, toEmail: client.email),

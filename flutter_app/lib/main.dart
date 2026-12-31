@@ -19,9 +19,17 @@ Stream<LicenseEntry> fontLicenses() async* {
   }
 }
 
+Stream<LicenseEntry> softphoneLicense() async* {
+  yield LicenseEntryWithLineBreaks(
+    ['Twilio Voice SDK'],
+    await rootBundle.loadString('assets/softphone/LICENSE-twilio-voice-sdk.md'),
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(fontLicenses);
+  LicenseRegistry.addLicense(softphoneLicense);
   try {
     await Preferences.load();
   } catch (error, stack) {

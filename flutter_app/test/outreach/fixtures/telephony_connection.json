@@ -1,0 +1,1 @@
+{"configured":false,"caller_id":null,"sid":null,"subdomain":"api.exotel.com","has_agent_phone":false,"provider":"twilio","twilio":{"configured":true,"account_sid":"ACoutreachqa","api_key_sid":"SKoutreachqa","twiml_app_sid":"APoutreachqa","phone_number":"919800000000","default_user_id":1,"ring_mobile_default":true}}
