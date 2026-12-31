@@ -345,4 +345,11 @@ const hiAdmin = <String, String>{
   'Invite resent': 'निमंत्रण फिर भेजा',
   'Settings updated': 'सेटिंग अपडेट',
   'Invite': 'निमंत्रण',
+  'Delete account': 'खाता हटाएँ',
+  'Delete your account?': 'अपना खाता हटाएँ?',
+  'You will be signed out everywhere and your name, email and phone are removed. Records you worked on stay with your company. This cannot be undone.':
+      'आप हर जगह से साइन आउट हो जाएँगे और आपका नाम, ईमेल और फ़ोन हटा दिया जाएगा। आपके काम के रिकॉर्ड आपकी कंपनी के पास रहेंगे। इसे वापस नहीं किया जा सकता।',
+  'Password is incorrect': 'पासवर्ड गलत है',
+  'Make someone else an admin before deleting your account':
+      'खाता हटाने से पहले किसी और को एडमिन बनाएँ',
 };

@@ -56,6 +56,11 @@ class AuthRepository {
     );
   }
 
+  Future<void> deleteAccount(String password) => _api.post(
+    ApiEndpoints.deleteAccount,
+    data: {'password': password},
+  );
+
   /// Exchanges credentials for a platform-scoped JWT (`audience=platform`).
   /// Required for `/api/platform/*`. Call after main login when [User.isPlatformAdmin].
   Future<void> obtainPlatformToken(String email, String password) async {

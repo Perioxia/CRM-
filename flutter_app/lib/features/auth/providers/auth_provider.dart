@@ -263,6 +263,12 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// Deletes the account on the server, then forgets the session here.
+  Future<void> deleteAccount(String password) async {
+    await _repo.deleteAccount(password);
+    await _endSession(null);
+  }
+
   /// For platform admins who signed in with OTP: obtain platform JWT using password.
   /// Returns `null` on success, or an error message.
   Future<String?> exchangePlatformTokenWithPassword(String password) async {

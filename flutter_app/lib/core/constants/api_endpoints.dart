@@ -6,6 +6,7 @@ class ApiEndpoints {
   static const String login = '/api/auth/login';
   static const String signup = '/api/auth/signup';
   static const String logout = '/api/auth/logout';
+  static const String deleteAccount = '/api/auth/delete-account';
   static const String refresh = '/api/auth/refresh';
   static const String me = '/api/auth/me';
   static const String requestOtp = '/api/auth/request-otp';
