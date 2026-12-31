@@ -1,0 +1,1 @@
+const hiWebPublic = <String, String>{};

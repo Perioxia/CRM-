@@ -1,0 +1,1 @@
+const hiWebInsights = <String, String>{};

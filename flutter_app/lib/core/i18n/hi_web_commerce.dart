@@ -1,0 +1,1 @@
+const hiWebCommerce = <String, String>{};

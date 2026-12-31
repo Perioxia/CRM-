@@ -2,6 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/features/more/menu/admin_menu.dart';
 import 'package:perioxia_crm/features/more/menu/catalog_menu.dart';
+import 'package:perioxia_crm/features/more/menu/crm_web_menu.dart';
+import 'package:perioxia_crm/features/more/menu/commerce_web_menu.dart';
+import 'package:perioxia_crm/features/more/menu/insights_web_menu.dart';
+import 'package:perioxia_crm/features/more/menu/outreach_web_menu.dart';
+import 'package:perioxia_crm/features/more/menu/settings_web_menu.dart';
+import 'package:perioxia_crm/features/more/menu/public_web_menu.dart';
 import 'package:perioxia_crm/features/more/menu/inbox_menu.dart';
 import 'package:perioxia_crm/features/more/menu/pipeline_menu.dart';
 import 'package:perioxia_crm/features/more/menu/sales_menu.dart';
@@ -22,10 +28,13 @@ List<({String title, List<AppMenuItem> items})> menuSections(AppRole? role) {
   if (role == null) return const [];
   final areas = {
     'Sales': salesMenu(role),
-    'Pipeline': pipelineMenu(role),
-    'Catalog': catalogMenu(role),
-    'Inbox': inboxMenu(role),
+    'Pipeline': [...pipelineMenu(role), ...crmWebMenu(role)],
+    'Catalog': [...catalogMenu(role), ...commerceWebMenu(role)],
+    'Insights': insightsWebMenu(role),
+    'Outreach': outreachWebMenu(role),
+    'Inbox': [...inboxMenu(role), ...publicWebMenu(role)],
     'Manage': adminMenu(role),
+    'Settings': settingsWebMenu(role),
   };
   return [
     for (final area in areas.entries)

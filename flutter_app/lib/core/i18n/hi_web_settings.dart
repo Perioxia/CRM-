@@ -1,0 +1,1 @@
+const hiWebSettings = <String, String>{};

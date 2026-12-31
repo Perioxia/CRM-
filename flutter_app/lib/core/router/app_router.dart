@@ -10,6 +10,12 @@ import 'package:perioxia_crm/core/router/routes/catalog_routes.dart';
 import 'package:perioxia_crm/core/router/routes/inbox_routes.dart';
 import 'package:perioxia_crm/core/router/routes/pipeline_routes.dart';
 import 'package:perioxia_crm/core/router/routes/sales_routes.dart';
+import 'package:perioxia_crm/core/router/routes/crm_web_routes.dart';
+import 'package:perioxia_crm/core/router/routes/commerce_web_routes.dart';
+import 'package:perioxia_crm/core/router/routes/insights_web_routes.dart';
+import 'package:perioxia_crm/core/router/routes/outreach_web_routes.dart';
+import 'package:perioxia_crm/core/router/routes/settings_web_routes.dart';
+import 'package:perioxia_crm/core/router/routes/public_web_routes.dart';
 import 'package:perioxia_crm/core/router/sales_home.dart';
 import 'package:perioxia_crm/features/auth/presentation/accept_invite_screen.dart';
 import 'package:perioxia_crm/features/auth/presentation/forgot_password_screen.dart';
@@ -62,6 +68,12 @@ List<RouteBase> get shellRoutes => [
   ...catalogRoutes,
   ...inboxRoutes,
   ...adminRoutes,
+  ...crmWebRoutes,
+  ...commerceWebRoutes,
+  ...insightsWebRoutes,
+  ...outreachWebRoutes,
+  ...settingsWebRoutes,
+  ...publicWebRoutes,
 ];
 
 final appRouterProvider = Provider<GoRouter>((ref) {

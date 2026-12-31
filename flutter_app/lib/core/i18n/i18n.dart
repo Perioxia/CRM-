@@ -6,6 +6,12 @@ import 'package:perioxia_crm/core/i18n/hi_common.dart';
 import 'package:perioxia_crm/core/i18n/hi_inbox.dart';
 import 'package:perioxia_crm/core/i18n/hi_pipeline.dart';
 import 'package:perioxia_crm/core/i18n/hi_sales.dart';
+import 'package:perioxia_crm/core/i18n/hi_web_crm.dart';
+import 'package:perioxia_crm/core/i18n/hi_web_commerce.dart';
+import 'package:perioxia_crm/core/i18n/hi_web_insights.dart';
+import 'package:perioxia_crm/core/i18n/hi_web_outreach.dart';
+import 'package:perioxia_crm/core/i18n/hi_web_settings.dart';
+import 'package:perioxia_crm/core/i18n/hi_web_public.dart';
 
 const supportedLocales = [Locale('en'), Locale('hi')];
 
@@ -17,6 +23,12 @@ final _hiCatalog = <String, String>{
   ...hiCatalog,
   ...hiInbox,
   ...hiAdmin,
+  ...hiWebCrm,
+  ...hiWebCommerce,
+  ...hiWebInsights,
+  ...hiWebOutreach,
+  ...hiWebSettings,
+  ...hiWebPublic,
   ...hi,
 };
 

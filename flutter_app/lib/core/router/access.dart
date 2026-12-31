@@ -1,3 +1,9 @@
+import 'package:perioxia_crm/core/router/access_crm.dart';
+import 'package:perioxia_crm/core/router/access_commerce.dart';
+import 'package:perioxia_crm/core/router/access_insights.dart';
+import 'package:perioxia_crm/core/router/access_outreach.dart';
+import 'package:perioxia_crm/core/router/access_settings.dart';
+import 'package:perioxia_crm/core/router/access_public.dart';
 import 'package:perioxia_crm/data/models/user.dart';
 
 enum AppRole { sales, manager, md, purchase, admin, platformAdmin }
@@ -92,6 +98,12 @@ const routeAccess = <String, Set<AppRole>>{
   '/platform-logs': _platform,
   '/platform-plans': _platform,
   '/platform-session': _platform,
+  ...crmAccess,
+  ...commerceAccess,
+  ...insightsAccess,
+  ...outreachAccess,
+  ...settingsAccess,
+  ...publicAccess,
 };
 
 /// The table key for a location: `/leads/12?tab=1` -> `/leads`.
