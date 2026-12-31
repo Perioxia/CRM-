@@ -8,6 +8,9 @@ class User {
   final int? companyId;
   final int? teamId;
 
+  /// Changes here do not reach the live data.
+  final bool isSandbox;
+
   const User({
     required this.id,
     required this.email,
@@ -17,6 +20,7 @@ class User {
     this.phone,
     this.companyId,
     this.teamId,
+    this.isSandbox = false,
   });
 
   bool get isSales => role == 'sales';
@@ -40,6 +44,8 @@ class User {
         phone: json['phone'] as String?,
         companyId: json['company_id'] as int?,
         teamId: json['team_id'] as int?,
+        // Only the profile response carries it.
+        isSandbox: json['is_sandbox'] == true,
       );
 
   static String _roleString(dynamic role) {

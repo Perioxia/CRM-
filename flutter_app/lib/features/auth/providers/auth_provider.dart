@@ -244,6 +244,32 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// Takes over the session a provider sign-in produced.
+  Future<void> completeSso({
+    required String access,
+    required String refresh,
+  }) async {
+    state = const AuthState(status: AuthStatus.loading);
+    try {
+      await _session.start(access: access, refresh: refresh);
+      final user = await _repo.getMe();
+      if (!ref.mounted) return;
+      ref.read(dataScopeProvider.notifier).reset();
+      state = AuthState(status: AuthStatus.authenticated, user: user);
+    } on DioException catch (e) {
+      await _endSession(errorMessage(e));
+    }
+  }
+
+  /// A provider sign-in that still needs the second factor.
+  void ssoChallenge({String? mfaToken, String? setupToken}) {
+    state = AuthState(
+      status: mfaToken != null ? AuthStatus.mfaChallenge : AuthStatus.mfaSetup,
+      mfaToken: mfaToken,
+      setupToken: setupToken,
+    );
+  }
+
   void cancelMfa() {
     state = const AuthState(status: AuthStatus.unauthenticated);
   }

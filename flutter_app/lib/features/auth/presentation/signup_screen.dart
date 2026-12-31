@@ -94,6 +94,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
+                    context.t('Start a 14-day trial — no card required'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
                     context.t(
                       'Register your company. Your account stays pending until a platform operator approves it.',
                     ),

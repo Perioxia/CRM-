@@ -278,14 +278,20 @@ class ChatStatusInfo {
     this.wsUrl,
     required this.maxBodyChars,
     this.files,
+    required this.callsEnabled,
+    required this.ringSeconds,
   });
 
   factory ChatStatusInfo.fromJson(Map<String, dynamic> json) {
     final files = json['files'] as Map<String, dynamic>;
+    final calls = json['calls'] as Map<String, dynamic>;
     return ChatStatusInfo(
       userId: json['user_id'] as int,
       wsUrl: json['ws_url'] as String?,
       maxBodyChars: json['max_body_chars'] as int,
+      // Calls are set up over the socket, so there are none without one.
+      callsEnabled: calls['enabled'] as bool && json['ws_url'] != null,
+      ringSeconds: calls['ring_seconds'] as int,
       files: files['enabled'] as bool
           ? ChatFileLimits(
               maxDocBytes: files['max_doc_bytes'] as int,
@@ -305,6 +311,11 @@ class ChatStatusInfo {
 
   /// Null when file sharing is off.
   final ChatFileLimits? files;
+
+  final bool callsEnabled;
+
+  /// How long the server lets a call ring.
+  final int ringSeconds;
 }
 
 class ChatSyncState {

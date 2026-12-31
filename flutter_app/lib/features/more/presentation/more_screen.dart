@@ -10,6 +10,7 @@ import 'package:perioxia_crm/features/chat/chat_providers.dart';
 import 'package:perioxia_crm/features/modules/presentation/custom_modules_section.dart';
 import 'package:perioxia_crm/features/more/menu/menu_item.dart';
 import 'package:perioxia_crm/features/notifications/providers/notifications_provider.dart';
+import 'package:perioxia_crm/features/shell/shell_status.dart';
 import 'package:perioxia_crm/features/team/team_switcher.dart';
 
 class MoreScreen extends ConsumerWidget {
@@ -23,7 +24,14 @@ class MoreScreen extends ConsumerWidget {
         .watch(unreadCountProvider)
         .when(data: (count) => count, loading: () => 0, error: (_, _) => 0);
     final chat = canAccess('/chat', role) ? ref.watch(chatUnreadProvider) : 0;
-    final badges = {'/notifications': unread, '/chat': chat};
+    final counts = ref
+        .watch(navBadgesProvider)
+        .when(
+          data: (value) => value,
+          loading: () => const <String, int>{},
+          error: (_, _) => const <String, int>{},
+        );
+    final badges = {'/notifications': unread, '/chat': chat, ...counts};
 
     return Scaffold(
       appBar: AppBar(

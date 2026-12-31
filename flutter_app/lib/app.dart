@@ -5,6 +5,7 @@ import 'package:perioxia_crm/core/i18n/locale_provider.dart';
 import 'package:perioxia_crm/core/router/app_router.dart';
 import 'package:perioxia_crm/core/theme/app_theme.dart';
 import 'package:perioxia_crm/core/theme/theme_mode_provider.dart';
+import 'package:perioxia_crm/features/calls/call_overlay.dart';
 
 class PerioxiaCRM extends ConsumerWidget {
   const PerioxiaCRM({super.key});
@@ -21,6 +22,7 @@ class PerioxiaCRM extends ConsumerWidget {
       supportedLocales: supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(appRouterProvider),
+      builder: (context, child) => CallHost(child: child!),
     );
   }
 }

@@ -28,6 +28,21 @@ Application id / bundle: `com.perioxia.perioxia_crm`. If Play already reserved
 Version: `pubspec.yaml` `1.0.0+1` (versionName / versionCode). The launcher icon
 is still the Flutter default.
 
+## App links
+
+Links to `/f`, `/w`, `/c`, `/book`, `/p`, `/privacy` and `/accept-invite` on
+`crm.perioxia.com` open in the app once the host proves it belongs to it. Serve
+both files over HTTPS, with no redirect and no sign-in:
+
+- `/.well-known/assetlinks.json` (Android):
+  `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.perioxia.perioxia_crm","sha256_cert_fingerprints":["<Play app signing SHA-256>"]}}]`
+- `/.well-known/apple-app-site-association` (iOS, `Content-Type: application/json`):
+  `{"applinks":{"details":[{"appIDs":["<TEAMID>.com.perioxia.perioxiaCrm"],"components":[{"/":"/f/*"},{"/":"/w/*"},{"/":"/c/*"},{"/":"/book/*"},{"/":"/p/*"},{"/":"/privacy"},{"/":"/accept-invite/*"}]}]}}`
+
+The website's middleware redirects unknown paths to `/login`, so serve these two
+from nginx or exempt `/.well-known/`. The iOS App ID also needs the Associated
+Domains capability.
+
 ## Signing (Play)
 
 1. Create an upload keystore (do **not** commit it).
@@ -38,7 +53,7 @@ is still the Flutter default.
 
 ## Privacy / data safety
 
-- Permissions expected: `INTERNET` only. Attachments go through the system file picker.
+- Permissions expected: see "Permissions" in [`metadata/data_safety.md`](./metadata/data_safety.md). Attachments go through the system file picker.
 - Accounts: email + password / email OTP; optional TOTP 2FA.
 - Privacy policy URL to paste in Play Console / App Store Connect: `https://crm.perioxia.com/privacy` (public page shipped in 7.3, `frontend/app/privacy/page.jsx`; also in `store/metadata/privacy_url.txt`). Ship the frontend so it is live **before** submitting the listing.
 - Data collected: see [`metadata/data_safety.md`](./metadata/data_safety.md). No advertising SDK.

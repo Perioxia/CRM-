@@ -8,6 +8,7 @@ import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/chat/chat_providers.dart';
 import 'package:perioxia_crm/features/notifications/providers/notifications_provider.dart';
+import 'package:perioxia_crm/features/shell/shell_status.dart';
 import 'package:perioxia_crm/features/team/team_providers.dart';
 import 'package:perioxia_crm/features/team/team_switcher.dart';
 import 'package:perioxia_crm/shared/widgets/live_refresh.dart';
@@ -183,6 +184,14 @@ class AppShell extends ConsumerWidget {
     // Watching this also connects chat, for roles that have it.
     final chat = canAccess('/chat', role) ? ref.watch(chatUnreadProvider) : 0;
     final tabs = shellTabs(role);
+    final sandbox = ref
+        .watch(sandboxProvider)
+        .when(
+          data: (value) => value,
+          loading: () => false,
+          error: (_, _) => false,
+        );
+    final media = MediaQuery.of(context);
 
     // Watching the teams also settles the team id that requests are sent with.
     var showTeams = false;
@@ -207,9 +216,23 @@ class AppShell extends ConsumerWidget {
         : Icon(data);
 
     return Scaffold(
-      body: LiveRefresh(
-        onRefresh: () => ref.invalidate(unreadCountProvider),
-        child: child,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (sandbox) const _SandboxBanner() else const SizedBox.shrink(),
+          Expanded(
+            child: MediaQuery(
+              data: sandbox ? media.removePadding(removeTop: true) : media,
+              child: LiveRefresh(
+                onRefresh: () {
+                  ref.invalidate(unreadCountProvider);
+                  ref.invalidate(navBadgesProvider);
+                },
+                child: child,
+              ),
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -237,4 +260,24 @@ class AppShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _SandboxBanner extends StatelessWidget {
+  const _SandboxBanner();
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.desk.warning,
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Text(
+          context.t('Sandbox — changes do not affect production.'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, color: context.desk.textInverse),
+        ),
+      ),
+    ),
+  );
 }

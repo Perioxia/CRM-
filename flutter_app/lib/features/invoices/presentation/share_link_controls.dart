@@ -6,6 +6,7 @@ import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
 import 'package:perioxia_crm/features/invoices/share.dart';
+import 'package:perioxia_crm/features/public/open_page_button.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 /// Public pages live on the web host, which is also the API host.
@@ -184,6 +185,7 @@ class LinkRow extends ConsumerWidget {
               ],
             ),
           ),
+          OpenPageButton(url),
           IconButton(
             tooltip: context.t('Copy link'),
             icon: const Icon(Icons.copy, size: 20),

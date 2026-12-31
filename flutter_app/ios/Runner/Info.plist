@@ -34,6 +34,14 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Perioxia CRM calls are voice only; the camera is not used.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Perioxia CRM uses the microphone for voice calls with your colleagues.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

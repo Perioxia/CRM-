@@ -23,13 +23,16 @@ import 'package:perioxia_crm/features/auth/presentation/login_screen.dart';
 import 'package:perioxia_crm/features/auth/presentation/mfa_setup_screen.dart';
 import 'package:perioxia_crm/features/auth/presentation/mfa_verify_screen.dart';
 import 'package:perioxia_crm/features/auth/presentation/signup_screen.dart';
+import 'package:perioxia_crm/features/auth/presentation/sso_screen.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/public/public_links.dart';
 import 'package:perioxia_crm/features/shell/app_shell.dart';
 
 bool _isSignedOutPath(String path) =>
     path == '/login' ||
     path == '/login/2fa' ||
     path == '/login/2fa-setup' ||
+    path == '/login/sso' ||
     path == '/signup' ||
     path == '/forgot-password' ||
     path.startsWith('/accept-invite/');
@@ -37,6 +40,8 @@ bool _isSignedOutPath(String path) =>
 /// Where [path] must be sent for this session, or null to stay.
 String? authRedirect(AuthState auth, String path) {
   String? goTo(String target) => path == target ? null : target;
+  // Customer pages open for anyone, whatever state the sign-in is in.
+  if (isPublicPath(path)) return null;
   switch (auth.status) {
     case AuthStatus.initial:
     case AuthStatus.loading:
@@ -73,7 +78,6 @@ List<RouteBase> get shellRoutes => [
   ...insightsWebRoutes,
   ...outreachWebRoutes,
   ...settingsWebRoutes,
-  ...publicWebRoutes,
 ];
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -101,6 +105,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const MfaSetupScreen(),
       ),
       GoRoute(
+        path: '/login/sso',
+        builder: (_, state) {
+          final query = state.uri.queryParameters;
+          final company = query['company'];
+          return SsoScreen(
+            startPath: company != null
+                ? '/api/auth/saml/${Uri.encodeComponent(company)}/start'
+                : '/api/auth/oauth/${Uri.encodeComponent(query['provider'] ?? '')}/start',
+          );
+        },
+      ),
+      GoRoute(
         path: '/forgot-password',
         name: RouteNames.forgotPassword,
         builder: (_, _) => const ForgotPasswordScreen(),
@@ -117,6 +133,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             AcceptInviteScreen(token: state.pathParameters['token']!),
       ),
       GoRoute(path: '/offline', builder: (_, _) => const OfflineScreen()),
+      ...publicWebRoutes,
       ShellRoute(
         builder: (_, _, child) => AppShell(child: child),
         routes: shellRoutes,

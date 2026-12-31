@@ -16,20 +16,26 @@ int? _chatUser(AuthState auth) =>
 /// Lives for one user and team. It outlives the chat screens, so that messages
 /// waiting to be sent survive leaving a thread.
 final chatServiceProvider = Provider<ChatService>((ref) {
+  // Read, not watched: this provider decides below when a team switch replaces
+  // the service.
   final service = ChatService(
-    repository: ref.watch(chatRepositoryProvider),
+    repository: ref.read(chatRepositoryProvider),
     connect: ref.watch(chatSocketConnectorProvider),
     signedIn: _chatUser(ref.read(authProvider)) != null,
   );
   void end() {
     service.dispose();
-    ref.invalidateSelf();
+    if (ref.mounted) ref.invalidateSelf();
   }
 
   // Listened to rather than watched: the socket has to close the moment the
   // user or team changes, not when something next reads this provider.
   ref.listen(authProvider.select(_chatUser), (_, _) => end());
-  ref.listen(dataScopeProvider, (_, _) => end());
+  // A team switch waits for a call to finish.
+  ref.listen(
+    dataScopeProvider,
+    (_, _) => service.inCall ? service.afterCall = end : end(),
+  );
   ref.onDispose(service.dispose);
   return service;
 });

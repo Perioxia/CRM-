@@ -5,6 +5,7 @@ import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/core/router/sales_home.dart';
+import 'package:perioxia_crm/features/auth/presentation/sso_options.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 
 enum _LoginMethod { password, otp }
@@ -172,7 +173,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             }),
                           ),
                           _MethodTab(
-                            label: context.t('OTP Login'),
+                            label: context.t('Email code'),
                             active: _method == _LoginMethod.otp,
                             onTap: () => setState(() {
                               _method = _LoginMethod.otp;
@@ -371,7 +372,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 12),
+                    const SsoOptions(),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        TextButton(
+                          onPressed: () => context.push('/about'),
+                          child: Text(context.t('About')),
+                        ),
+                        TextButton(
+                          onPressed: () => context.push('/privacy'),
+                          child: Text(context.t('Privacy Policy')),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
                     Text(
                       '© 2026 Perioxia CRM.',
                       style: TextStyle(

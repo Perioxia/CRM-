@@ -12,6 +12,7 @@ data-safety section of `../STORE_RELEASE.md`.
 | CRM records (leads, clients, deals, quotes, invoices, and the customer names and contact details in them) | Yes | App functionality: the records the user's company gives them access to | Yes | No |
 | Messages (team chat, WhatsApp threads with customers, AI assistant questions) | Yes | App functionality | Yes | No |
 | Files and photos the user picks to attach (team chat, bug report) | Yes | App functionality | Yes | No |
+| Voice (team chat calls) | Not stored. Audio goes between the two phones, or through a relay when they cannot reach each other | Voice calls | No | No |
 | Auth tokens | Yes (device secure storage) | Keep the user signed in | Yes | No |
 | Language and theme choice | Device only | App settings | No | No |
 
@@ -29,8 +30,9 @@ data-safety section of `../STORE_RELEASE.md`.
 - No data is shared for advertising or analytics.
 - Sub-processors are used only for features a company enables: Razorpay
   (payments), Gupshup (WhatsApp), Exotel (calls), Google Gemini (AI assistant
-  questions), Google / Microsoft (opt-in mailbox and calendar OAuth). These are backend integrations; the mobile app
-  itself talks only to the Perioxia API over HTTPS.
+  questions), Google / Microsoft (opt-in mailbox and calendar OAuth). These are backend integrations.
+- The mobile app talks to the Perioxia API over HTTPS, with two exceptions: a voice call connects to the STUN / TURN
+  servers the API names (Cloudflare, Google), and Microsoft or company SSO sign-in opens the provider's own page.
 
 ## Security practices
 
@@ -43,8 +45,14 @@ data-safety section of `../STORE_RELEASE.md`.
 
 - The app can create a company account, and both stores require a way to delete an
   account from such an app. The app has none yet.
-- The public policy at `/privacy` does not mention attachments or the AI assistant.
+- The public policy at `/privacy` does not mention attachments, the AI assistant or voice calls.
 
 ## Permissions
 
-- `INTERNET` only. No camera, location, contacts, or storage permissions in v1.
+- `INTERNET`, `ACCESS_NETWORK_STATE`.
+- Voice calls: `RECORD_AUDIO` (asked at the first call), `MODIFY_AUDIO_SETTINGS`, `BLUETOOTH_CONNECT` (headsets),
+  `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MICROPHONE` (a call goes on in the background; Play asks for a
+  declaration and a demo video), `VIBRATE`.
+- iOS: microphone usage string and the `audio` background mode. The camera usage string is there because the WebRTC
+  library links the camera API; the app never opens the camera.
+- No location, contacts, or storage permissions.

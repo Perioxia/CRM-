@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:intl/intl.dart';
 import 'package:perioxia_crm/data/models/chat.dart';
+import 'package:perioxia_crm/features/calls/call_state.dart';
 
 /// 1s, 2s, 4s and so on, never more than 30s.
 Duration reconnectDelay(int attempt) =>
@@ -59,8 +60,8 @@ String chatAttachmentLabel(String category) => switch (category) {
   _ => 'File',
 };
 
-/// How a finished call reads in the history. Calls themselves are not in the app.
-({String text, String? duration, bool missed}) chatCallLabel(
+/// How a finished call reads in the history.
+({String text, String? duration, bool missed, bool outgoing}) chatCallLabel(
   ChatCall call,
   int myId,
 ) {
@@ -69,15 +70,19 @@ String chatAttachmentLabel(String category) => switch (category) {
     final seconds = call.durationS;
     return (
       text: outgoing ? 'Outgoing voice call' : 'Incoming voice call',
-      duration: seconds == null
-          ? null
-          : '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+      duration: seconds == null ? null : formatCallDuration(seconds),
       missed: false,
+      outgoing: outgoing,
     );
   }
   const notReached = {'missed', 'unavailable', 'busy', 'cancelled'};
   if (!outgoing && notReached.contains(call.status)) {
-    return (text: 'Missed voice call', duration: null, missed: true);
+    return (
+      text: 'Missed voice call',
+      duration: null,
+      missed: true,
+      outgoing: outgoing,
+    );
   }
   return (
     text: switch (call.status) {
@@ -92,6 +97,7 @@ String chatAttachmentLabel(String category) => switch (category) {
     },
     duration: null,
     missed: false,
+    outgoing: outgoing,
   );
 }
 

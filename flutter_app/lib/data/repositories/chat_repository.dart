@@ -128,6 +128,13 @@ class ChatRepository {
     await _post('/conversations/$conversationId/read', {'seq': seq});
   }
 
+  /// STUN and TURN servers for a call, in the shape WebRTC takes them.
+  Future<List<Map<String, dynamic>>> iceServers() async => [
+    for (final server
+        in (await _get('/calls/ice-servers'))['ice_servers'] as List)
+      Map<String, dynamic>.from(server as Map),
+  ];
+
   /// Single use and short lived: ask for one per connection.
   Future<String> wsTicket() async =>
       (await _post('/ws-ticket'))['ticket'] as String;
