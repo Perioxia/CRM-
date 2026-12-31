@@ -1,0 +1,25 @@
+{
+ "id": 1,
+ "number": "DRAFT-661C3CED",
+ "client": {
+  "name": "Sahyadri Clinic",
+  "email": "c0@example.com"
+ },
+ "deal": {
+  "amount": 1768.82,
+  "subtotal": 1499.0,
+  "tax": 269.82,
+  "discount": 0.0,
+  "items": [
+   {
+    "description": "AC service visit",
+    "quantity": 1,
+    "total": 1499.0
+   }
+  ]
+ },
+ "salesperson": {
+  "name": "QA Sales"
+ },
+ "status": "Draft"
+}

@@ -4,7 +4,7 @@ import 'package:perioxia_crm/core/network/api_client.dart';
 import 'package:perioxia_crm/data/models/notification.dart';
 
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
-  return NotificationRepository(ref.read(apiClientProvider));
+  return NotificationRepository(ref.watch(apiClientProvider));
 });
 
 class NotificationRepository {
@@ -12,25 +12,28 @@ class NotificationRepository {
 
   NotificationRepository(this._api);
 
-  Future<({List<AppNotification> notifications, int unreadCount})>
-      getNotifications({int limit = 20, bool unreadOnly = false}) async {
-    final response =
-        await _api.get(ApiEndpoints.notifications, queryParameters: {
-      'limit': limit,
-      'unread_only': unreadOnly,
-    });
-    final list = response.data['notifications'] as List? ?? [];
+  Future<({List<AppNotification> notifications, int unreadCount, int total})>
+  getNotifications({int skip = 0, int limit = 30}) async {
+    final response = await _api.get<dynamic>(
+      ApiEndpoints.notifications,
+      queryParameters: {'skip': skip, 'limit': limit},
+    );
+    final data = response.data as Map<String, dynamic>;
     return (
-      notifications: list.map((e) => AppNotification.fromJson(e)).toList(),
-      unreadCount: response.data['unread_count'] as int? ?? 0,
+      notifications: [
+        for (final item in data['notifications'] as List)
+          AppNotification.fromJson(item as Map<String, dynamic>),
+      ],
+      unreadCount: data['unread_count'] as int,
+      total: data['total'] as int,
     );
   }
 
   Future<void> markRead(int id) async {
-    await _api.post(ApiEndpoints.markRead(id));
+    await _api.post<dynamic>(ApiEndpoints.markRead(id));
   }
 
   Future<void> markAllRead() async {
-    await _api.post(ApiEndpoints.markAllRead);
+    await _api.post<dynamic>(ApiEndpoints.markAllRead);
   }
 }

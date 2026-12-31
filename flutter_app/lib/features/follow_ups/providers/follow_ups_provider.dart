@@ -4,18 +4,18 @@ import 'package:perioxia_crm/data/repositories/follow_up_repository.dart';
 
 enum FollowUpFilter { all, today, overdue }
 
-final followUpFilterProvider = StateProvider<FollowUpFilter>((ref) => FollowUpFilter.all);
+final followUpFilterProvider =
+    NotifierProvider<FollowUpFilterSelection, FollowUpFilter>(
+      FollowUpFilterSelection.new,
+    );
 
-final followUpsProvider =
-    FutureProvider.autoDispose<List<FollowUp>>((ref) async {
-  final repo = ref.read(followUpRepositoryProvider);
-  final filter = ref.watch(followUpFilterProvider);
-  switch (filter) {
-    case FollowUpFilter.today:
-      return repo.getToday();
-    case FollowUpFilter.overdue:
-      return repo.getOverdue();
-    case FollowUpFilter.all:
-      return repo.getAll();
-  }
-});
+class FollowUpFilterSelection extends Notifier<FollowUpFilter> {
+  @override
+  FollowUpFilter build() => FollowUpFilter.all;
+
+  void select(FollowUpFilter filter) => state = filter;
+}
+
+final followUpsProvider = FutureProvider.autoDispose<List<FollowUp>>(
+  (ref) => ref.watch(followUpRepositoryProvider).getAll(),
+);

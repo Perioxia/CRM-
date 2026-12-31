@@ -1,0 +1,38 @@
+{
+ "kpis": [
+  {
+   "id": 1,
+   "label": "Pending Invoices",
+   "value": 0,
+   "route": "/purchase/invoices"
+  },
+  {
+   "id": 2,
+   "label": "Paid Invoices",
+   "value": 0,
+   "route": "/purchase/invoices"
+  }
+ ],
+ "approval_queue": [
+  {
+   "id": 5,
+   "client": "Sahyadri Clinic",
+   "amount": 8844.1,
+   "date": "2026-12-31",
+   "salesperson": "QA Sales"
+  },
+  {
+   "id": 4,
+   "client": "Neel Motors",
+   "amount": 7075.28,
+   "date": "2026-12-31",
+   "salesperson": "QA Sales"
+  }
+ ],
+ "invoice_health": {
+  "paid": 0,
+  "pending": 0,
+  "overdue": 0,
+  "draft": 5
+ }
+}

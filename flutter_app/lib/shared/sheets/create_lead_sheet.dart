@@ -1,203 +1,210 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
-import 'package:perioxia_crm/core/constants/api_endpoints.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/lead.dart';
+import 'package:perioxia_crm/data/repositories/lead_repository.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/leads/providers/leads_provider.dart';
+import 'package:perioxia_crm/features/team/team_providers.dart';
+import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 class CreateLeadSheet extends ConsumerStatefulWidget {
-  final VoidCallback? onCreated;
-  const CreateLeadSheet({super.key, this.onCreated});
+  const CreateLeadSheet({super.key});
 
   @override
   ConsumerState<CreateLeadSheet> createState() => _CreateLeadSheetState();
 }
 
 class _CreateLeadSheetState extends ConsumerState<CreateLeadSheet> {
-  final _nameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
-  final _companyCtrl = TextEditingController();
-  final _notesCtrl = TextEditingController();
-  String _source = 'Website';
-  String _serviceType = '';
-  bool _submitting = false;
-  String? _error;
+  final _name = TextEditingController();
+  final _company = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _service = TextEditingController();
+  final _note = TextEditingController();
+  String _source = '';
+  int? _teamId;
+  int? _assigneeId;
+  int? _ownerId;
 
   static const _sources = [
     'Website',
     'Referral',
-    'Social Media',
     'Cold Call',
-    'Email',
-    'Exhibition',
-    'Other'
+    'LinkedIn',
+    'Other',
   ];
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _emailCtrl.dispose();
-    _phoneCtrl.dispose();
-    _companyCtrl.dispose();
-    _notesCtrl.dispose();
+    for (final field in [_name, _company, _email, _phone, _service, _note]) {
+      field.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_nameCtrl.text.trim().isEmpty) {
-      setState(() => _error = 'Name is required');
-      return;
+  Future<void> _create(int? teamId) async {
+    if (_name.text.trim().isEmpty) {
+      throw const ApiException(message: 'Name is required');
     }
-    setState(() {
-      _submitting = true;
-      _error = null;
+    String? filled(TextEditingController field) =>
+        field.text.trim().isEmpty ? null : field.text.trim();
+    _ownerId = await ref.read(leadRepositoryProvider).createLead({
+      'name': _name.text.trim(),
+      'company': ?filled(_company),
+      'email': ?filled(_email),
+      'phone': ?filled(_phone),
+      if (_source.isNotEmpty) 'source': _source,
+      'service_type': ?filled(_service),
+      'notes': ?filled(_note),
+      'team_id': ?teamId,
+      'assigned_to_id': ?_assigneeId,
     });
-
-    try {
-      final api = ref.read(apiClientProvider);
-      await api.post(ApiEndpoints.leads, data: {
-        'name': _nameCtrl.text.trim(),
-        if (_emailCtrl.text.trim().isNotEmpty) 'email': _emailCtrl.text.trim(),
-        if (_phoneCtrl.text.trim().isNotEmpty) 'phone': _phoneCtrl.text.trim(),
-        if (_companyCtrl.text.trim().isNotEmpty)
-          'company': _companyCtrl.text.trim(),
-        'source': _source,
-        if (_serviceType.isNotEmpty) 'service_type': _serviceType,
-        if (_notesCtrl.text.trim().isNotEmpty) 'notes': _notesCtrl.text.trim(),
-      });
-      widget.onCreated?.call();
-      if (mounted) Navigator.pop(context);
-    } on DioException catch (e) {
-      setState(() => _error = ApiException.fromDioError(e).message);
-    } catch (e) {
-      setState(() => _error = 'Failed to create lead');
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+  void _created() {
+    ref.read(leadsRevisionProvider.notifier).bump();
+    final messenger = ScaffoldMessenger.of(context);
+    final message = context.t(
+      _ownerId == null
+          ? 'Lead created. It is open for your team to claim.'
+          : 'Lead created',
+    );
+    Navigator.pop(context);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    TextInputType? keyboard,
+    int lines = 1,
+  }) => TextField(
+    controller: controller,
+    keyboardType: keyboard,
+    minLines: lines,
+    maxLines: lines,
+    textCapitalization: keyboard == null
+        ? TextCapitalization.sentences
+        : TextCapitalization.none,
+    decoration: InputDecoration(labelText: context.t(label)),
+  );
+
+  Widget _assignee(int? teamId) => ref
+      .watch(teammatesProvider(teamId))
+      .when(
+        loading: () => const LinearProgressIndicator(),
+        error: (error, _) => Row(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Add New Lead',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.error.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(_error!,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.error)),
-              ),
-            ],
-            const SizedBox(height: 16),
-            TextField(
-              controller: _nameCtrl,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Name *',
-                prefixIcon: Icon(Icons.person_outline, size: 20),
+            Expanded(
+              child: Text(
+                context.t(errorMessage(error)),
+                style: TextStyle(color: context.desk.error),
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Icons.email_outlined, size: 20),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Phone',
-                prefixIcon: Icon(Icons.phone_outlined, size: 20),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _companyCtrl,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Company',
-                prefixIcon: Icon(Icons.business_outlined, size: 20),
-              ),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _source,
-              decoration: const InputDecoration(
-                labelText: 'Source',
-                prefixIcon: Icon(Icons.source_outlined, size: 20),
-              ),
-              items: _sources
-                  .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                  .toList(),
-              onChanged: (v) => setState(() => _source = v ?? 'Website'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              onChanged: (v) => _serviceType = v,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Service Type',
-                prefixIcon: Icon(Icons.category_outlined, size: 20),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _notesCtrl,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Notes (optional)',
-                alignLabelWithHint: true,
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: _submitting ? null : _submit,
-                child: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
-                    : const Text('Create Lead'),
-              ),
+            TextButton(
+              onPressed: () => ref.invalidate(teammatesProvider(teamId)),
+              child: Text(context.t('Retry')),
             ),
           ],
         ),
-      ),
+        data: (members) => DropdownButtonFormField<int?>(
+          key: ValueKey(teamId),
+          initialValue: _assigneeId,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: context.t('Assign To'),
+            helperText: context.t(
+              'Open to Anyone lets any sales exec in the team claim it.',
+            ),
+            helperMaxLines: 3,
+          ),
+          items: [
+            DropdownMenuItem(child: Text(context.t('Open to Anyone'))),
+            for (final Teammate member in members)
+              DropdownMenuItem(
+                value: member.id,
+                child: Text(member.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (value) => _assigneeId = value,
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final role = appRoleOf(ref.watch(authProvider).user);
+    final teams = ref.watch(myTeamsProvider);
+    return SheetFrame(
+      title: 'Add New Lead',
+      children: [
+        _field(_name, 'Name *'),
+        _field(_company, 'Company'),
+        _field(_email, 'Email', keyboard: TextInputType.emailAddress),
+        _field(_phone, 'Phone', keyboard: TextInputType.phone),
+        ...teams.when(
+          loading: () => const [LinearProgressIndicator()],
+          error: (error, _) => [
+            Text(
+              context.t(errorMessage(error)),
+              style: TextStyle(color: context.desk.error),
+            ),
+            TextButton(
+              onPressed: () => ref.invalidate(myTeamsProvider),
+              child: Text(context.t('Retry')),
+            ),
+          ],
+          data: (mine) {
+            final teamId = _teamId ?? mine.activeTeamId;
+            return [
+              if (mine.teams.length > 1)
+                DropdownButtonFormField<int>(
+                  initialValue: teamId,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: context.t('Team')),
+                  items: [
+                    for (final team in mine.teams)
+                      DropdownMenuItem(
+                        value: team.id,
+                        child: Text(team.name, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() {
+                    _teamId = value;
+                    _assigneeId = null;
+                  }),
+                ),
+              if (role == AppRole.manager || role == AppRole.md)
+                _assignee(teamId),
+            ];
+          },
+        ),
+        DropdownButtonFormField<String>(
+          initialValue: _source,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: context.t('Source')),
+          items: [
+            DropdownMenuItem(
+              value: '',
+              child: Text(context.t('Select Source')),
+            ),
+            for (final source in _sources)
+              DropdownMenuItem(value: source, child: Text(context.t(source))),
+          ],
+          onChanged: (value) => _source = value ?? '',
+        ),
+        _field(_service, 'Service Interested In'),
+        _field(_note, 'Initial Note', lines: 3),
+        WriteButton(
+          label: 'Create Lead',
+          write: () => _create(_teamId),
+          onSuccess: _created,
+        ),
+      ],
     );
   }
 }

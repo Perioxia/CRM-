@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/network/api_exception.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/core/router/sales_home.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 
@@ -25,6 +27,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _otpSent = false;
   bool _sendingOtp = false;
   String? _otpMessage;
+  bool _otpFailed = false;
 
   @override
   void dispose() {
@@ -37,7 +40,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleSendOtp() async {
     final email = _emailCtrl.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      setState(() => _otpMessage = 'Enter a valid email first');
+      setState(() {
+        _otpFailed = true;
+        _otpMessage = 'Enter a valid email first';
+      });
       return;
     }
     setState(() {
@@ -46,14 +52,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     try {
       await ref.read(authProvider.notifier).requestOtp(email);
+      if (!mounted) return;
       setState(() {
         _otpSent = true;
+        _otpFailed = false;
         _otpMessage = 'Verification code sent to your email';
       });
     } catch (e) {
-      setState(() => _otpMessage = 'Failed to send OTP. Try again.');
+      if (mounted) {
+        setState(() {
+          _otpFailed = true;
+          _otpMessage = errorMessage(e);
+        });
+      }
     } finally {
-      setState(() => _sendingOtp = false);
+      if (mounted) setState(() => _sendingOtp = false);
     }
   }
 
@@ -108,48 +121,50 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: context.desk.accent,
                         borderRadius: BorderRadius.circular(14),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primary.withOpacity(0.25),
+                            color: context.desk.accent.withValues(alpha: 0.25),
                             blurRadius: 16,
                             offset: const Offset(0, 4),
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.bolt_rounded,
-                          color: Colors.white, size: 26),
+                      child: Icon(
+                        Icons.bolt_rounded,
+                        color: context.desk.accentForeground,
+                        size: 26,
+                      ),
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      'Welcome back',
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineSmall
+                      context.t('Welcome back'),
+                      style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Sign in to access your dashboard',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: AppColors.textSecondary),
+                      context.t('Sign in to access your dashboard'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: context.desk.textSecondary),
                     ),
                     const SizedBox(height: 32),
 
                     // Method toggle
                     Container(
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       padding: const EdgeInsets.all(3),
                       child: Row(
                         children: [
                           _MethodTab(
-                            label: 'Password',
+                            label: context.t('Password'),
                             active: _method == _LoginMethod.password,
                             onTap: () => setState(() {
                               _method = _LoginMethod.password;
@@ -157,7 +172,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             }),
                           ),
                           _MethodTab(
-                            label: 'OTP Login',
+                            label: context.t('OTP Login'),
                             active: _method == _LoginMethod.otp,
                             onTap: () => setState(() {
                               _method = _LoginMethod.otp;
@@ -170,20 +185,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                     // Error
                     if (authState.error != null)
-                      _ErrorCard(message: authState.error!),
+                      _ErrorCard(message: context.t(authState.error!)),
 
                     // Email
                     TextFormField(
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Email address',
+                      decoration: InputDecoration(
+                        labelText: context.t('Email address'),
                         hintText: 'name@company.com',
-                        prefixIcon: Icon(Icons.email_outlined, size: 20),
+                        prefixIcon: const Icon(Icons.email_outlined, size: 20),
                       ),
-                      validator: (v) =>
-                          (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+                      validator: (v) => (v == null || !v.contains('@'))
+                          ? context.t('Enter a valid email')
+                          : null,
                     ),
                     const SizedBox(height: 16),
 
@@ -195,10 +211,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) => _handleSubmit(),
                         decoration: InputDecoration(
-                          labelText: 'Password',
+                          labelText: context.t('Password'),
                           hintText: '••••••••',
                           prefixIcon: const Icon(Icons.lock_outline, size: 20),
                           suffixIcon: IconButton(
+                            tooltip: context.t(
+                              _obscure ? 'Show password' : 'Hide password',
+                            ),
                             icon: Icon(
                               _obscure
                                   ? Icons.visibility_off_outlined
@@ -209,8 +228,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 setState(() => _obscure = !_obscure),
                           ),
                         ),
-                        validator: (v) =>
-                            (v == null || v.isEmpty) ? 'Enter your password' : null,
+                        validator: (v) => (v == null || v.isEmpty)
+                            ? context.t('Enter your password')
+                            : null,
                       ),
                     ] else ...[
                       Row(
@@ -225,18 +245,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               textInputAction: TextInputAction.done,
                               onFieldSubmitted: (_) => _handleSubmit(),
                               decoration: InputDecoration(
-                                labelText: 'Verification code',
-                                hintText: _otpSent
-                                    ? 'Enter 6-digit code'
-                                    : 'Click Send Code',
+                                labelText: context.t('Verification code'),
+                                hintText: context.t(
+                                  _otpSent
+                                      ? 'Enter 6-digit code'
+                                      : 'Tap Send Code',
+                                ),
                                 counterText: '',
-                                prefixIcon:
-                                    const Icon(Icons.pin_outlined, size: 20),
+                                prefixIcon: const Icon(
+                                  Icons.pin_outlined,
+                                  size: 20,
+                                ),
                               ),
-                              validator: (_method == _LoginMethod.otp && _otpSent)
+                              validator:
+                                  (_method == _LoginMethod.otp && _otpSent)
                                   ? (v) => (v == null || v.length < 6)
-                                      ? 'Enter the 6-digit code'
-                                      : null
+                                        ? context.t('Enter the 6-digit code')
+                                        : null
                                   : null,
                             ),
                           ),
@@ -246,13 +271,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             child: SizedBox(
                               height: 48,
                               child: OutlinedButton(
-                                onPressed:
-                                    _sendingOtp ? null : _handleSendOtp,
+                                onPressed: _sendingOtp ? null : _handleSendOtp,
                                 child: Text(
-                                  _otpSent ? 'Resend' : 'Send Code',
+                                  context.t(_otpSent ? 'Resend' : 'Send Code'),
                                   style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
@@ -263,17 +288,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: 6),
                         Row(
                           children: [
-                            Icon(Icons.info_outline,
-                                size: 14, color: AppColors.primary),
+                            Icon(
+                              Icons.info_outline,
+                              size: 14,
+                              color: context.desk.accent,
+                            ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                _otpMessage!,
+                                context.t(_otpMessage!),
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: _otpMessage!.contains('Failed')
-                                      ? AppColors.error
-                                      : AppColors.primary,
+                                  color: _otpFailed
+                                      ? context.desk.error
+                                      : context.desk.accent,
                                 ),
                               ),
                             ),
@@ -288,7 +316,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       width: double.infinity,
                       height: 50,
                       child: FilledButton(
-                        onPressed: isLoading ||
+                        onPressed:
+                            isLoading ||
                                 (_method == _LoginMethod.otp && !_otpSent)
                             ? null
                             : _handleSubmit,
@@ -298,17 +327,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                         child: isLoading
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white))
+                                  strokeWidth: 2,
+                                  color: context.desk.btnFg,
+                                ),
+                              )
                             : Text(
-                                _method == _LoginMethod.otp
-                                    ? 'Verify & Sign in'
-                                    : 'Sign in',
+                                context.t(
+                                  _method == _LoginMethod.otp
+                                      ? 'Verify & Sign in'
+                                      : 'Sign in',
+                                ),
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.w600, fontSize: 15),
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                ),
                               ),
                       ),
                     ),
@@ -317,21 +353,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextButton(
                       onPressed: () => context.push('/signup'),
                       child: Text(
-                        'Create company account',
+                        context.t('Create company account'),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: context.desk.accent,
                         ),
                       ),
                     ),
                     TextButton(
                       onPressed: () => context.push('/forgot-password'),
                       child: Text(
-                        'Forgot your password?',
+                        context.t('Forgot your password?'),
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textMuted,
+                          color: context.desk.textMuted,
                         ),
                       ),
                     ),
@@ -339,7 +375,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Text(
                       '© 2026 Perioxia CRM.',
                       style: TextStyle(
-                          fontSize: 11, color: AppColors.textMuted),
+                        fontSize: 11,
+                        color: context.desk.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -357,8 +395,11 @@ class _MethodTab extends StatelessWidget {
   final bool active;
   final VoidCallback onTap;
 
-  const _MethodTab(
-      {required this.label, required this.active, required this.onTap});
+  const _MethodTab({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -367,12 +408,16 @@ class _MethodTab extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          constraints: const BoxConstraints(minHeight: 48),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           decoration: BoxDecoration(
-            color: active ? Theme.of(context).colorScheme.surface : Colors.transparent,
+            color: active
+                ? Theme.of(context).colorScheme.surface
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             boxShadow: active
-                ? [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 4)]
+                ? [BoxShadow(color: context.desk.borderStrong, blurRadius: 4)]
                 : null,
           ),
           child: Text(
@@ -383,7 +428,7 @@ class _MethodTab extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: active
                   ? Theme.of(context).colorScheme.onSurface
-                  : AppColors.textMuted,
+                  : context.desk.textMuted,
             ),
           ),
         ),
@@ -403,18 +448,18 @@ class _ErrorCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        color: AppColors.error.withOpacity(0.08),
+        color: context.desk.error.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.error.withOpacity(0.2)),
+        border: Border.all(color: context.desk.error.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, size: 18, color: AppColors.error),
+          Icon(Icons.error_outline, size: 18, color: context.desk.error),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: AppColors.error, fontSize: 13),
+              style: TextStyle(color: context.desk.error, fontSize: 13),
             ),
           ),
         ],

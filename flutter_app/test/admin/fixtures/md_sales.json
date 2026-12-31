@@ -1,0 +1,62 @@
+{
+ "summary": {
+  "total_deals": 45,
+  "won": 0,
+  "lost": 0,
+  "active": 45,
+  "win_rate": 0
+ },
+ "team_performance": [
+  {
+   "team": "QA Alpha",
+   "leads": 45,
+   "won": 0,
+   "win_rate": 0
+  }
+ ],
+ "salesTrend": [
+  {
+   "date": "Fri",
+   "revenue": 0.0,
+   "count": 0
+  },
+  {
+   "date": "Sat",
+   "revenue": 0.0,
+   "count": 0
+  }
+ ],
+ "trendObservation": "Lead volume is accelerating. Today saw 45 vs 0 yesterday.",
+ "funnel": {
+  "stages": [
+   {
+    "name": "Total Deals",
+    "value": 45,
+    "color": "var(--accent)"
+   },
+   {
+    "name": "Active",
+    "value": 45,
+    "color": "var(--secondary)"
+   }
+  ],
+  "signals": [
+   {
+    "label": "Conversion",
+    "value": "0%",
+    "metric": "Target 25%",
+    "status": "warning"
+   }
+  ]
+ },
+ "aiInsights": [
+  {
+   "tag": "Critical",
+   "title": "Conversion Drop",
+   "evidence": [
+    "Win rate at 0%"
+   ],
+   "link": "/md/monitoring"
+  }
+ ]
+}

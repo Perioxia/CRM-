@@ -1,18 +1,42 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:perioxia_crm/core/constants/api_endpoints.dart';
-import 'package:perioxia_crm/core/network/api_client.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/network/api_exception.dart';
+import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/task.dart';
+import 'package:perioxia_crm/data/repositories/task_repository.dart';
+import 'package:perioxia_crm/features/activity/presentation/sales_widgets.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/tasks/providers/tasks_provider.dart';
 import 'package:perioxia_crm/shared/sheets/create_task_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/manager_create_task_sheet.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
+import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/empty_state.dart';
-import 'package:timeago/timeago.dart' as timeago;
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
+import 'package:perioxia_crm/shared/widgets/scrollable_fill.dart';
+
+enum TaskTab { all, overdue, today, upcoming, completed }
+
+/// The web pages' grouping. A rep sees an undated task under Upcoming; the
+/// manager's page shows it only under All.
+bool taskBelongs(Task task, TaskTab tab, DateTime now, {bool manager = false}) {
+  if (tab == TaskTab.completed) return task.isCompleted;
+  if (task.isCompleted) return false;
+  if (tab == TaskTab.all) return true;
+  final due = task.due;
+  if (due == null) return tab == TaskTab.upcoming && !manager;
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(due.year, due.month, due.day);
+  return switch (tab) {
+    TaskTab.overdue => day.isBefore(today),
+    TaskTab.today => day == today,
+    _ => day.isAfter(today),
+  };
+}
 
 class TasksScreen extends ConsumerStatefulWidget {
   const TasksScreen({super.key});
@@ -21,306 +45,186 @@ class TasksScreen extends ConsumerStatefulWidget {
   ConsumerState<TasksScreen> createState() => _TasksScreenState();
 }
 
-class _TasksScreenState extends ConsumerState<TasksScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabCtrl;
+class _TasksScreenState extends ConsumerState<TasksScreen> {
+  TaskTab? _chosen;
 
-  static const _tabs = ['Overdue', 'Today', 'Upcoming', 'Completed'];
+  static const _labels = {
+    TaskTab.all: 'All',
+    TaskTab.overdue: 'Overdue',
+    TaskTab.today: 'Today',
+    TaskTab.upcoming: 'Upcoming',
+    TaskTab.completed: 'Completed',
+  };
 
   @override
-  void initState() {
-    super.initState();
-    _tabCtrl = TabController(length: _tabs.length, vsync: this);
-    _tabCtrl.addListener(() {
-      if (!_tabCtrl.indexIsChanging) setState(() {});
+  Widget build(BuildContext context) {
+    final manager = appRoleOf(ref.watch(authProvider).user) == AppRole.manager;
+    final tab = _chosen ?? (manager ? TaskTab.all : TaskTab.today);
+    void reload() => ref.invalidate(tasksProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('Tasks'))),
+      floatingActionButton: FloatingActionButton(
+        tooltip: context.t('New Task'),
+        onPressed: () => showSheet(
+          context,
+          manager
+              ? ManagerCreateTaskSheet(onCreated: reload)
+              : CreateTaskSheet(onCreated: reload),
+        ),
+        child: const Icon(Icons.add),
+      ),
+      body: Column(
+        children: [
+          const SizedBox(height: 4),
+          ChipBar<TaskTab>(
+            options: [
+              for (final entry in _labels.entries)
+                if (manager || entry.key != TaskTab.all)
+                  (entry.key, entry.value),
+            ],
+            selected: tab,
+            onSelected: (value) => setState(() => _chosen = value),
+          ),
+          Expanded(
+            child: AsyncView<List<Task>>(
+              value: ref.watch(tasksProvider),
+              onRetry: reload,
+              data: (tasks) {
+                final now = DateTime.now();
+                final shown = [
+                  for (final task in tasks)
+                    if (taskBelongs(task, tab, now, manager: manager)) task,
+                ];
+                return RefreshIndicator(
+                  onRefresh: () async => reload(),
+                  child: shown.isEmpty
+                      ? ScrollableFill(
+                          child: EmptyState(
+                            icon: Icons.task_alt,
+                            title: context.t('No tasks here.'),
+                          ),
+                        )
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                          itemCount: shown.length,
+                          itemBuilder: (context, index) => _TaskCard(
+                            key: ValueKey(shown[index].id),
+                            task: shown[index],
+                            overdue: taskBelongs(
+                              shown[index],
+                              TaskTab.overdue,
+                              now,
+                            ),
+                          ),
+                        ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskCard extends ConsumerWidget {
+  const _TaskCard({super.key, required this.task, required this.overdue});
+
+  final Task task;
+  final bool overdue;
+
+  Future<void> _openRecord(BuildContext context, WidgetRef ref) async {
+    final router = GoRouter.of(context);
+    await runWrite(context, () async {
+      final record = await ref
+          .read(taskRepositoryProvider)
+          .getTaskRecord(task.id);
+      if (record.leadId != null) {
+        router.push('/leads/${record.leadId}');
+      } else if (record.clientId != null) {
+        router.push('/clients/${record.clientId}');
+      } else {
+        throw const ApiException(message: 'This record is no longer linked.');
+      }
     });
   }
 
   @override
-  void dispose() {
-    _tabCtrl.dispose();
-    super.dispose();
-  }
-
-  List<Task> _filterTasks(List<Task> all) {
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
-    final todayEnd = todayStart.add(const Duration(days: 1));
-
-    switch (_tabCtrl.index) {
-      case 0: // Overdue
-        return all
-            .where((t) =>
-                !t.isCompleted &&
-                t.dueDate != null &&
-                t.dueDate!.isBefore(todayStart))
-            .toList();
-      case 1: // Today
-        return all
-            .where((t) =>
-                !t.isCompleted &&
-                t.dueDate != null &&
-                (t.dueDate!.isAfter(todayStart.subtract(const Duration(seconds: 1))) &&
-                    t.dueDate!.isBefore(todayEnd)))
-            .toList();
-      case 2: // Upcoming
-        return all
-            .where((t) =>
-                !t.isCompleted &&
-                (t.dueDate == null || t.dueDate!.isAfter(todayEnd.subtract(const Duration(seconds: 1)))))
-            .toList();
-      case 3: // Completed
-        return all.where((t) => t.isCompleted).toList();
-      default:
-        return all;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tasksAsync = ref.watch(tasksProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tasks',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        bottom: TabBar(
-          controller: _tabCtrl,
-          labelStyle:
-              const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          tabs: _tabs.map((t) => Tab(text: t)).toList(),
-          indicatorSize: TabBarIndicatorSize.label,
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          final isMgr = ref.read(authProvider).user?.isManager ?? false;
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-            builder: (_) => isMgr
-                ? ManagerCreateTaskSheet(
-                    onCreated: () => ref.invalidate(tasksProvider),
-                  )
-                : CreateTaskSheet(
-                    onCreated: () => ref.invalidate(tasksProvider),
-                  ),
-          );
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Add Task'),
-      ),
-      body: tasksAsync.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load tasks',
-          onRetry: () => ref.invalidate(tasksProvider),
-        ),
-        data: (allTasks) {
-          final tasks = _filterTasks(allTasks);
-
-          if (tasks.isEmpty) {
-            return EmptyState(
-              icon: Icons.task_alt,
-              title: 'No ${_tabs[_tabCtrl.index].toLowerCase()} tasks',
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(tasksProvider),
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 80),
-              itemCount: tasks.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (_, i) => _TaskCard(
-                task: tasks[i],
-                onToggle: () => _toggleTask(tasks[i]),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _toggleTask(Task task) async {
-    final api = ref.read(apiClientProvider);
-    if (task.isCompleted) {
-      await api.put(ApiEndpoints.taskById(task.id),
-          data: {'status': 'Pending'});
-    } else {
-      await api.post(ApiEndpoints.completeTask(task.id));
-    }
-    ref.invalidate(tasksProvider);
-  }
-}
-
-class _TaskCard extends StatelessWidget {
-  final Task task;
-  final VoidCallback onToggle;
-
-  const _TaskCard({required this.task, required this.onToggle});
-
-  Color get _priorityColor {
-    switch (task.priority.toLowerCase()) {
-      case 'high':
-        return AppColors.error;
-      case 'medium':
-        return AppColors.warning;
-      default:
-        return AppColors.info;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: task.isOverdue
-              ? AppColors.error.withOpacity(0.3)
-              : Theme.of(context).dividerColor.withOpacity(0.12),
-        ),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final done = task.isCompleted;
+    final due = task.due;
+    final timed = due != null && (due.hour != 0 || due.minute != 0);
+    return RecordCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: onToggle,
-            child: Container(
-              width: 22,
-              height: 22,
-              margin: const EdgeInsets.only(top: 1),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: task.isCompleted ? AppColors.success : Colors.transparent,
-                border: Border.all(
-                  color: task.isCompleted ? AppColors.success : AppColors.textMuted,
-                  width: 2,
-                ),
+          WriteBuilder(
+            builder: (context, run) => IconButton(
+              tooltip: context.t(
+                done ? 'Mark as not done' : 'Mark as completed',
               ),
-              child: task.isCompleted
-                  ? const Icon(Icons.check, size: 14, color: Colors.white)
-                  : null,
+              icon: Icon(
+                done ? Icons.check_circle : Icons.radio_button_unchecked,
+                color: done ? context.desk.success : context.desk.textMuted,
+              ),
+              onPressed: run == null
+                  ? null
+                  : () {
+                      final container = ProviderScope.containerOf(
+                        context,
+                        listen: false,
+                      );
+                      run(
+                        () => container
+                            .read(taskRepositoryProvider)
+                            .setStatus(task.id, done ? 'Pending' : 'Completed'),
+                        onSuccess: () => container.invalidate(tasksProvider),
+                      );
+                    },
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   task.title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    decoration:
-                        task.isCompleted ? TextDecoration.lineThrough : null,
-                    color: task.isCompleted ? AppColors.textMuted : null,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    decoration: done ? TextDecoration.lineThrough : null,
                   ),
                 ),
-                if (task.description != null &&
-                    task.description!.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(task.description!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary)),
-                ],
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: _priorityColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(task.priority,
-                          style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: _priorityColor)),
-                    ),
-                    if (task.dueDate != null)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.schedule,
-                              size: 12, color: AppColors.textMuted),
-                          const SizedBox(width: 3),
-                          Text(
-                            timeago.format(task.dueDate!,
-                                allowFromNow: true),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: task.isOverdue
-                                  ? AppColors.error
-                                  : AppColors.textMuted,
-                              fontWeight: task.isOverdue
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                      ),
-                    if (task.isManagerAssigned)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.assignment_ind,
-                              size: 12, color: AppColors.accent),
-                          const SizedBox(width: 3),
-                          Text(task.assignedToName ?? 'Manager',
-                              style: TextStyle(
-                                  fontSize: 11, color: AppColors.accent)),
-                        ],
-                      ),
-                    if (task.leadId != null)
-                      GestureDetector(
-                        onTap: () => context.push('/leads/${task.leadId}'),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.person_outline,
-                                size: 12, color: AppColors.primary),
-                            const SizedBox(width: 3),
-                            Text('Lead',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.primary,
-                                    decoration: TextDecoration.underline)),
-                          ],
-                        ),
-                      ),
-                    if (task.clientId != null)
-                      GestureDetector(
-                        onTap: () => context.push('/clients/${task.clientId}'),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.business_outlined,
-                                size: 12, color: AppColors.success),
-                            const SizedBox(width: 3),
-                            Text('Client',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.success,
-                                    decoration: TextDecoration.underline)),
-                          ],
-                        ),
-                      ),
-                  ],
+                if (task.description != null && task.description!.isNotEmpty)
+                  MutedText(task.description!),
+                MutedText(
+                  [
+                    if (due == null)
+                      context.t('No date')
+                    else
+                      timed ? formatDateTime(due) : formatDate(due),
+                    if (task.priority != null) context.t(task.priority!),
+                    if (task.assignedByManager)
+                      context.t('Assigned By Manager'),
+                  ].join(' · '),
+                  color: overdue ? context.desk.error : null,
                 ),
+                if (task.hasRecord)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(48, 48),
+                      alignment: Alignment.centerLeft,
+                    ),
+                    onPressed: () => _openRecord(context, ref),
+                    icon: Icon(
+                      task.entityType == 'Lead'
+                          ? Icons.person_outline
+                          : Icons.business_outlined,
+                      size: 16,
+                    ),
+                    label: Text(task.entity ?? context.t(task.entityType!)),
+                  ),
               ],
             ),
           ),

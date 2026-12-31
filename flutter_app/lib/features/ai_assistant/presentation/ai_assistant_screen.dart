@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/constants/api_endpoints.dart';
-import 'package:perioxia_crm/core/network/api_client.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/features/ai_assistant/ai_chat.dart';
 
 class AiAssistantScreen extends ConsumerStatefulWidget {
   const AiAssistantScreen({super.key});
@@ -12,147 +12,122 @@ class AiAssistantScreen extends ConsumerStatefulWidget {
 }
 
 class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
-  final _controller = TextEditingController();
-  final _scrollCtrl = ScrollController();
-  final List<_ChatMessage> _messages = [];
-  bool _sending = false;
+  final _input = TextEditingController();
+  bool _dryRun = false;
 
   @override
   void dispose() {
-    _controller.dispose();
-    _scrollCtrl.dispose();
+    _input.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final prompt = _controller.text.trim();
-    if (prompt.isEmpty || _sending) return;
-
-    setState(() {
-      _messages.add(_ChatMessage(text: prompt, isUser: true));
-      _sending = true;
-    });
-    _controller.clear();
-    _scrollToBottom();
-
-    try {
-      final api = ref.read(apiClientProvider);
-      final response = await api.post(
-        ApiEndpoints.aiAssistant,
-        data: {'prompt': prompt},
-      );
-      final reply = response.data['say']?.toString() ??
-          response.data['message']?.toString() ??
-          'Done.';
-      setState(() {
-        _messages.add(_ChatMessage(text: reply, isUser: false));
-      });
-    } catch (e) {
-      setState(() {
-        _messages.add(_ChatMessage(
-            text: 'Something went wrong. Please try again.', isUser: false));
-      });
-    } finally {
-      setState(() => _sending = false);
-      _scrollToBottom();
-    }
-  }
-
-  void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollCtrl.hasClients) {
-        _scrollCtrl.animateTo(
-          _scrollCtrl.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+  void _send() {
+    final message = _input.text.trim();
+    if (message.isEmpty || ref.read(aiChatProvider).sending) return;
+    _input.clear();
+    setState(() {});
+    ref.read(aiChatProvider.notifier).send(message, dryRun: _dryRun);
   }
 
   @override
   Widget build(BuildContext context) {
+    final chat = ref.watch(aiChatProvider);
+    final canSend = !chat.sending && _input.text.trim().isNotEmpty;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('AI Assistant',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
+      appBar: AppBar(title: Text(context.t('AI Assistant'))),
       body: Column(
         children: [
           Expanded(
-            child: _messages.isEmpty
-                ? Center(
+            child: chat.turns.isEmpty
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.auto_awesome,
-                            size: 48,
-                            color: AppColors.primary.withOpacity(0.3)),
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 40,
+                          color: context.desk.accent,
+                        ),
                         const SizedBox(height: 12),
-                        Text('Ask me anything about your CRM data',
-                            style: TextStyle(
-                                color: AppColors.textSecondary, fontSize: 14)),
-                        const SizedBox(height: 4),
                         Text(
-                            'e.g. "Show my overdue tasks" or "Create a task for John"',
-                            style: TextStyle(
-                                color: AppColors.textMuted, fontSize: 12)),
+                          context.t(
+                            'Ask anything about revenue, pipeline, and company status. MD/Manager can also execute team and ledger commands.',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: context.desk.textSecondary),
+                        ),
                       ],
                     ),
                   )
                 : ListView.builder(
-                    controller: _scrollCtrl,
+                    // Newest at the bottom and kept in view.
+                    reverse: true,
                     padding: const EdgeInsets.all(16),
-                    itemCount: _messages.length,
-                    itemBuilder: (_, i) => _Bubble(message: _messages[i]),
+                    itemCount: chat.turns.length,
+                    itemBuilder: (context, index) =>
+                        _Turn(turn: chat.turns[chat.turns.length - 1 - index]),
                   ),
           ),
-
-          // Input
-          Container(
-            padding: EdgeInsets.fromLTRB(
-                16, 8, 8, 8 + MediaQuery.of(context).viewPadding.bottom),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              border: Border(
-                  top: BorderSide(
-                      color:
-                          Theme.of(context).dividerColor.withOpacity(0.12))),
+          if (chat.sending) ...[
+            const LinearProgressIndicator(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                context.t('Working on your request'),
+                style: TextStyle(fontSize: 12, color: context.desk.textMuted),
+              ),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _send(),
-                    decoration: InputDecoration(
-                      hintText: 'Type a message...',
-                      filled: true,
-                      fillColor: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide.none,
+          ],
+          Material(
+            color: context.desk.surface,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 4, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CheckboxListTile(
+                      value: _dryRun,
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        context.t('Preview only (do not apply changes)'),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
+                      onChanged: (value) =>
+                          setState(() => _dryRun = value ?? false),
                     ),
-                  ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _input,
+                            minLines: 1,
+                            maxLines: 4,
+                            maxLength: 8000,
+                            textInputAction: TextInputAction.send,
+                            onChanged: (_) => setState(() {}),
+                            onSubmitted: (_) => _send(),
+                            decoration: InputDecoration(
+                              hintText: context.t('Type a message'),
+                              isDense: true,
+                              counterText: '',
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: context.t('Send'),
+                          onPressed: canSend ? _send : null,
+                          icon: const Icon(Icons.send),
+                          color: context.desk.accent,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  onPressed: _sending ? null : _send,
-                  icon: _sending
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.send, size: 18),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -161,43 +136,71 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   }
 }
 
-class _ChatMessage {
-  final String text;
-  final bool isUser;
-  const _ChatMessage({required this.text, required this.isUser});
-}
+class _Turn extends StatelessWidget {
+  const _Turn({required this.turn});
 
-class _Bubble extends StatelessWidget {
-  final _ChatMessage message;
-  const _Bubble({required this.message});
+  final AiTurn turn;
 
   @override
   Widget build(BuildContext context) {
-    final isUser = message.isUser;
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
-        decoration: BoxDecoration(
-          color: isUser
-              ? AppColors.primary
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
-          ),
-        ),
-        child: Text(
-          message.text,
-          style: TextStyle(
-            fontSize: 14,
-            color: isUser ? Colors.white : null,
-          ),
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      color: turn.fromUser ? context.desk.accentSubtle : context.desk.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.t(turn.fromUser ? 'You' : 'AI'),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: context.desk.textMuted,
+              ),
+            ),
+            const SizedBox(height: 4),
+            SelectableText(
+              turn.failed
+                  ? context.t("I couldn't run that: {reason}", {
+                      'reason': context.t(turn.text),
+                    })
+                  : turn.text,
+              style: turn.failed ? TextStyle(color: context.desk.error) : null,
+            ),
+            for (final step in turn.steps)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      step.succeeded
+                          ? Icons.check_circle_outline
+                          : Icons.error_outline,
+                      size: 16,
+                      color: step.succeeded
+                          ? context.desk.success
+                          : context.desk.warning,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        [
+                          context.t(aiToolName(step.action)),
+                          context.t(step.outcome),
+                          ?step.reason,
+                        ].join(' · '),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.desk.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ),
       ),
     );

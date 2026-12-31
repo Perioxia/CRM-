@@ -1,57 +1,48 @@
 # Mobile store release (Phase 6.8 / 7.3)
 
-The Dart app lives in `flutter_app/`. **Android and iOS project trees are not in git.** Generate them locally, then upload from a machine with Flutter and store credentials.
+The app lives in `flutter_app/`, including the Android and iOS projects.
 
 **Listing copy is versioned** under [`store/metadata/`](./metadata/) (Fastlane `en-US` layout, filled by hand — no Fastlane dependency): `android/en-US/` and `ios/en-US/` title/description files, `data_safety.md` (Play Data Safety answers), and `privacy_url.txt`. Edit those files, not the prose below, and keep them in sync with the public policy at `/privacy`.
 
-## Generate platform projects
+## Build
 
-Requires Flutter SDK 3.2+:
+Needs Flutter 3.50.4 and JDK 21.
 
 ```bash
 cd flutter_app
-flutter create . --org com.perioxia --project-name perioxia_crm --platforms=android,ios
+flutter pub get
+flutter analyze
 flutter test
+flutter build appbundle --release
 ```
 
-Application id / bundle: `com.perioxia.perioxia_crm` (from `--org` + project name). If Play already reserved `com.perioxia.crm`, set `applicationId` in `android/app/build.gradle` and `PRODUCT_BUNDLE_IDENTIFIER` in Xcode to match.
+The app talks to `https://crm.perioxia.com` unless built with
+`--dart-define=API_BASE_URL=...`. Team chat sends that address as the socket
+`Origin`, so any other host must be listed in the server's
+`CHAT_WS_ALLOWED_ORIGINS`.
 
-Version: `pubspec.yaml` `1.0.0+1` (versionName / versionCode).
+Application id / bundle: `com.perioxia.perioxia_crm`. If Play already reserved
+`com.perioxia.crm`, change `applicationId` in `android/app/build.gradle.kts` and
+`PRODUCT_BUNDLE_IDENTIFIER` in Xcode to match.
+
+Version: `pubspec.yaml` `1.0.0+1` (versionName / versionCode). The launcher icon
+is still the Flutter default.
 
 ## Signing (Play)
 
-1. Create an upload keystore (do **not** commit it). Copy [`store/key.properties.example`](./key.properties.example) to `android/key.properties` (already gitignored) and fill in real values.
-2. Point `android/app/build.gradle` `signingConfigs.release` at that file:
-
-   ```gradle
-   def keystoreProperties = new Properties()
-   def keystorePropertiesFile = rootProject.file("key.properties")
-   if (keystorePropertiesFile.exists()) {
-       keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-   }
-   android {
-       signingConfigs {
-           release {
-               keyAlias keystoreProperties['keyAlias']
-               keyPassword keystoreProperties['keyPassword']
-               storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
-               storePassword keystoreProperties['storePassword']
-           }
-       }
-       buildTypes {
-           release { signingConfig signingConfigs.release }
-       }
-   }
-   ```
-
-3. Upload an AAB: `flutter build appbundle --release`.
+1. Create an upload keystore (do **not** commit it).
+2. Copy [`store/key.properties.example`](./key.properties.example) to
+   `android/key.properties` (gitignored) and fill in real values.
+3. `flutter build appbundle --release` then signs with it. Without that file the
+   release build is left unsigned.
 
 ## Privacy / data safety
 
-- Permissions expected: `INTERNET` only for v1.
+- Permissions expected: `INTERNET` only. Attachments go through the system file picker.
 - Accounts: email + password / email OTP; optional TOTP 2FA.
 - Privacy policy URL to paste in Play Console / App Store Connect: `https://crm.perioxia.com/privacy` (public page shipped in 7.3, `frontend/app/privacy/page.jsx`; also in `store/metadata/privacy_url.txt`). Ship the frontend so it is live **before** submitting the listing.
-- Data collected: account email, CRM records the user already has access to. No advertising SDK.
+- Data collected: see [`metadata/data_safety.md`](./metadata/data_safety.md). No advertising SDK.
+- Both stores require account deletion for apps that create accounts; not built yet.
 
 ## Listing copy (sales field path)
 
@@ -65,8 +56,9 @@ Length limits are guarded by `frontend/lib/storePrivacy.test.cjs` (Android title
 
 ## App Store (second)
 
-Same binary via `flutter build ipa`. Add `ITSAppUsesNonExemptEncryption` = false in Info.plist if you only use HTTPS + OS crypto (confirm with counsel). Age rating 4+.
+`flutter build ipa` on a Mac. `Info.plist` sets `ITSAppUsesNonExemptEncryption` = false (HTTPS and OS crypto only; confirm with counsel). Age rating 4+.
 
-## Residual
+## Not done yet
 
-This environment cannot run `flutter` or talk to Play Console / App Store Connect. Upload is a human deploy step. 7.3 made the listing **submittable** from git — public `/privacy` page, versioned `metadata/`, signing scaffold, version invariants (`flutter_app/test/store_release_test.dart`) — but not **submitted**: no `flutter create`, no keystore, no AAB/IPA, no screenshots (design step), `en-US` listing only.
+No upload keystore, no store screenshots, `en-US` listing only, and nothing has
+been submitted. The iOS project has never been built.

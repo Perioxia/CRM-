@@ -1,0 +1,14 @@
+{
+ "team": [
+  {
+   "id": 3,
+   "full_name": "QA Sales",
+   "email": "qa-sales@manualtest.local",
+   "role": "sales",
+   "status": "active",
+   "lead_count": 30,
+   "order_count": 5,
+   "last_active": "2026-12-31T10:01:19.956728+00:00"
+  }
+ ]
+}

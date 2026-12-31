@@ -1,0 +1,67 @@
+{
+ "requests": [
+  {
+   "id": 18,
+   "company_id": 13,
+   "user_id": 44,
+   "requested_by_id": 47,
+   "current_team_id": 16,
+   "target_team_id": 17,
+   "reason": "temp check",
+   "status": "pending",
+   "admin_comment": null,
+   "created_at": "2026-12-31T10:48:31.404431Z",
+   "updated_at": null,
+   "target_user": {
+    "id": 44,
+    "full_name": "Temp mgr",
+    "email": "qa-temp-adm-mgr@example.com"
+   },
+   "requested_by": {
+    "id": 47,
+    "full_name": "Temp md",
+    "email": "qa-temp-adm-md@example.com"
+   },
+   "current_team": {
+    "id": 16,
+    "name": "Temp admin area"
+   },
+   "target_team": {
+    "id": 17,
+    "name": "Temp renamed"
+   }
+  },
+  {
+   "id": 17,
+   "company_id": 13,
+   "user_id": 46,
+   "requested_by_id": 44,
+   "current_team_id": 16,
+   "target_team_id": 17,
+   "reason": null,
+   "status": "pending",
+   "admin_comment": null,
+   "created_at": "2026-12-31T10:48:28.824575Z",
+   "updated_at": null,
+   "target_user": {
+    "id": 46,
+    "full_name": "Temp rep2",
+    "email": "qa-temp-adm-rep2@example.com"
+   },
+   "requested_by": {
+    "id": 44,
+    "full_name": "Temp mgr",
+    "email": "qa-temp-adm-mgr@example.com"
+   },
+   "current_team": {
+    "id": 16,
+    "name": "Temp admin area"
+   },
+   "target_team": {
+    "id": 17,
+    "name": "Temp renamed"
+   }
+  }
+ ],
+ "total": 3
+}

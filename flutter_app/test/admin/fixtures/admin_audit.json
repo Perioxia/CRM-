@@ -1,0 +1,25 @@
+{
+ "logs": [
+  {
+   "id": 69,
+   "timestamp": "2026-12-31T09:45:58.888233+00:00",
+   "admin": "QA Sales",
+   "action": "created",
+   "entity": "call: outbound",
+   "before": null,
+   "after": null
+  },
+  {
+   "id": 68,
+   "timestamp": "2026-12-31T09:45:58.592288+00:00",
+   "admin": "QA Sales",
+   "action": "created",
+   "entity": "meeting: Site survey 7",
+   "before": null,
+   "after": null
+  }
+ ],
+ "total": 69,
+ "skip": 0,
+ "limit": 100
+}

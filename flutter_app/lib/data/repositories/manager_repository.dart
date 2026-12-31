@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
-import 'package:perioxia_crm/core/constants/app_constants.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
-import 'package:perioxia_crm/core/storage/secure_storage.dart';
+import 'package:perioxia_crm/data/models/admin_manager.dart';
+import 'package:perioxia_crm/data/models/sales_json.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 
 final managerRepositoryProvider = Provider<ManagerRepository>((ref) {
-  return ManagerRepository(ref.read(apiClientProvider));
+  return ManagerRepository(ref.watch(apiClientProvider));
 });
 
 class ManagerRepository {
@@ -13,39 +14,77 @@ class ManagerRepository {
 
   ManagerRepository(this._api);
 
-  Future<Map<String, dynamic>> getDashboard() async {
-    final r = await _api.get(ApiEndpoints.managerDashboard);
-    return Map<String, dynamic>.from(r.data);
+  Future<Map<String, dynamic>> _get(
+    String path, [
+    Map<String, dynamic>? query,
+  ]) async {
+    final response = await _api.get(path, queryParameters: query);
+    return jsonObject(response.data);
   }
 
+  Future<ManagerDashboard> dashboard() async {
+    // Not a record's `.wait`: that wraps a failure and loses the server's words.
+    final [team, money] = await Future.wait([
+      _get(ApiEndpoints.managerDashboard),
+      _get(ApiEndpoints.leadsDashboard),
+    ]);
+    return ManagerDashboard.fromJson(team, money);
+  }
+
+  /// `{team: [...]}` of `/manager/team`, for the pickers in other screens.
   Future<Map<String, dynamic>> getTeam() async {
-    final r = await _api.get(ApiEndpoints.managerTeam);
-    return Map<String, dynamic>.from(r.data);
+    final json = await _get(ApiEndpoints.managerTeam);
+    jsonRows(json['team'], (row) => row);
+    return json;
   }
 
-  Future<Map<String, dynamic>> getMonitoring() async {
-    final r = await _api.get(ApiEndpoints.managerMonitoring);
-    return Map<String, dynamic>.from(r.data);
+  Future<List<({int id, String name})>> roster() async => jsonRows(
+    (await getTeam())['team'],
+    (m) => (id: m['id'] as int, name: m['full_name'] as String),
+  );
+
+  Future<TeamOverview> teamOverview() async {
+    final [team, monitoring] = await Future.wait([
+      _get(ApiEndpoints.managerTeam),
+      _get(ApiEndpoints.managerMonitoring),
+    ]);
+    return TeamOverview.fromJson(team, monitoring);
   }
 
-  Future<Map<String, dynamic>> getTeamMemberPerformance(int userId) async {
-    final r = await _api.get(ApiEndpoints.managerTeamPerformance(userId));
-    return Map<String, dynamic>.from(r.data);
-  }
+  Future<MemberPerformance> memberPerformance(int userId) async =>
+      MemberPerformance.fromJson(
+        await _get(ApiEndpoints.managerTeamPerformance(userId)),
+      );
 
-  Future<Map<String, dynamic>> getTeamLeads({
+  Future<ManagerReport> report() async => ManagerReport.fromJson(
+    await _get(ApiEndpoints.managerReportsPerformance),
+  );
+
+  /// The team's leads. A search goes to `/leads`, which can search but cannot
+  /// filter by rep; the server scopes it to the active team just the same.
+  Future<PageResult<TeamLead>> leads({
+    required int skip,
+    required int limit,
     String? status,
     int? memberId,
-    int skip = 0,
-    int limit = 200,
+    String search = '',
   }) async {
-    final r = await _api.get(ApiEndpoints.managerLeads, queryParameters: {
-      'skip': skip,
-      'limit': limit,
-      if (status != null && status.isNotEmpty) 'status': status,
-      if (memberId != null) 'member_id': memberId,
-    });
-    return Map<String, dynamic>.from(r.data);
+    final searching = search.isNotEmpty;
+    final json = await _get(
+      searching ? ApiEndpoints.leads : ApiEndpoints.managerLeads,
+      {
+        'skip': skip,
+        'limit': limit,
+        'status': ?status,
+        if (searching) 'search': search else 'member_id': ?memberId,
+      },
+    );
+    return (
+      items: searching
+          ? jsonRows(json['items'], TeamLead.fromLeads)
+          : jsonRows(json['leads'], TeamLead.fromManager),
+      total: json['total'] as int,
+    );
   }
 
   Future<void> reassignLead(int leadId, int newAssigneeId) async {
@@ -55,50 +94,44 @@ class ManagerRepository {
     );
   }
 
-  Future<Map<String, dynamic>> getTeamPerformanceReport(
-      {String period = 'month'}) async {
-    final r = await _api.get(ApiEndpoints.managerReportsPerformance,
-        queryParameters: {'period': period});
-    return Map<String, dynamic>.from(r.data);
-  }
-
   Future<Map<String, dynamic>> getTeamInvoices({
     String? status,
     int skip = 0,
     int limit = 100,
   }) async {
-    final r = await _api.get(ApiEndpoints.managerInvoices, queryParameters: {
+    final json = await _get(ApiEndpoints.managerInvoices, {
       'skip': skip,
       'limit': limit,
       if (status != null && status.isNotEmpty) 'status': status,
     });
-    return Map<String, dynamic>.from(r.data);
+    jsonRows(json['items'], (row) => row);
+    return json;
   }
 
-  Future<List<Map<String, dynamic>>> getCompanyTeams() async {
-    final r = await _api.get(ApiEndpoints.managerTeams);
-    final list = r.data['teams'] as List? ?? [];
-    return List<Map<String, dynamic>>.from(list);
+  Future<List<({int id, String name})>> companyTeams() async {
+    final json = await _get(ApiEndpoints.managerTeams);
+    return jsonRows(
+      json['teams'],
+      (t) => (id: t['id'] as int, name: t['name'] as String),
+    );
   }
 
   Future<void> createTransferRequest({
     required int userId,
     required int targetTeamId,
-    String? reason,
+    String reason = '',
   }) async {
-    await _api.post(ApiEndpoints.managerTransferRequest, data: {
-      'user_id': userId,
-      'target_team_id': targetTeamId,
-      if (reason != null && reason.isNotEmpty) 'reason': reason,
-    });
+    await _api.post(
+      ApiEndpoints.managerTransferRequest,
+      data: {
+        'user_id': userId,
+        'target_team_id': targetTeamId,
+        if (reason.isNotEmpty) 'reason': reason,
+      },
+    );
   }
 
-  Future<void> removeTeamMember(int userId) async {
-    final tid = await SecureStorage.read(AppConstants.activeTeamKey);
-    final teamId = int.tryParse(tid ?? '');
-    if (teamId == null) {
-      throw StateError('Active team not set. Select a team in settings.');
-    }
+  Future<void> removeTeamMember(int teamId, int userId) async {
     await _api.delete(ApiEndpoints.managerRemoveMember(teamId, userId));
   }
 

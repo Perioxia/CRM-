@@ -1,0 +1,38 @@
+{
+ "alerts": [
+  {
+   "id": 3,
+   "type": "invoice",
+   "severity": "Low",
+   "title": "5 draft invoices need attention",
+   "message": "5 invoices still in draft status",
+   "category": "Workflow",
+   "detected": "Now",
+   "evidence": [
+    "5 unsent drafts"
+   ]
+  }
+ ],
+ "metrics": {
+  "pending_invoices": 0,
+  "overdue_invoices": 0,
+  "overdue_amount": 0.0,
+  "paid_amount": 0.0,
+  "pending_amount": 0.0,
+  "total_invoices": 5,
+  "settlement_rate": 0.0
+ },
+ "risk_trend": [
+  {
+   "date": "Fri",
+   "value": 0
+  },
+  {
+   "date": "Sat",
+   "value": 0
+  }
+ ],
+ "summary": {
+  "trendDirection": "stable"
+ }
+}

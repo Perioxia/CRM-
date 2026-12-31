@@ -1,0 +1,23 @@
+{
+ "metrics": {
+  "total_team_leads": 45,
+  "closed_deals": 0,
+  "team_conversion_rate": 0
+ },
+ "team_members": [
+  {
+   "id": 3,
+   "name": "QA Sales",
+   "leads_active": 30,
+   "leads_converted": 0
+  }
+ ],
+ "priority_tasks": [
+  {
+   "id": 47,
+   "title": "Send proposal 1",
+   "dueDate": "2026-12-30",
+   "statusReason": "OVERDUE"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "metrics": {
+  "total_leads": 30,
+  "closed_leads": 0,
+  "lost_leads": 0,
+  "active_leads": 30,
+  "stalled_leads": 0,
+  "conversion_rate": 0,
+  "total_revenue": 26532.3,
+  "paid_revenue": 0.0,
+  "outstanding_revenue": 26532.3,
+  "my_orders": 5,
+  "my_revenue": 26532.3
+ },
+ "task_metrics": {
+  "completed": 0,
+  "in_progress": 37,
+  "overdue": 1
+ },
+ "activity": {
+  "new_leads_this_week": 30,
+  "tasks_done_this_week": 0
+ },
+ "priority_tasks": [
+  {
+   "id": 47,
+   "title": "Send proposal 1",
+   "dueDate": "2026-12-30",
+   "statusReason": "OVERDUE"
+  },
+  {
+   "id": 48,
+   "title": "Send proposal 2",
+   "dueDate": "2026-12-31",
+   "statusReason": "DUE_TODAY"
+  }
+ ],
+ "leadsByStatus": [
+  {
+   "status": "Active",
+   "count": 30
+  }
+ ],
+ "leadsBySource": [
+  {
+   "source": "Referral",
+   "count": 8
+  },
+  {
+   "source": "WhatsApp",
+   "count": 7
+  }
+ ]
+}

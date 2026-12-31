@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 
-class LoadingIndicator extends StatelessWidget {
+class AppLoadingIndicator extends StatelessWidget {
   final double size;
 
-  const LoadingIndicator({super.key, this.size = 28});
+  const AppLoadingIndicator({super.key, this.size = 28});
 
   @override
   Widget build(BuildContext context) {
@@ -12,9 +12,9 @@ class LoadingIndicator extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child: const CircularProgressIndicator(
+        child: CircularProgressIndicator(
           strokeWidth: 2.5,
-          color: AppColors.primary,
+          color: context.desk.accent,
         ),
       ),
     );

@@ -1,0 +1,23 @@
+{
+ "items": [
+  {
+   "id": "audit:47",
+   "kind": "audit",
+   "title": "created",
+   "body": "by QA Sales",
+   "occurred_at": "2026-12-31T09:45:42.290602Z",
+   "source_id": 47
+  }
+ ],
+ "events": [
+  {
+   "id": "audit:47",
+   "kind": "audit",
+   "title": "created",
+   "body": "by QA Sales",
+   "occurred_at": "2026-12-31T09:45:42.290602Z",
+   "source_id": 47
+  }
+ ],
+ "total": 1
+}

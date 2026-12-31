@@ -1,0 +1,29 @@
+{
+ "invoices": [
+  {
+   "id": "DRAFT-68DE7495",
+   "db_id": 5,
+   "client": "Sahyadri Clinic",
+   "sales_rep_name": "QA Sales",
+   "amount": "₹8,844.10",
+   "status": "Draft",
+   "dueDate": "2027-01-15",
+   "linkedSale": null,
+   "paymentStatus": "Awaiting"
+  },
+  {
+   "id": "DRAFT-454E1D8E",
+   "db_id": 4,
+   "client": "Neel Motors",
+   "sales_rep_name": "QA Sales",
+   "amount": "₹7,075.28",
+   "status": "Draft",
+   "dueDate": "2027-01-15",
+   "linkedSale": null,
+   "paymentStatus": "Awaiting"
+  }
+ ],
+ "total": 5,
+ "skip": 0,
+ "limit": 100
+}

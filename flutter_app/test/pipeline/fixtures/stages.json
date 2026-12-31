@@ -1,0 +1,24 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "pipeline_id": 1,
+   "name": "Qualification",
+   "position": 1,
+   "stage_type": "open",
+   "default_probability": 10,
+   "is_active": true,
+   "required_fields": []
+  },
+  {
+   "id": 2,
+   "pipeline_id": 1,
+   "name": "Proposal",
+   "position": 2,
+   "stage_type": "open",
+   "default_probability": 40,
+   "is_active": true,
+   "required_fields": []
+  }
+ ]
+}

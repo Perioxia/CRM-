@@ -1,0 +1,23 @@
+{
+ "sales": [
+  {
+   "id": 5,
+   "client": "Sahyadri Clinic",
+   "amount": 8844.1,
+   "status": "Draft",
+   "date": "2026-12-31",
+   "salesperson": "QA Sales"
+  },
+  {
+   "id": 4,
+   "client": "Neel Motors",
+   "amount": 7075.28,
+   "status": "Draft",
+   "date": "2026-12-31",
+   "salesperson": "QA Sales"
+  }
+ ],
+ "total": 5,
+ "skip": 0,
+ "limit": 100
+}

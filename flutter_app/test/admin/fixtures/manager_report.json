@@ -1,0 +1,17 @@
+{
+ "period": "month",
+ "team_totals": {
+  "leads_created": 45,
+  "leads_converted": 0,
+  "conversion_rate": 0.0,
+  "revenue": 0
+ },
+ "member_breakdown": [
+  {
+   "id": 3,
+   "name": "QA Sales",
+   "leads": 30,
+   "converted": 0
+  }
+ ]
+}

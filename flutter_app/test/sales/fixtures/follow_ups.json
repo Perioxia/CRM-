@@ -1,0 +1,27 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "lead_id": 2,
+   "lead_name": "Diya Clinic 2 - Clinic & Co",
+   "scheduled_date": "2026-12-29",
+   "scheduled_time": "11:30 AM",
+   "status": "Pending",
+   "notes": "Confirm site visit",
+   "channel": null
+  },
+  {
+   "id": 2,
+   "lead_id": 5,
+   "lead_name": "Rohan Logistics 5 - Logistics & Co",
+   "scheduled_date": "2026-12-30",
+   "scheduled_time": "11:30 AM",
+   "status": "Pending",
+   "notes": "Confirm site visit",
+   "channel": null
+  }
+ ],
+ "total": 7,
+ "skip": 0,
+ "limit": 100
+}

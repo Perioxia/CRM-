@@ -1,9 +1,16 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/data/models/admin_platform.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/features/crm_platform/presentation/platform_token_banner.dart';
 import 'package:perioxia_crm/features/crm_platform/providers/crm_platform_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+
+/// `company_status_changed:suspended` -> `Company status changed: suspended`.
+String _words(String action) =>
+    statusLabel(action.replaceAll('_', ' ').replaceFirst(':', ': '));
 
 class CrmPlatformLogsScreen extends ConsumerStatefulWidget {
   const CrmPlatformLogsScreen({super.key});
@@ -13,68 +20,74 @@ class CrmPlatformLogsScreen extends ConsumerStatefulWidget {
       _CrmPlatformLogsScreenState();
 }
 
-class _CrmPlatformLogsScreenState
-    extends ConsumerState<CrmPlatformLogsScreen> {
-  int _days = 7;
+class _CrmPlatformLogsScreenState extends ConsumerState<CrmPlatformLogsScreen> {
+  int _days = 30;
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(crmPlatformLogsProvider(_days));
-
+    final provider = crmPlatformLogsProvider(_days);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Platform audit',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        title: Text(context.t('Audit Logs')),
         actions: [
           PopupMenuButton<int>(
+            tooltip: context.t('Period'),
+            icon: const Icon(Icons.date_range_outlined),
             initialValue: _days,
-            onSelected: (v) {
-              setState(() {
-                _days = v;
-              });
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 7, child: Text('Last 7 days')),
-              PopupMenuItem(value: 14, child: Text('Last 14 days')),
-              PopupMenuItem(value: 30, child: Text('Last 30 days')),
-              PopupMenuItem(value: 90, child: Text('Last 90 days')),
+            onSelected: (days) => setState(() => _days = days),
+            itemBuilder: (_) => [
+              for (final days in const [7, 14, 30, 90, 365])
+                PopupMenuItem(
+                  value: days,
+                  child: Text(context.t('Last {days} days', {'days': days})),
+                ),
             ],
           ),
         ],
       ),
-      body: async.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load logs',
-          onRetry: () => ref.invalidate(crmPlatformLogsProvider(_days)),
-        ),
-        data: (d) {
-          final logs = List<Map<String, dynamic>>.from(d['logs'] ?? []);
-          return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(crmPlatformLogsProvider(_days)),
-            child: ListView.separated(
+      body: PlatformBody(
+        child: AsyncView<({List<PlatformLog> logs, int total})>(
+          value: ref.watch(provider),
+          onRetry: () => ref.invalidate(provider),
+          isEmpty: (page) => page.logs.isEmpty,
+          emptyTitle: 'No entries in this period',
+          emptyIcon: Icons.list_alt_outlined,
+          data: (page) => RefreshIndicator(
+            onRefresh: () => ref.refresh(provider.future),
+            child: ListView(
               padding: const EdgeInsets.all(16),
-              itemCount: logs.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (_, i) {
-                final l = logs[i];
-                return ListTile(
-                  dense: true,
-                  title: Text(l['action']?.toString() ?? '',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text(
-                      '${l['performed_by'] ?? '—'} · Company ${l['company_id'] ?? '—'}'),
-                  trailing: Text(
-                    l['timestamp']?.toString().split('T').first ?? '',
-                    style: const TextStyle(
-                        fontSize: 11, color: AppColors.textMuted),
+              children: [
+                Muted(
+                  context.t('Showing {shown} of {total}', {
+                    'shown': page.logs.length,
+                    'total': page.total,
+                  }),
+                ),
+                const SizedBox(height: 8),
+                for (final log in page.logs)
+                  AdminCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _words(log.action),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Muted(
+                          [
+                            ?log.performedBy,
+                            if (log.companyId != null)
+                              context.t('Company #{id}', {'id': log.companyId}),
+                          ].join(' · '),
+                        ),
+                        Muted(formatDateTime(log.time)),
+                      ],
+                    ),
                   ),
-                );
-              },
+              ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

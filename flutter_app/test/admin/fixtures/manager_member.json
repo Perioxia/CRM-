@@ -1,0 +1,26 @@
+{
+ "member": {
+  "id": 3,
+  "full_name": "QA Sales",
+  "email": "qa-sales@manualtest.local",
+  "role": "sales",
+  "created_at": "2026-12-31T09:41:57.948508+00:00"
+ },
+ "metrics": {
+  "leads": {
+   "total": 30,
+   "converted": 0,
+   "lost": 0,
+   "conversion_rate": 0.0
+  },
+  "orders": {
+   "total_count": 5,
+   "total_value": 26532.3,
+   "paid_value": 0.0
+  },
+  "tasks": {
+   "completed": 0,
+   "pending": 37
+  }
+ }
+}

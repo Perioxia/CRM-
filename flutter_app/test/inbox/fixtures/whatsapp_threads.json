@@ -1,0 +1,15 @@
+{
+ "items": [
+  {
+   "lead_id": 49,
+   "client_id": null,
+   "name": "Inbox QA Lead 9811139723",
+   "phone": "9811139723",
+   "last_direction": "inbound",
+   "last_body": "Please share the quote",
+   "last_at": "2026-12-31T10:46:34.783392Z",
+   "unanswered": true
+  }
+ ],
+ "total": 1
+}

@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:perioxia_crm/data/models/admin_md.dart';
+import 'package:perioxia_crm/data/models/sales_json.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 
 final mdRepositoryProvider = Provider<MdRepository>((ref) {
-  return MdRepository(ref.read(apiClientProvider));
+  return MdRepository(ref.watch(apiClientProvider));
 });
 
 class MdRepository {
@@ -11,114 +14,120 @@ class MdRepository {
 
   MdRepository(this._api);
 
-  Future<Map<String, dynamic>> getDashboard() async {
-    final r = await _api.get(ApiEndpoints.mdDashboard);
-    return Map<String, dynamic>.from(r.data);
+  Future<Map<String, dynamic>> _get(
+    String path, [
+    Map<String, dynamic>? query,
+  ]) async {
+    final response = await _api.get(path, queryParameters: query);
+    return jsonObject(response.data);
   }
 
-  Future<Map<String, dynamic>> getRevenue() async {
-    final r = await _api.get(ApiEndpoints.mdRevenue);
-    return Map<String, dynamic>.from(r.data);
+  Future<PageResult<T>> _page<T>(
+    String path,
+    String key,
+    T Function(Map<String, dynamic>) parse,
+    Map<String, dynamic> query,
+  ) async {
+    final json = await _get(path, query);
+    return (items: jsonRows(json[key], parse), total: json['total'] as int);
   }
 
-  Future<Map<String, dynamic>> getSales({String period = '30d'}) async {
-    final r = await _api.get(ApiEndpoints.mdSales,
-        queryParameters: {'period': period});
-    return Map<String, dynamic>.from(r.data);
+  Future<MdDashboard> dashboard() async =>
+      MdDashboard.fromJson(await _get(ApiEndpoints.mdDashboard));
+
+  Future<MdRevenue> revenue() async =>
+      MdRevenue.fromJson(await _get(ApiEndpoints.mdRevenue));
+
+  Future<List<MdTeam>> teams() async {
+    final json = await _get(ApiEndpoints.mdTeams);
+    return jsonRows(json['teams'], MdTeam.fromJson);
   }
 
-  Future<Map<String, dynamic>> getMonitoring() async {
-    final r = await _api.get(ApiEndpoints.mdMonitoring);
-    return Map<String, dynamic>.from(r.data);
+  Future<MdSales> sales() async =>
+      MdSales.fromJson(await _get(ApiEndpoints.mdSales));
+
+  Future<MdMonitoring> monitoring() async =>
+      MdMonitoring.fromJson(await _get(ApiEndpoints.mdMonitoring));
+
+  Future<PageResult<MdEmployee>> employees({
+    required int skip,
+    required int limit,
+    String search = '',
+  }) => _page(ApiEndpoints.mdEmployeeLookup, 'employees', MdEmployee.fromJson, {
+    'skip': skip,
+    'limit': limit,
+    if (search.isNotEmpty) 'search': search,
+  });
+
+  Future<MdEmployeeDetail> employee(int userId) async =>
+      MdEmployeeDetail.fromJson(
+        await _get(ApiEndpoints.mdEmployeeDetail(userId)),
+      );
+
+  Future<void> requestTransfer({
+    required int userId,
+    required int targetTeamId,
+    String reason = '',
+  }) async {
+    await _api.post(
+      ApiEndpoints.mdTransferRequest,
+      data: {
+        'user_id': userId,
+        'target_team_id': targetTeamId,
+        if (reason.isNotEmpty) 'reason': reason,
+      },
+    );
   }
 
-  Future<Map<String, dynamic>> getTeams() async {
-    final r = await _api.get(ApiEndpoints.mdTeams);
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getLeads({
+  Future<PageResult<MdInvoice>> invoices({
+    required int skip,
+    required int limit,
     String? status,
-    String? team,
-    int skip = 0,
-    int limit = 100,
-  }) async {
-    final r = await _api.get(ApiEndpoints.mdLeads, queryParameters: {
-      'skip': skip,
-      'limit': limit,
-      if (status != null && status.isNotEmpty) 'status': status,
-      if (team != null && team.isNotEmpty) 'team': team,
+  }) => _page(ApiEndpoints.mdInvoices, 'invoices', MdInvoice.fromJson, {
+    'skip': skip,
+    'limit': limit,
+    'status': ?status,
+  });
+
+  /// Company-wide for an MD. `/clients` rather than `/md/clients`: it can search.
+  Future<PageResult<MdClient>> clients({
+    required int skip,
+    required int limit,
+    String search = '',
+  }) => _page(ApiEndpoints.clients, 'items', MdClient.fromJson, {
+    'skip': skip,
+    'limit': limit,
+    if (search.isNotEmpty) 'search': search,
+  });
+
+  /// Everyone who earns points: reads every page, so the list can be searched.
+  Future<MdPoints> points(String period) async {
+    final people = <MdPointsRow>[];
+    while (true) {
+      final json = await _get(ApiEndpoints.mdPoints, {
+        'period': period,
+        'skip': people.length,
+        'limit': 500,
+      });
+      final page = jsonRows(json['performance'], MdPointsRow.fromJson);
+      people.addAll(page);
+      if (page.isEmpty || people.length >= (json['total'] as int)) {
+        final summary = jsonObject(json['summary']);
+        return MdPoints(
+          people: people,
+          totalPoints: summary['totalPoints'] as int,
+          totalBonus: summary['totalBonus'] as num,
+          topPerformer: summary['topPerformer'] as String,
+        );
+      }
+    }
+  }
+
+  Future<List<MdLeader>> monthlyPerformance(DateTime month) async {
+    final json = await _get(ApiEndpoints.mdPerformanceMonthly, {
+      'year': month.year,
+      'month': month.month,
     });
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getClients({
-    String? status,
-    int skip = 0,
-    int limit = 100,
-  }) async {
-    final r = await _api.get(ApiEndpoints.mdClients, queryParameters: {
-      'skip': skip,
-      'limit': limit,
-      if (status != null && status.isNotEmpty) 'status': status,
-    });
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> employeeLookup({
-    String? search,
-    String? team,
-    String? role,
-    int skip = 0,
-    int limit = 100,
-  }) async {
-    final r = await _api.get(ApiEndpoints.mdEmployeeLookup, queryParameters: {
-      'skip': skip,
-      'limit': limit,
-      if (search != null && search.isNotEmpty) 'search': search,
-      if (team != null && team.isNotEmpty) 'team': team,
-      if (role != null && role.isNotEmpty) 'role': role,
-    });
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getEmployeeDetail(int userId) async {
-    final r = await _api.get(ApiEndpoints.mdEmployeeDetail(userId));
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getInvoices({
-    String? status,
-    int skip = 0,
-    int limit = 100,
-  }) async {
-    final r = await _api.get(ApiEndpoints.mdInvoices, queryParameters: {
-      'skip': skip,
-      'limit': limit,
-      if (status != null && status.isNotEmpty) 'status': status,
-    });
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getPoints({
-    String period = '30d',
-    int skip = 0,
-    int limit = 100,
-  }) async {
-    final r = await _api.get(ApiEndpoints.mdPoints, queryParameters: {
-      'period': period,
-      'skip': skip,
-      'limit': limit,
-    });
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getMonthlyPerformance({
-    required int year,
-    required int month,
-  }) async {
-    final r = await _api.get(ApiEndpoints.mdPerformanceMonthly,
-        queryParameters: {'year': year, 'month': month});
-    return Map<String, dynamic>.from(r.data);
+    return jsonRows(json['leaderboard'], MdLeader.fromJson);
   }
 }

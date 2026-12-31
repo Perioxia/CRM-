@@ -1,0 +1,47 @@
+{
+ "items": [
+  {
+   "id": 3,
+   "name": "Blue Lotus Interiors",
+   "website": null,
+   "phone": "02240001234",
+   "gstin": null,
+   "address": "MG Road, Pune",
+   "industry": null,
+   "linkedin_url": null,
+   "enriched_at": null,
+   "enrichment_source": null,
+   "contact_count": 1,
+   "contacts": [
+    {
+     "id": 3,
+     "name": "Blue Lotus",
+     "email": "c2@example.com"
+    }
+   ],
+   "created_at": "2026-12-31T09:45:40.526215"
+  },
+  {
+   "id": 2,
+   "name": "Konkan Foods Pvt Ltd",
+   "website": null,
+   "phone": "02240001234",
+   "gstin": null,
+   "address": "MG Road, Pune",
+   "industry": null,
+   "linkedin_url": null,
+   "enriched_at": null,
+   "enrichment_source": null,
+   "contact_count": 1,
+   "contacts": [
+    {
+     "id": 2,
+     "name": "Konkan Foods",
+     "email": "c1@example.com"
+    }
+   ],
+   "created_at": "2026-12-31T09:45:40.364858"
+  }
+ ],
+ "total": 3
+}

@@ -1,0 +1,45 @@
+{
+ "items": [
+  {
+   "id": 7,
+   "company_id": 2,
+   "subject": "Site survey 7",
+   "starts_at": "2027-01-02T15:45:15.304928Z",
+   "ends_at": "2027-01-02T16:45:15.304928Z",
+   "location": "Client office",
+   "notes": null,
+   "status": "scheduled",
+   "lead_id": 20,
+   "lead_name": "Sana Foods 20",
+   "client_id": null,
+   "deal_id": null,
+   "created_by_id": 3,
+   "calendar_event_id": null,
+   "calendar_synced": false,
+   "conference_url": null,
+   "created_at": "2026-12-31T09:45:58.592288Z",
+   "updated_at": "2026-12-31T09:45:58.592288Z"
+  },
+  {
+   "id": 6,
+   "company_id": 2,
+   "subject": "Site survey 6",
+   "starts_at": "2027-01-02T01:45:15.304928Z",
+   "ends_at": "2027-01-02T02:45:15.304928Z",
+   "location": "Client office",
+   "notes": null,
+   "status": "scheduled",
+   "lead_id": 17,
+   "lead_name": "Rohan Traders 17",
+   "client_id": null,
+   "deal_id": null,
+   "created_by_id": 3,
+   "calendar_event_id": null,
+   "calendar_synced": false,
+   "conference_url": null,
+   "created_at": "2026-12-31T09:45:57.099418Z",
+   "updated_at": "2026-12-31T09:45:57.099418Z"
+  }
+ ],
+ "total": 10
+}

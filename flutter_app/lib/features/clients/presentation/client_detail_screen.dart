@@ -1,374 +1,302 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:perioxia_crm/core/constants/api_endpoints.dart';
-import 'package:perioxia_crm/core/network/api_client.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
-import 'package:perioxia_crm/shared/sheets/create_task_sheet.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/client.dart';
+import 'package:perioxia_crm/data/repositories/activity_repository.dart';
+import 'package:perioxia_crm/data/repositories/client_repository.dart';
+import 'package:perioxia_crm/features/activity/presentation/activity_panels.dart';
+import 'package:perioxia_crm/features/activity/presentation/sales_widgets.dart';
+import 'package:perioxia_crm/features/activity/providers/activity_providers.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/clients/presentation/client_fields.dart';
+import 'package:perioxia_crm/features/clients/providers/clients_provider.dart';
 import 'package:perioxia_crm/shared/sheets/add_note_sheet.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
+import 'package:perioxia_crm/shared/sheets/create_task_sheet.dart';
+import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/status_badge.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
-final _clientFullProvider =
-    FutureProvider.autoDispose.family<Map<String, dynamic>, int>((ref, id) async {
-  final api = ref.read(apiClientProvider);
-  final response = await api.get(ApiEndpoints.clientById(id));
-  return Map<String, dynamic>.from(response.data);
-});
+void reloadClient(ProviderContainer container, int clientId) {
+  container.invalidate(clientDetailProvider(clientId));
+  container.invalidate(clientChurnProvider(clientId));
+  container.read(activityRevisionProvider.notifier).bump();
+}
 
 class ClientDetailScreen extends ConsumerWidget {
-  final int clientId;
   const ClientDetailScreen({super.key, required this.clientId});
+
+  final int clientId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final clientAsync = ref.watch(_clientFullProvider(clientId));
-
+    final value = ref.watch(clientDetailProvider(clientId));
+    final role = appRoleOf(ref.watch(authProvider).user);
+    // As on the web page, a manager reads a client but does not change it.
+    final canChange = role == AppRole.sales || role == AppRole.md;
+    final loaded = value.whenOrNull(data: (_) => true) ?? false;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Client Details'),
+        title: Text(context.t('Client Details')),
         actions: [
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'task') _addTask(context, ref);
-              if (v == 'note') _addNote(context, ref);
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: 'task', child: Text('Add Task')),
-              const PopupMenuItem(value: 'note', child: Text('Add Note')),
-            ],
-          ),
+          if (canChange && loaded) ...[
+            IconButton(
+              tooltip: context.t('Add Task'),
+              icon: const Icon(Icons.add_task),
+              onPressed: () => _addTask(context),
+            ),
+            IconButton(
+              tooltip: context.t('Add Note'),
+              icon: const Icon(Icons.note_add_outlined),
+              onPressed: () => _addNote(context),
+            ),
+          ],
         ],
       ),
-      body: clientAsync.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load client',
-          onRetry: () =>
-              ref.invalidate(_clientFullProvider(clientId)),
-        ),
-        data: (data) {
-          final name = data['name']?.toString() ?? '';
-          final email = data['email'] as String?;
-          final phone = data['phone'] as String?;
-          final company = data['company'] as String?;
-          final assignee = data['assigned_to_name'] as String?;
-          final invoices =
-              List<Map<String, dynamic>>.from(data['invoices'] ?? []);
-          final notes =
-              List<Map<String, dynamic>>.from(data['notes'] ?? []);
-          final tasks =
-              List<Map<String, dynamic>>.from(data['tasks'] ?? []);
-          final createdAt = data['created_at'] != null
-              ? DateTime.tryParse(data['created_at'].toString())
-              : null;
+      body: AsyncView<ClientDetail>(
+        value: value,
+        onRetry: () => ref.invalidate(clientDetailProvider(clientId)),
+        data: (client) =>
+            _ClientBody(client: client, role: role, canChange: canChange),
+      ),
+    );
+  }
 
-          return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(_clientFullProvider(clientId)),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
+  Future<void> _addTask(BuildContext context) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    return showSheet(
+      context,
+      CreateTaskSheet(
+        clientId: clientId,
+        onCreated: () => reloadClient(container, clientId),
+      ),
+    );
+  }
+
+  Future<void> _addNote(BuildContext context) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    return showSheet(
+      context,
+      AddNoteSheet(
+        save: (content) =>
+            container.read(clientRepositoryProvider).addNote(clientId, content),
+        onAdded: () => reloadClient(container, clientId),
+      ),
+    );
+  }
+}
+
+class _ClientBody extends ConsumerWidget {
+  const _ClientBody({
+    required this.client,
+    required this.role,
+    required this.canChange,
+  });
+
+  final ClientDetail client;
+  final AppRole? role;
+  final bool canChange;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final parent = ActivityParent.client(client.id);
+    return RefreshIndicator(
+      onRefresh: () async => reloadClient(
+        ProviderScope.containerOf(context, listen: false),
+        client.id,
+      ),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        children: [
+          Text(client.name, style: Theme.of(context).textTheme.headlineSmall),
+          if (client.company != null && client.company!.isNotEmpty)
+            MutedText(client.company!),
+          ChurnLine(clientId: client.id),
+          const SizedBox(height: 8),
+          SectionCard(
+            title: 'Contact Information',
+            child: Column(
               children: [
-                // Header
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: AppColors.success.withOpacity(0.1),
-                      child: Text(
-                        name.isNotEmpty ? name[0].toUpperCase() : '?',
-                        style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.success),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(name,
-                              style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700)),
-                          if (company != null)
-                            Text(company,
-                                style: TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textSecondary)),
-                        ],
-                      ),
-                    ),
-                    const StatusBadge(label: 'Active'),
-                  ],
+                InfoRow(
+                  icon: Icons.email_outlined,
+                  label: 'Email',
+                  value: client.email,
                 ),
-                const SizedBox(height: 20),
-
-                // Info
-                _SectionTitle(title: 'Contact Information'),
-                const SizedBox(height: 8),
-                _InfoRow(icon: Icons.email_outlined, label: 'Email', value: email ?? '—'),
-                _InfoRow(icon: Icons.phone_outlined, label: 'Phone', value: phone ?? '—'),
-                if (assignee != null)
-                  _InfoRow(icon: Icons.person_outline, label: 'Assigned', value: assignee),
-                if (createdAt != null)
-                  _InfoRow(
-                      icon: Icons.calendar_today,
-                      label: 'Since',
-                      value: DateFormat('MMM d, yyyy').format(createdAt)),
-                const SizedBox(height: 20),
-
-                // Tasks
-                if (tasks.isNotEmpty) ...[
-                  _SectionTitle(title: 'Tasks'),
-                  const SizedBox(height: 8),
-                  ...tasks.map((t) => _ClientTaskItem(task: t, ref: ref)),
-                  const SizedBox(height: 16),
-                ],
-
-                // Invoices / Orders
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _SectionTitle(title: 'Orders (${invoices.length})'),
-                    if (invoices.isNotEmpty)
-                      GestureDetector(
-                        onTap: () => context.push('/orders'),
-                        child: Text('View all',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primary)),
-                      ),
-                  ],
+                InfoRow(
+                  icon: Icons.phone_outlined,
+                  label: 'Phone',
+                  value: client.phone,
                 ),
-                const SizedBox(height: 8),
-                if (invoices.isEmpty)
-                  Text('No orders yet',
-                      style: TextStyle(
-                          fontSize: 13, color: AppColors.textMuted)),
-                ...invoices.take(5).map((inv) {
-                  final isPaid =
-                      inv['status']?.toString().toLowerCase() == 'paid';
-                  return GestureDetector(
-                    onTap: () {
-                      final id = inv['id'];
-                      if (id != null) context.push('/invoices/$id');
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isPaid
-                                ? Icons.check_circle
-                                : Icons.receipt_long_outlined,
-                            size: 16,
-                            color: isPaid
-                                ? AppColors.success
-                                : AppColors.warning,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              inv['invoice_number'] ??
-                                  'INV-${inv['id']}',
-                              style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          if (inv['total'] != null)
-                            Text(
-                                '₹${(inv['total'] as num).toStringAsFixed(0)}',
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-                const SizedBox(height: 20),
-
-                // Notes
-                _SectionTitle(title: 'Notes'),
-                const SizedBox(height: 8),
-                if (notes.isEmpty)
-                  Text('No notes yet',
-                      style: TextStyle(
-                          fontSize: 13, color: AppColors.textMuted)),
-                ...notes.map((n) {
-                  final createdNote = n['created_at'] != null
-                      ? DateTime.tryParse(n['created_at'].toString())
-                      : null;
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(n['content']?.toString() ?? '',
-                            style: const TextStyle(fontSize: 13)),
-                        if (createdNote != null) ...[
-                          const SizedBox(height: 4),
-                          Text(timeago.format(createdNote),
-                              style: TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.textMuted)),
-                        ],
-                      ],
-                    ),
-                  );
-                }),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: () => _addNote(context, ref),
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Add Note',
-                      style: TextStyle(fontSize: 12)),
+                InfoRow(
+                  icon: Icons.place_outlined,
+                  label: 'Address',
+                  value: client.address,
+                ),
+                InfoRow(
+                  icon: Icons.person_outline,
+                  label: 'Account Owner',
+                  value: client.assignedToName,
+                ),
+                InfoRow(
+                  icon: Icons.calendar_today_outlined,
+                  label: 'Since',
+                  value: formatDate(client.createdAt),
+                ),
+                InfoRow(
+                  icon: Icons.tag,
+                  label: 'Internal Ref',
+                  value: 'CLI-${client.id}',
                 ),
               ],
             ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _addTask(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => CreateTaskSheet(
-        clientId: clientId,
-        onCreated: () =>
-            ref.invalidate(_clientFullProvider(clientId)),
-      ),
-    );
-  }
-
-  void _addNote(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => AddNoteSheet(
-        endpoint: ApiEndpoints.clientNotes(clientId),
-        onAdded: () =>
-            ref.invalidate(_clientFullProvider(clientId)),
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  const _SectionTitle({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(title,
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700));
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _InfoRow(
-      {required this.icon, required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: AppColors.textMuted),
-          const SizedBox(width: 14),
-          SizedBox(
-            width: 76,
-            child: Text(label,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary)),
           ),
-          Expanded(
-            child: Text(value, style: const TextStyle(fontSize: 14)),
+          SectionCard(
+            title: 'Additional Details',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GstinField(
+                  key: ValueKey(client.gstin),
+                  client: client,
+                  canEdit: canChange,
+                ),
+                const SizedBox(height: 12),
+                AccountField(client: client, canEdit: canChange),
+              ],
+            ),
           ),
+          _tasks(context),
+          _invoices(context),
+          _notes(context),
+          CallsPanel(parent: parent, canLog: true),
+          MeetingsPanel(parent: parent, canSchedule: true),
+          EmailPanel(parent: parent),
+          TimelinePanel(parent: parent),
         ],
       ),
     );
   }
-}
 
-class _ClientTaskItem extends StatelessWidget {
-  final Map<String, dynamic> task;
-  final WidgetRef ref;
-
-  const _ClientTaskItem({required this.task, required this.ref});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDone =
-        task['status']?.toString().toLowerCase() == 'completed';
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding:
-          const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isDone ? Icons.check_circle : Icons.circle_outlined,
-            size: 18,
-            color: isDone ? AppColors.success : AppColors.textMuted,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              task['title']?.toString() ?? '',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                decoration:
-                    isDone ? TextDecoration.lineThrough : null,
-                color: isDone ? AppColors.textMuted : null,
+  Widget _tasks(BuildContext context) => SectionCard(
+    title: 'Tasks',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (client.tasks.isEmpty)
+          MutedText(context.t('No tasks found for this client.')),
+        for (final task in client.tasks)
+          InkWell(
+            onTap: canAccess('/tasks', role)
+                ? () => context.push('/tasks')
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Icon(
+                    task.isCompleted
+                        ? Icons.check_circle
+                        : Icons.circle_outlined,
+                    size: 18,
+                    color: task.isCompleted
+                        ? context.desk.success
+                        : context.desk.textMuted,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(task.title),
+                        MutedText(
+                          [
+                            if (task.due != null) context.t(task.due!),
+                            if (task.priority != null)
+                              context.t(task.priority!),
+                            context.t(task.status),
+                          ].join(' · '),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          if (task['priority'] != null)
-            StatusBadge(label: task['priority']),
-        ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
+
+  Widget _invoices(BuildContext context) => SectionCard(
+    title: 'Orders & Invoices',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (client.invoices.isEmpty)
+          MutedText(context.t('No transaction history found.')),
+        for (final invoice in client.invoices)
+          InkWell(
+            onTap: () => context.push('/invoices/${invoice.id}'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          invoice.number ?? '#${invoice.id}',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                      Text(formatInr(invoice.total)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (invoice.status != null)
+                        StatusBadge(label: invoice.status!),
+                      MutedText(
+                        '${context.t('Issued Date')}: ${formatDate(invoice.issuedDate)}',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _notes(BuildContext context) => SectionCard(
+    title: 'Notes',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (client.notes.isEmpty) MutedText(context.t('No notes yet.')),
+        for (final note in client.notes)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(note.content),
+                MutedText(
+                  '${note.author ?? context.t('System')} · ${formatDate(note.date)}',
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }

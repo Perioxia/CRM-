@@ -1,0 +1,21 @@
+{
+ "logs": [
+  {
+   "id": 291,
+   "timestamp": "2026-12-31T10:48:23.263033+00:00",
+   "action": "company_rejected:no_reason",
+   "company_id": 14,
+   "performed_by": "QA Platform Admin",
+   "ip_address": null
+  },
+  {
+   "id": 290,
+   "timestamp": "2026-12-31T10:48:23.200334+00:00",
+   "action": "company_status_changed:pending",
+   "company_id": 14,
+   "performed_by": "QA Platform Admin",
+   "ip_address": null
+  }
+ ],
+ "total": 36
+}

@@ -1,0 +1,18 @@
+{
+ "team_members": [
+  {
+   "id": 3,
+   "name": "QA Sales",
+   "role": "Sales Executive",
+   "status": "online",
+   "last_active": "Just now",
+   "pending_tasks": 37,
+   "overdue_tasks": 2
+  }
+ ],
+ "team_summary": {
+  "total_members": 1,
+  "online": 1,
+  "offline": 0
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "teams": [
+  {
+   "id": 1,
+   "name": "QA Alpha",
+   "manager": "QA Manager",
+   "member_count": 1,
+   "total_leads": 30,
+   "converted_leads": 0,
+   "conversion_rate": 0.0,
+   "revenue": 0.0,
+   "order_count": 5,
+   "members": [
+    {
+     "id": 2,
+     "full_name": "QA Manager",
+     "email": "qa-manager@manualtest.local",
+     "role": "manager",
+     "status": "active"
+    },
+    {
+     "id": 3,
+     "full_name": "QA Sales",
+     "email": "qa-sales@manualtest.local",
+     "role": "sales",
+     "status": "active"
+    }
+   ]
+  }
+ ],
+ "total": 1
+}

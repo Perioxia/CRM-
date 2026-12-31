@@ -1,0 +1,33 @@
+{
+ "items": [
+  {
+   "id": 47,
+   "title": "Send proposal 1",
+   "description": null,
+   "dueDate": "1 days ago",
+   "due_date_iso": "2026-12-30",
+   "status": "Pending",
+   "priority": "Low",
+   "entity": "Diya Clinic 2",
+   "entityType": "Lead",
+   "assignedBy": "self",
+   "assigned_to_id": null
+  },
+  {
+   "id": 48,
+   "title": "Send proposal 2",
+   "description": null,
+   "dueDate": "Today",
+   "due_date_iso": "2026-12-31",
+   "status": "Pending",
+   "priority": "Medium",
+   "entity": "Rohan Logistics 5",
+   "entityType": "Lead",
+   "assignedBy": "self",
+   "assigned_to_id": null
+  }
+ ],
+ "total": 37,
+ "skip": 0,
+ "limit": 100
+}

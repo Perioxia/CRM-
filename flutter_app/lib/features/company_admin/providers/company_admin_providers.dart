@@ -1,57 +1,38 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
 
 final companyAdminDashboardProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(companyAdminRepositoryProvider).getDashboardStats();
-});
+    FutureProvider.autoDispose<AdminDashboard>(
+      (ref) => ref.watch(companyAdminRepositoryProvider).dashboard(),
+    );
 
-final companyAdminUsersProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(companyAdminRepositoryProvider).listUsers(limit: 200);
-});
+final companyAdminTeamListProvider =
+    FutureProvider.autoDispose<List<AdminTeam>>(
+      (ref) => ref.watch(companyAdminRepositoryProvider).allTeams(),
+    );
 
-final companyAdminTeamsProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(companyAdminRepositoryProvider).listTeams(limit: 200);
-});
+final companyAdminUserDetailProvider = FutureProvider.autoDispose
+    .family<AdminUserDetail, int>(
+      (ref, id) => ref.watch(companyAdminRepositoryProvider).user(id),
+    );
 
-final companyAdminUserDetailProvider =
-    FutureProvider.autoDispose.family<Map<String, dynamic>, int>(
-        (ref, userId) async {
-  return ref.read(companyAdminRepositoryProvider).getUser(userId);
-});
-
-final companyAdminTeamDetailProvider =
-    FutureProvider.autoDispose.family<Map<String, dynamic>, int>(
-        (ref, teamId) async {
-  return ref.read(companyAdminRepositoryProvider).getTeam(teamId);
-});
-
-final companyAdminApprovalsProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(companyAdminRepositoryProvider).getApprovals(limit: 200);
-});
+final companyAdminTeamDetailProvider = FutureProvider.autoDispose
+    .family<AdminTeamDetail, int>(
+      (ref, id) => ref.watch(companyAdminRepositoryProvider).team(id),
+    );
 
 final companyAdminTransfersProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(companyAdminRepositoryProvider).getTransferRequests(
-        status: 'pending',
-      );
-});
+    FutureProvider.autoDispose<List<TransferRequest>>(
+      (ref) => ref.watch(companyAdminRepositoryProvider).pendingTransfers(),
+    );
 
 final companyAdminHierarchyProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(companyAdminRepositoryProvider).getHierarchy();
-});
-
-final companyAdminAuditLogProvider =
-    FutureProvider.autoDispose.family<Map<String, dynamic>, int>(
-        (ref, days) async {
-  return ref.read(companyAdminRepositoryProvider).getAuditLog(days: days);
-});
+    FutureProvider.autoDispose<List<AdminTeamDetail>>(
+      (ref) => ref.watch(companyAdminRepositoryProvider).hierarchy(),
+    );
 
 final companyAdminSettingsProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(companyAdminRepositoryProvider).getSettings();
-});
+    FutureProvider.autoDispose<CompanySettings>(
+      (ref) => ref.watch(companyAdminRepositoryProvider).settings(),
+    );

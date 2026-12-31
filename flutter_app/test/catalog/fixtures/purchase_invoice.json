@@ -1,0 +1,33 @@
+{
+ "id": 1,
+ "number": "DRAFT-661C3CED",
+ "client": {
+  "name": "Sahyadri Clinic",
+  "email": "c0@example.com",
+  "address": "Baner, Pune"
+ },
+ "items": [
+  {
+   "description": "AC service visit",
+   "quantity": 1,
+   "unit_price": 1499.0,
+   "total": 1499.0,
+   "hsn": "9987"
+  }
+ ],
+ "subtotal": 1499.0,
+ "tax": 269.82,
+ "cgst": 0.0,
+ "sgst": 0.0,
+ "igst": 0.0,
+ "tax_mode": "legacy",
+ "seller_gstin": null,
+ "buyer_gstin": null,
+ "place_of_supply": null,
+ "total": 1768.82,
+ "status": "Draft",
+ "issued": "2026-12-31",
+ "due": "2027-01-15",
+ "share_active": false,
+ "share_created_at": null
+}

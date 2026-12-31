@@ -1,0 +1,14 @@
+{
+ "results": [
+  {
+   "type": "client",
+   "id": 2,
+   "title": "Konkan Foods",
+   "subtitle": "Konkan Foods",
+   "status": "Active",
+   "url": "/sales/clients/2"
+  }
+ ],
+ "total": 1,
+ "query": "Konkan"
+}

@@ -1,3 +1,5 @@
+import 'package:perioxia_crm/core/format/format.dart';
+
 class AppNotification {
   final int id;
   final String title;
@@ -22,11 +24,9 @@ class AppNotification {
         id: json['id'] as int,
         title: json['title'] as String,
         message: json['message'] as String?,
-        type: json['type'] as String? ?? 'info',
+        type: json['type'] as String,
         link: json['link'] as String?,
-        isRead: json['is_read'] == true,
-        createdAt: json['created_at'] != null
-            ? DateTime.tryParse(json['created_at'])
-            : null,
+        isRead: json['is_read'] as bool,
+        createdAt: parseApiDate(json['created_at']),
       );
 }

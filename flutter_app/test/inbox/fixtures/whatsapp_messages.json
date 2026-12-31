@@ -1,0 +1,21 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "template_id": null,
+   "lead_id": 49,
+   "client_id": null,
+   "to_phone": "919999900000",
+   "from_phone": "919811139723",
+   "direction": "inbound",
+   "body": "Please share the quote",
+   "status": "received",
+   "error": null,
+   "session_expires_at": "2027-01-01T10:46:34.858285",
+   "created_at": "2026-12-31T10:46:34.783392"
+  }
+ ],
+ "total": 1,
+ "session_open": true,
+ "session_expires_at": "2027-01-01T10:46:34.858285"
+}

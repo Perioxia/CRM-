@@ -1,0 +1,11 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "name": "ZZ catalog test book",
+   "is_default": false,
+   "is_active": true,
+   "entry_count": 1
+  }
+ ]
+}

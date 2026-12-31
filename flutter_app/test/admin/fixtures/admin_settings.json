@@ -1,0 +1,30 @@
+{
+ "company_name": "Company Name",
+ "address": null,
+ "gst_number": null,
+ "logo_url": null,
+ "invoice_prefix": "INV",
+ "tax_rate": 18.0,
+ "payment_terms": "Net 30 days",
+ "lead_stages": [
+  "New",
+  "Contacted"
+ ],
+ "lost_reasons": [
+  "No budget",
+  "Timing not right"
+ ],
+ "task_reminders_enabled": true,
+ "followup_alerts_enabled": true,
+ "pan": null,
+ "cin": null,
+ "state": null,
+ "state_code": null,
+ "contact_phone": null,
+ "contact_email": null,
+ "bank_account_name": null,
+ "bank_name": null,
+ "bank_account_number": null,
+ "bank_ifsc": null,
+ "quote_validity_days": 5
+}

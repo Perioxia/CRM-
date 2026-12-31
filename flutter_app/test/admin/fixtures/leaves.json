@@ -1,0 +1,16 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "user_id": 3,
+   "user_name": "QA Sales",
+   "from_date": "2027-01-10",
+   "to_date": "2027-01-12",
+   "reason": "Family function",
+   "status": "Pending"
+  }
+ ],
+ "total": 1,
+ "skip": 0,
+ "limit": 100
+}

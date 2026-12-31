@@ -1,50 +1,38 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/constants/app_constants.dart';
-import 'package:perioxia_crm/core/storage/secure_storage.dart';
+import 'package:perioxia_crm/data/models/admin_platform.dart';
 import 'package:perioxia_crm/data/repositories/crm_platform_repository.dart';
 
-/// Whether a platform JWT is stored (password login completed platform exchange).
-final platformTokenPresentProvider = FutureProvider<bool>((ref) async {
-  final t = await SecureStorage.read(AppConstants.platformAccessTokenKey);
-  return t != null && t.isNotEmpty;
-});
+export 'package:perioxia_crm/core/network/platform_api_client.dart'
+    show platformTokenPresentProvider;
 
-final crmPlatformMetricsProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(crmPlatformRepositoryProvider).getMetricsDashboard();
-});
+final crmPlatformMetricsProvider = FutureProvider.autoDispose<PlatformMetrics>(
+  (ref) => ref.watch(crmPlatformRepositoryProvider).metrics(),
+);
 
 final crmPlatformCompaniesProvider =
-    FutureProvider.autoDispose.family<Map<String, dynamic>, String?>(
-        (ref, status) async {
-  return ref.read(crmPlatformRepositoryProvider).listCompanies(status: status);
-});
+    FutureProvider.autoDispose<List<PlatformCompany>>(
+      (ref) => ref.watch(crmPlatformRepositoryProvider).companies(),
+    );
 
 final crmPlatformPendingProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(crmPlatformRepositoryProvider).listPendingCompanies();
-});
+    FutureProvider.autoDispose<List<PlatformCompany>>(
+      (ref) => ref.watch(crmPlatformRepositoryProvider).pendingCompanies(),
+    );
 
-final crmPlatformCompanyDetailProvider =
-    FutureProvider.autoDispose.family<Map<String, dynamic>, int>(
-        (ref, id) async {
-  return ref.read(crmPlatformRepositoryProvider).getCompany(id);
-});
+final crmPlatformCompanyDetailProvider = FutureProvider.autoDispose
+    .family<PlatformCompanyDetail, int>(
+      (ref, id) => ref.watch(crmPlatformRepositoryProvider).company(id),
+    );
 
-final crmPlatformLogsProvider =
-    FutureProvider.autoDispose.family<Map<String, dynamic>, int>(
-        (ref, days) async {
-  return ref
-      .read(crmPlatformRepositoryProvider)
-      .getLogs(days: days, limit: 100);
-});
+final crmPlatformLogsProvider = FutureProvider.autoDispose
+    .family<({List<PlatformLog> logs, int total}), int>(
+      (ref, days) => ref.watch(crmPlatformRepositoryProvider).logs(days),
+    );
 
-final crmPlatformPlansProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(crmPlatformRepositoryProvider).getPlans();
-});
+final crmPlatformPlansProvider = FutureProvider.autoDispose<List<PlatformPlan>>(
+  (ref) => ref.watch(crmPlatformRepositoryProvider).plans(),
+);
 
-final crmPlatformAuthMeProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  return ref.read(crmPlatformRepositoryProvider).getPlatformMe();
-});
+final crmPlatformAuthMeProvider = FutureProvider.autoDispose<PlatformOperator>(
+  (ref) => ref.watch(crmPlatformRepositoryProvider).me(),
+);

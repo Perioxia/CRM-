@@ -1,0 +1,15 @@
+{
+ "id": 1,
+ "name": "ZZ catalog test book",
+ "is_default": false,
+ "is_active": true,
+ "entry_count": 1,
+ "entries": [
+  {
+   "product_id": 1,
+   "unit_price": 1299.5,
+   "product_name": "AC service visit",
+   "product_sku": "SV-01"
+  }
+ ]
+}

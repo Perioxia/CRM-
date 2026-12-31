@@ -1,0 +1,39 @@
+{
+ "performance": [
+  {
+   "id": "BGP003",
+   "user_id": 3,
+   "name": "QA Sales",
+   "role": "Sales",
+   "points": 1500,
+   "tier": "Platinum",
+   "target": 2000,
+   "trend": "flat",
+   "bonus": "₹7,500",
+   "bonus_amount": 7500
+  },
+  {
+   "id": "BGP002",
+   "user_id": 2,
+   "name": "QA Manager",
+   "role": "Manager",
+   "points": 0,
+   "tier": "Silver",
+   "target": 2000,
+   "trend": "down",
+   "bonus": "₹0",
+   "bonus_amount": 0
+  }
+ ],
+ "total": 2,
+ "skip": 0,
+ "limit": 100,
+ "summary": {
+  "totalPoints": 1500,
+  "totalBonus": 7500,
+  "topPerformer": "QA Sales",
+  "topTier": "Platinum",
+  "topPoints": 1500,
+  "tierCount": 2
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "users": [
+  {
+   "id": "BGP001",
+   "user_id": 1,
+   "name": "QA Admin",
+   "email": "qa-admin@manualtest.local",
+   "phone": null,
+   "role": "Admin",
+   "team": "QA Alpha",
+   "status": "Active",
+   "joined_at": "2026-12-31",
+   "last_active": "2026-12-31 10:01"
+  },
+  {
+   "id": "BGP002",
+   "user_id": 2,
+   "name": "QA Manager",
+   "email": "qa-manager@manualtest.local",
+   "phone": null,
+   "role": "Manager",
+   "team": "QA Alpha",
+   "status": "Active",
+   "joined_at": "2026-12-31",
+   "last_active": "2026-12-31 10:01"
+  }
+ ],
+ "total": 5,
+ "skip": 0,
+ "limit": 100
+}

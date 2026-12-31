@@ -1,35 +1,38 @@
-# Flutter/Dart
+# Dart / Flutter
 .dart_tool/
 .packages
-build/
 .flutter-plugins
 .flutter-plugins-dependencies
-*.iml
-*.lock
+.pub-cache/
+.pub/
+/build/
+/coverage/
 
-# IDE
+# IDE and OS
 .idea/
 .vscode/
+*.iml
+*.ipr
+*.iws
 *.swp
+.DS_Store
 
-# Android
-android/.gradle/
-android/app/debug/
-android/app/profile/
-android/app/release/
-android/local.properties
-android/key.properties
-android/*.jks
+# Symbolication and obfuscation output
+app.*.symbols
+app.*.map.json
 
-# iOS
-ios/Pods/
-ios/.symlinks/
-ios/Flutter/flutter_export_environment.sh
+# Android build output (android/.gitignore covers the rest)
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/build/
 
-# Generated
-*.g.dart
-*.freezed.dart
-*.gr.dart
+# Signing secrets
+key.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
 
 # Env
 .env

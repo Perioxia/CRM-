@@ -1,0 +1,15 @@
+{
+ "items": [
+  {
+   "user_id": 3,
+   "full_name": "QA Sales",
+   "email": "qa-sales@manualtest.local",
+   "quota": "0.00",
+   "closed_won": "0.00",
+   "open_weighted": "2984000.00",
+   "closed_pct": null,
+   "pipeline_pct": null,
+   "quota_id": null
+  }
+ ]
+}

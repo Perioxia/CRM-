@@ -1,0 +1,31 @@
+{
+ "stats": [
+  {
+   "id": 1,
+   "label": "Total Staff",
+   "value": "5",
+   "route": "/admin/users"
+  },
+  {
+   "id": 2,
+   "label": "Pending Invites",
+   "value": "0",
+   "route": "/admin/users"
+  }
+ ],
+ "action_required": [],
+ "recent_activity": [
+  {
+   "id": 69,
+   "action": "created",
+   "entity": "call",
+   "time": "2026-12-31 09:45"
+  },
+  {
+   "id": 68,
+   "action": "created",
+   "entity": "meeting",
+   "time": "2026-12-31 09:45"
+  }
+ ]
+}

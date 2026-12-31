@@ -3,6 +3,7 @@ import 'package:perioxia_crm/data/models/user.dart';
 class LoginResult {
   final User? user;
   final String? accessToken;
+  final String? refreshToken;
   final bool mfaRequired;
   final String? mfaToken;
   final bool mfaSetupRequired;
@@ -11,6 +12,7 @@ class LoginResult {
   const LoginResult({
     this.user,
     this.accessToken,
+    this.refreshToken,
     this.mfaRequired = false,
     this.mfaToken,
     this.mfaSetupRequired = false,
@@ -27,6 +29,7 @@ class LoginResult {
     final userRaw = json['user'];
     return LoginResult(
       accessToken: json['access_token'] as String?,
+      refreshToken: json['refresh_token'] as String?,
       mfaRequired: json['mfa_required'] == true,
       mfaToken: json['mfa_token'] as String?,
       mfaSetupRequired: json['mfa_setup_required'] == true,

@@ -1,11 +1,12 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/i18n/locale_provider.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
-import 'package:perioxia_crm/core/network/api_exception.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:perioxia_crm/core/theme/theme_mode_provider.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -15,213 +16,216 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  final _currentPwCtrl = TextEditingController();
-  final _newPwCtrl = TextEditingController();
-  final _confirmPwCtrl = TextEditingController();
-  bool _changingPw = false;
-  String? _pwMessage;
-  bool _pwSuccess = false;
+  final _form = GlobalKey<FormState>();
+  final _current = TextEditingController();
+  final _next = TextEditingController();
+  final _confirm = TextEditingController();
 
   @override
   void dispose() {
-    _currentPwCtrl.dispose();
-    _newPwCtrl.dispose();
-    _confirmPwCtrl.dispose();
+    _current.dispose();
+    _next.dispose();
+    _confirm.dispose();
     super.dispose();
   }
 
-  Future<void> _changePassword() async {
-    final current = _currentPwCtrl.text;
-    final newPw = _newPwCtrl.text;
-    final confirm = _confirmPwCtrl.text;
-
-    if (current.isEmpty || newPw.isEmpty) {
-      setState(() {
-        _pwMessage = 'All fields are required';
-        _pwSuccess = false;
-      });
-      return;
-    }
-    if (newPw.length < 8) {
-      setState(() {
-        _pwMessage = 'New password must be at least 8 characters';
-        _pwSuccess = false;
-      });
-      return;
-    }
-    if (newPw != confirm) {
-      setState(() {
-        _pwMessage = 'Passwords do not match';
-        _pwSuccess = false;
-      });
-      return;
-    }
-
-    setState(() {
-      _changingPw = true;
-      _pwMessage = null;
-    });
-
-    try {
-      final api = ref.read(apiClientProvider);
-      await api.post(ApiEndpoints.changePassword, data: {
-        'current_password': current,
-        'new_password': newPw,
-      });
-      setState(() {
-        _pwMessage = 'Password changed successfully';
-        _pwSuccess = true;
-      });
-      _currentPwCtrl.clear();
-      _newPwCtrl.clear();
-      _confirmPwCtrl.clear();
-    } on DioException catch (e) {
-      final msg = ApiException.fromDioError(e).message;
-      setState(() {
-        _pwMessage = msg;
-        _pwSuccess = false;
-      });
-    } catch (e) {
-      setState(() {
-        _pwMessage = 'Failed to change password';
-        _pwSuccess = false;
-      });
-    } finally {
-      setState(() => _changingPw = false);
-    }
+  void _clearPasswords() {
+    _current.clear();
+    _next.clear();
+    _confirm.clear();
   }
+
+  Widget _passwordField(
+    TextEditingController controller,
+    String label,
+    IconData icon,
+    String? Function(String value) validate,
+  ) {
+    return TextFormField(
+      controller: controller,
+      obscureText: true,
+      decoration: InputDecoration(
+        labelText: context.t(label),
+        prefixIcon: Icon(icon, size: 20),
+      ),
+      validator: (value) {
+        final message = validate(value ?? '');
+        return message == null ? null : context.t(message);
+      },
+    );
+  }
+
+  Widget _heading(String title) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 12),
+    child: Text(
+      context.t(title),
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+  );
+
+  Widget _link(IconData icon, String label, VoidCallback onTap) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: Icon(icon),
+    title: Text(context.t(label)),
+    trailing: const Icon(Icons.chevron_right, size: 20),
+    onTap: onTap,
+  );
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text('Change Password',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
+    final locale = ref.watch(localeProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
-          if (_pwMessage != null) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: (_pwSuccess ? AppColors.success : AppColors.error)
-                    .withOpacity(0.08),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: (_pwSuccess ? AppColors.success : AppColors.error)
-                      .withOpacity(0.2),
-                ),
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('Settings'))),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.t('Language'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 'en', label: Text('English')),
+                ButtonSegment(value: 'hi', label: Text('हिन्दी')),
+              ],
+              selected: {locale.languageCode},
+              onSelectionChanged: (selection) => runWrite(
+                context,
+                () => ref
+                    .read(localeProvider.notifier)
+                    .select(Locale(selection.first)),
               ),
-              child: Text(
-                _pwMessage!,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: _pwSuccess ? AppColors.success : AppColors.error,
+            ),
+            _heading('Theme'),
+            SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text(context.t('System')),
                 ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: Text(context.t('Light')),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  label: Text(context.t('Dark')),
+                ),
+              ],
+              selected: {themeMode},
+              onSelectionChanged: (selection) => runWrite(
+                context,
+                () => ref
+                    .read(themeModeProvider.notifier)
+                    .select(selection.first),
               ),
+            ),
+            _heading('Change Password'),
+            Form(
+              key: _form,
+              child: Column(
+                children: [
+                  _passwordField(
+                    _current,
+                    'Current Password',
+                    Icons.lock_outline,
+                    (value) => value.isEmpty ? 'Required' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  _passwordField(
+                    _next,
+                    'New Password',
+                    Icons.lock_reset,
+                    (value) => value.length < 8
+                        ? 'New password must be at least 8 characters'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  _passwordField(
+                    _confirm,
+                    'Confirm New Password',
+                    Icons.lock_reset,
+                    (value) =>
+                        value != _next.text ? 'Passwords do not match' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  WriteBuilder(
+                    builder: (context, run) => SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(64, 48),
+                        ),
+                        onPressed: run == null
+                            ? null
+                            : () {
+                                if (!_form.currentState!.validate()) return;
+                                run(
+                                  () => ref
+                                      .read(apiClientProvider)
+                                      .post(
+                                        ApiEndpoints.changePassword,
+                                        data: {
+                                          'current_password': _current.text,
+                                          'new_password': _next.text,
+                                        },
+                                      ),
+                                  success: 'Password changed successfully',
+                                  onSuccess: _clearPasswords,
+                                );
+                              },
+                        child: Text(context.t('Update Password')),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _heading('Account & support'),
+            _link(
+              Icons.event_busy_outlined,
+              'Leave requests',
+              () => context.push('/settings/leave'),
+            ),
+            _link(
+              Icons.notifications_active_outlined,
+              'Notification categories',
+              () => context.push('/settings/notification-preferences'),
+            ),
+            _link(
+              Icons.bug_report_outlined,
+              'Report Bug',
+              () => context.push('/report-bug'),
+            ),
+            _link(
+              Icons.menu_book_outlined,
+              'Financial Ledgers',
+              () => context.push('/finance-ledgers'),
+            ),
+            _heading('App'),
+            _link(
+              Icons.description_outlined,
+              'Open-source licences',
+              () => showLicensePage(
+                context: context,
+                applicationName: 'Perioxia CRM',
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.info_outline),
+              title: Text(context.t('Version')),
+              subtitle: const Text('1.0.0'),
             ),
           ],
-
-          TextField(
-            controller: _currentPwCtrl,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Current Password',
-              prefixIcon: Icon(Icons.lock_outline, size: 20),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _newPwCtrl,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'New Password',
-              prefixIcon: Icon(Icons.lock_reset, size: 20),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _confirmPwCtrl,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Confirm New Password',
-              prefixIcon: Icon(Icons.lock_reset, size: 20),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: FilledButton(
-              onPressed: _changingPw ? null : _changePassword,
-              child: _changingPw
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Text('Update Password'),
-            ),
-          ),
-
-          const SizedBox(height: 32),
-          const Divider(),
-          const SizedBox(height: 16),
-
-          const Text('Account & support',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.event_busy_outlined),
-            title: const Text('Leave requests'),
-            trailing: const Icon(Icons.chevron_right, size: 20),
-            contentPadding: EdgeInsets.zero,
-            onTap: () => context.push('/settings/leave'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.notifications_active_outlined),
-            title: const Text('Notification categories'),
-            trailing: const Icon(Icons.chevron_right, size: 20),
-            contentPadding: EdgeInsets.zero,
-            onTap: () => context.push('/settings/notification-preferences'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.bug_report_outlined),
-            title: const Text('Report a bug'),
-            trailing: const Icon(Icons.chevron_right, size: 20),
-            contentPadding: EdgeInsets.zero,
-            onTap: () => context.push('/report-bug'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.menu_book_outlined),
-            title: const Text('Financial ledgers'),
-            trailing: const Icon(Icons.chevron_right, size: 20),
-            contentPadding: EdgeInsets.zero,
-            onTap: () => context.push('/finance-ledgers'),
-          ),
-
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 16),
-
-          const Text('App',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('Version'),
-            subtitle: const Text('1.0.0'),
-            contentPadding: EdgeInsets.zero,
-          ),
-        ],
+        ),
       ),
     );
   }

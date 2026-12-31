@@ -1,0 +1,26 @@
+{
+ "year": 2026,
+ "month": 12,
+ "start": "2026-12-01T00:00:00+00:00",
+ "end": "2027-01-01T00:00:00+00:00",
+ "leaderboard": [
+  {
+   "user_id": 3,
+   "name": "QA Sales",
+   "email": "qa-sales@manualtest.local",
+   "converted_leads": 0,
+   "total_leads": 30,
+   "conversion_rate": 0.0,
+   "revenue": 0.0
+  }
+ ],
+ "top_sales_exec": {
+  "user_id": 3,
+  "name": "QA Sales",
+  "email": "qa-sales@manualtest.local",
+  "converted_leads": 0,
+  "total_leads": 30,
+  "conversion_rate": 0.0,
+  "revenue": 0.0
+ }
+}

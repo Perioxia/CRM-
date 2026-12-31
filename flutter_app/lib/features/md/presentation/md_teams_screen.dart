@@ -1,107 +1,75 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/data/models/admin_md.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/md/providers/md_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
 
 class MdTeamsScreen extends ConsumerWidget {
   const MdTeamsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(mdTeamsProvider);
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Teams',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
-      body: async.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load teams',
-          onRetry: () => ref.invalidate(mdTeamsProvider),
-        ),
-        data: (d) {
-          final teams = List<Map<String, dynamic>>.from(d['teams'] ?? []);
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(mdTeamsProvider),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: teams.length,
-              itemBuilder: (_, i) {
-                final t = teams[i];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(t['name']?.toString() ?? 'Team',
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Manager: ${t['manager']}',
-                          style: TextStyle(
-                              fontSize: 13, color: AppColors.textSecondary),
+      appBar: AppBar(title: Text(context.t('Teams'))),
+      body: AsyncView<List<MdTeam>>(
+        value: ref.watch(mdTeamsProvider),
+        onRetry: () => ref.invalidate(mdTeamsProvider),
+        isEmpty: (teams) => teams.isEmpty,
+        emptyTitle: 'No teams yet',
+        emptyIcon: Icons.groups_outlined,
+        data: (teams) => RefreshIndicator(
+          onRefresh: () => ref.refresh(mdTeamsProvider.future),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              for (final team in teams)
+                AdminCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        team.name,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Muted(
+                        context.t('Manager: {name}', {
+                          'name': context.t(team.manager),
+                        }),
+                      ),
+                      const SizedBox(height: 8),
+                      InfoRow(context.t('Sales members'), '${team.salesCount}'),
+                      InfoRow(context.t('Leads'), '${team.leads}'),
+                      InfoRow(context.t('Converted'), '${team.converted}'),
+                      InfoRow(context.t('Win rate'), '${team.conversionRate}%'),
+                      InfoRow(
+                        context.t('Paid revenue'),
+                        formatInr(team.revenue),
+                      ),
+                      InfoRow(context.t('Orders'), '${team.orders}'),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(
+                          context.t('{count} members', {
+                            'count': team.members.length,
+                          }),
                         ),
-                        const Divider(height: 20),
-                        _StatRow('Sales members', '${t['member_count']}'),
-                        _StatRow('Leads', '${t['total_leads']}'),
-                        _StatRow('Converted', '${t['converted_leads']}'),
-                        _StatRow(
-                            'Conv. rate', '${t['conversion_rate']}%'),
-                        _StatRow('Revenue (paid)',
-                            '₹${(t['revenue'] as num?)?.toStringAsFixed(0) ?? '0'}'),
-                        _StatRow('Orders', '${t['order_count']}'),
-                        if ((t['members'] as List?)?.isNotEmpty ?? false) ...[
-                          const SizedBox(height: 12),
-                          const Text('Members',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w600, fontSize: 12)),
-                          const SizedBox(height: 6),
-                          ...List<Map<String, dynamic>>.from(t['members'] ?? [])
-                              .map((m) => ListTile(
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text(
-                                        m['full_name']?.toString() ?? ''),
-                                    subtitle: Text(
-                                        m['role']?.toString() ?? ''),
-                                  )),
+                        children: [
+                          for (final member in team.members)
+                            InfoRow(
+                              member.name,
+                              context.t(roleLabel(member.role)),
+                            ),
                         ],
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                );
-              },
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _StatRow extends StatelessWidget {
-  final String k;
-  final String v;
-
-  const _StatRow(this.k, this.v);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(k, style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
-          Text(v, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ],
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

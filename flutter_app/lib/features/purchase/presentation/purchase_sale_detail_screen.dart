@@ -1,173 +1,242 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/invoice.dart';
 import 'package:perioxia_crm/data/repositories/purchase_repository.dart';
+import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
+import 'package:perioxia_crm/features/purchase/presentation/purchase_sales_list_screen.dart';
 import 'package:perioxia_crm/features/purchase/providers/purchase_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 class PurchaseSaleDetailScreen extends ConsumerWidget {
-  final int saleId;
-
   const PurchaseSaleDetailScreen({super.key, required this.saleId});
+
+  final int saleId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(purchaseSaleDetailProvider(saleId));
-
+    final sale = ref.watch(purchaseSaleDetailProvider(saleId));
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Review invoice',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
-      body: async.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load',
-          onRetry: () =>
-              ref.invalidate(purchaseSaleDetailProvider(saleId)),
-        ),
-        data: (d) {
-          final client =
-              Map<String, dynamic>.from(d['client'] ?? {});
-          final deal = Map<String, dynamic>.from(d['deal'] ?? {});
-          final sp = Map<String, dynamic>.from(d['salesperson'] ?? {});
-          final items = List<Map<String, dynamic>>.from(deal['items'] ?? []);
-          final status = d['status']?.toString() ?? '';
-
-          return ListView(
+      appBar: AppBar(title: Text(context.t('Review invoice'))),
+      body: AsyncView<SaleDetail>(
+        value: sale,
+        onRetry: () => ref.invalidate(purchaseSaleDetailProvider(saleId)),
+        data: (data) => RefreshIndicator(
+          onRefresh: () => settleRefresh(
+            ref.refresh(purchaseSaleDetailProvider(saleId).future),
+          ),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
-              Text(d['number']?.toString() ?? 'Invoice',
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w800)),
-              Text(status, style: TextStyle(color: AppColors.textSecondary)),
-              const Divider(height: 24),
-              Text(client['name']?.toString() ?? 'Client',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              if (client['email'] != null)
-                Text(client['email'].toString(),
-                    style: const TextStyle(fontSize: 13)),
-              const SizedBox(height: 12),
-              Text('Sales: ${sp['name'] ?? '—'}',
-                  style: const TextStyle(fontSize: 13)),
-              const Divider(height: 24),
-              const Text('Line items',
-                  style: TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
-              ...items.map((it) => ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(it['description']?.toString() ?? ''),
-                    subtitle: Text('Qty ${it['quantity']}'),
-                    trailing: Text(
-                        '₹${(it['total'] as num?)?.toStringAsFixed(2) ?? '0'}'),
-                  )),
-              const Divider(),
-              if (deal['subtotal'] != null)
-                _Row('Subtotal', '₹${deal['subtotal']}'),
-              if (deal['tax'] != null) _Row('Tax', '₹${deal['tax']}'),
-              _Row('Total', '₹${deal['amount']}',
-                  strong: true),
-              const SizedBox(height: 24),
-              if (status.toLowerCase().contains('draft') ||
-                  status.toLowerCase() == 'pending')
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () async {
-                          await ref
-                              .read(purchaseRepositoryProvider)
-                              .approveSale(saleId);
-                          ref.invalidate(purchaseSaleDetailProvider(saleId));
-                          ref.invalidate(purchaseSalesProvider);
-                          ref.invalidate(purchaseDashboardProvider);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Approved')));
-                            context.pop();
-                          }
-                        },
-                        child: const Text('Approve'),
+              SectionCard(
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        data.label,
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () async {
-                          final reason = await showDialog<String>(
-                            context: context,
-                            builder: (ctx) {
-                              final c = TextEditingController();
-                              return AlertDialog(
-                                title: const Text('Reject reason'),
-                                content: TextField(
-                                  controller: c,
-                                  decoration: const InputDecoration(
-                                      hintText: 'Required'),
-                                ),
-                                actions: [
-                                  TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(ctx, null),
-                                      child: const Text('Cancel')),
-                                  FilledButton(
-                                      onPressed: () =>
-                                          Navigator.pop(ctx, c.text.trim()),
-                                      child: const Text('Reject')),
-                                ],
-                              );
-                            },
-                          );
-                          if (reason == null || reason.isEmpty) return;
-                          await ref
-                              .read(purchaseRepositoryProvider)
-                              .rejectSale(saleId, reason);
-                          ref.invalidate(purchaseSaleDetailProvider(saleId));
-                          ref.invalidate(purchaseSalesProvider);
-                          ref.invalidate(purchaseDashboardProvider);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Rejected')));
-                            context.pop();
-                          }
-                        },
-                        child: const Text('Reject'),
-                      ),
-                    ),
-                  ],
-                ),
+                      InvoiceStatusBadge(reviewState(data.status)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    data.clientName ?? context.t('Unknown client'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  if (data.clientEmail != null) Text(data.clientEmail!),
+                  InfoRow('Salesperson', data.salesperson ?? '—'),
+                ],
+              ),
+              InvoiceAmounts(
+                lines: data.lines,
+                subtotal: data.subtotal,
+                taxRows: [('Tax', data.tax)],
+                discount: data.discount,
+                total: data.amount,
+              ),
+              if (data.status == 'Draft')
+                _Review(sale: data, reloading: sale.isLoading),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  final String k;
-  final String v;
-  final bool strong;
+/// Approve and reject. Only a draft is waiting for either.
+class _Review extends ConsumerWidget {
+  const _Review({required this.sale, required this.reloading});
 
-  const _Row(this.k, this.v, {this.strong = false});
+  final SaleDetail sale;
+  final bool reloading;
+
+  Map<String, Object?> _args(BuildContext context) => {
+    'number': sale.label,
+    'amount': formatInr(sale.amount),
+    'client': sale.clientName ?? context.t('Unknown client'),
+  };
+
+  Future<void> _write(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run,
+    Future<void> Function() write,
+    String success,
+  ) => run(() async {
+    try {
+      await write();
+    } finally {
+      // Reloads even after a failure: the server may have acted anyway.
+      if (context.mounted) {
+        ref.invalidate(purchaseSaleDetailProvider(sale.id));
+        ref.invalidate(purchaseDashboardProvider);
+      }
+    }
+  }, success: success);
+
+  Future<void> _approve(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run,
+  ) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Approve invoice?',
+      message: context.t(
+        '{number}, {amount}, {client}. It gets its final invoice number and '
+        'moves to Pending.',
+        _args(context),
+      ),
+      action: 'Approve',
+    );
+    if (!confirmed || !context.mounted) return;
+    await _write(
+      context,
+      ref,
+      run,
+      () => ref.read(purchaseRepositoryProvider).approveSale(sale.id),
+      'Approved',
+    );
+  }
+
+  Future<void> _reject(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run,
+  ) async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => _RejectDialog(
+        message: context.t(
+          '{number}, {amount}, {client}. It is cancelled and its stock is '
+          'returned.',
+          _args(context),
+        ),
+      ),
+    );
+    if (reason == null || !context.mounted) return;
+    await _write(
+      context,
+      ref,
+      run,
+      () => ref.read(purchaseRepositoryProvider).rejectSale(sale.id, reason),
+      'Rejected',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return WriteBuilder(
+      builder: (context, run) {
+        final enabled = run != null && !reloading;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!enabled) const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+              onPressed: enabled ? () => _approve(context, ref, run) : null,
+              child: Text(context.t('Approve')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(64, 48),
+                foregroundColor: context.desk.error,
+              ),
+              onPressed: enabled ? () => _reject(context, ref, run) : null,
+              child: Text(context.t('Reject')),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Confirms a rejection and collects the required reason.
+class _RejectDialog extends StatefulWidget {
+  const _RejectDialog({required this.message});
+
+  final String message;
+
+  @override
+  State<_RejectDialog> createState() => _RejectDialogState();
+}
+
+class _RejectDialogState extends State<_RejectDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return AlertDialog(
+      scrollable: true,
+      title: Text(context.t('Reject invoice?')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(k, style: TextStyle(color: AppColors.textMuted)),
-          Text(v,
-              style: TextStyle(
-                  fontWeight:
-                      strong ? FontWeight.w800 : FontWeight.w600)),
+          Text(widget.message),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _reason,
+            autofocus: true,
+            maxLines: 2,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: context.t('Reason')),
+          ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.t('Cancel')),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: context.desk.error,
+            foregroundColor: context.desk.textInverse,
+          ),
+          onPressed: _reason.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, _reason.text.trim()),
+          child: Text(context.t('Reject')),
+        ),
+      ],
     );
   }
 }

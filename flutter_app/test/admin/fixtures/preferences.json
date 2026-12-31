@@ -1,0 +1,11 @@
+{
+ "available_categories": [
+  "general",
+  "tasks"
+ ],
+ "muted_categories": [],
+ "enabled_categories": [
+  "general",
+  "tasks"
+ ]
+}

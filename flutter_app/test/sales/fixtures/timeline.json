@@ -1,0 +1,39 @@
+{
+ "items": [
+  {
+   "id": "note:1",
+   "kind": "note",
+   "title": "Note",
+   "body": "Prefers morning calls",
+   "occurred_at": "2026-12-31T09:45:51.380578Z",
+   "source_id": 1
+  },
+  {
+   "id": "call:1",
+   "kind": "call",
+   "title": "Outbound call",
+   "body": "connected \u00b7 95s",
+   "occurred_at": "2026-12-31T09:45:51.182083Z",
+   "source_id": 1
+  }
+ ],
+ "events": [
+  {
+   "id": "note:1",
+   "kind": "note",
+   "title": "Note",
+   "body": "Prefers morning calls",
+   "occurred_at": "2026-12-31T09:45:51.380578Z",
+   "source_id": 1
+  },
+  {
+   "id": "call:1",
+   "kind": "call",
+   "title": "Outbound call",
+   "body": "connected \u00b7 95s",
+   "occurred_at": "2026-12-31T09:45:51.182083Z",
+   "source_id": 1
+  }
+ ],
+ "total": 7
+}

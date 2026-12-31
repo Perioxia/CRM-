@@ -4,14 +4,17 @@ class AppConstants {
   static const String appName = 'Perioxia CRM';
   static const String appVersion = '1.0.0';
 
-  /// Default API base URL — override with env or flavor config.
-  static const String defaultBaseUrl = 'https://crm.perioxia.com';
+  /// Override with `--dart-define=API_BASE_URL=...`.
+  static const String apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://crm.perioxia.com',
+  );
 
   /// Notification polling interval.
   static const Duration notificationPollInterval = Duration(seconds: 30);
 
-  /// Token storage key.
   static const String tokenStorageKey = 'access_token';
+  static const String refreshTokenKey = 'refresh_token';
 
   /// Bearer for `/api/platform/*` (CRM / tenant operator). Obtained via platform login.
   static const String platformAccessTokenKey = 'platform_access_token';

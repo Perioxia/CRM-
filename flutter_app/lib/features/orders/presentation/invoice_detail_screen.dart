@@ -1,234 +1,236 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:perioxia_crm/core/constants/api_endpoints.dart';
-import 'package:perioxia_crm/core/network/api_client.dart';
-import 'package:perioxia_crm/core/router/sales_home.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/network/api_exception.dart';
+import 'package:perioxia_crm/data/models/invoice.dart';
+import 'package:perioxia_crm/data/repositories/invoice_repository.dart';
+import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
+import 'package:perioxia_crm/features/invoices/presentation/invoice_actions.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
-final _invoiceDetailProvider = FutureProvider.autoDispose
-    .family<Map<String, dynamic>, int>((ref, id) async {
-  final api = ref.read(apiClientProvider);
-  final response = await api.get(ApiEndpoints.invoiceById(id));
-  return Map<String, dynamic>.from(response.data);
-});
+final _invoiceProvider = FutureProvider.autoDispose.family<InvoiceDoc, int>(
+  (ref, id) => ref.watch(invoiceRepositoryProvider).invoice(id),
+);
+
+final _accountingProvider = FutureProvider.autoDispose
+    .family<AccountingState, int>(
+      (ref, id) => ref.watch(invoiceRepositoryProvider).accounting(id),
+    );
 
 class InvoiceDetailScreen extends ConsumerWidget {
-  final int invoiceId;
   const InvoiceDetailScreen({super.key, required this.invoiceId});
+
+  final int invoiceId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final invoiceAsync = ref.watch(_invoiceDetailProvider(invoiceId));
-
+    final invoice = ref.watch(_invoiceProvider(invoiceId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Invoice Details')),
-      body: invoiceAsync.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load invoice',
-          onRetry: () =>
-              ref.invalidate(_invoiceDetailProvider(invoiceId)),
-        ),
-        data: (inv) {
-          final status = inv['status']?.toString() ?? 'draft';
-          final isPaid = status.toLowerCase() == 'paid';
-          final items =
-              List<Map<String, dynamic>>.from(inv['items'] ?? []);
-          final total = (inv['total'] as num?)?.toDouble() ?? 0;
-          final clientName =
-              inv['client_name'] ?? inv['client']?['name'] ?? '—';
-          final issuedRaw = inv['issued_date'] ?? inv['issued'];
-          final issuedDate = issuedRaw != null
-              ? DateFormat('MMM d, yyyy')
-                  .format(DateTime.parse(issuedRaw.toString()))
-              : null;
-          final taxRows = gstTaxRows(inv);
-
-          return ListView(
+      appBar: AppBar(title: Text(context.t('Invoice'))),
+      body: AsyncView<InvoiceDoc>(
+        value: invoice,
+        onRetry: () => ref.invalidate(_invoiceProvider(invoiceId)),
+        data: (doc) => RefreshIndicator(
+          onRefresh: () =>
+              settleRefresh(ref.refresh(_invoiceProvider(invoiceId).future)),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              InvoiceHeading(doc),
+              InvoiceAmounts(
+                lines: doc.lines,
+                subtotal: doc.subtotal,
+                taxRows: doc.taxRows,
+                total: doc.total,
+              ),
+              InvoiceFacts(doc),
+              InvoiceLinks(
+                invoice: doc,
+                reloading: invoice.isLoading,
+                onChanged: () => ref.invalidate(_invoiceProvider(invoiceId)),
+              ),
+              _Compliance(invoice: doc, reloading: invoice.isLoading),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Number, status and who is billed.
+class InvoiceHeading extends StatelessWidget {
+  const InvoiceHeading(this.invoice, {super.key});
+
+  final InvoiceDoc invoice;
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Text(invoice.label, style: Theme.of(context).textTheme.titleLarge),
+            InvoiceStatusBadge(invoice.status),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          invoice.clientName ?? context.t('Unknown client'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        ?_optional(invoice.clientEmail),
+        ?_optional(invoice.clientAddress),
+      ],
+    );
+  }
+
+  Widget? _optional(String? text) =>
+      text == null || text.isEmpty ? null : Text(text);
+}
+
+/// Dates and GST identifiers, as the server holds them.
+class InvoiceFacts extends StatelessWidget {
+  const InvoiceFacts(this.invoice, {super.key});
+
+  final InvoiceDoc invoice;
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      title: 'Invoice details',
+      children: [
+        InfoRow('Issued', formatDate(invoice.issued)),
+        InfoRow('Due date', formatDate(invoice.due)),
+        for (final (label, value) in [
+          ('Seller GSTIN', invoice.sellerGstin),
+          ('Buyer GSTIN', invoice.buyerGstin),
+          ('Place of supply', invoice.placeOfSupply),
+          ('IRN', invoice.irn),
+          ('Ack No', invoice.ackNo),
+        ])
+          if (value != null && value.isNotEmpty) InfoRow(label, value),
+        if (invoice.ackDate != null)
+          InfoRow('Ack date', formatDateTime(invoice.ackDate)),
+      ],
+    );
+  }
+}
+
+/// E-invoice number and accounting sync, both of which call outside services.
+class _Compliance extends ConsumerWidget {
+  const _Compliance({required this.invoice, required this.reloading});
+
+  final InvoiceDoc invoice;
+  final bool reloading;
+
+  Future<void> _generateIrn(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run,
+  ) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Generate IRN?',
+      message: context.t(
+        'Register invoice {number}, {amount}, with the e-invoice service.',
+        {'number': invoice.label, 'amount': formatInr(invoice.total)},
+      ),
+      action: 'Generate IRN',
+    );
+    if (!confirmed) return;
+    await run(() async {
+      try {
+        await ref.read(invoiceRepositoryProvider).createEinvoice(invoice.id);
+      } finally {
+        if (context.mounted) ref.invalidate(_invoiceProvider(invoice.id));
+      }
+    }, success: 'IRN generated');
+  }
+
+  Future<void> _sync(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run,
+  ) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Sync to accounting?',
+      message: context.t('Send invoice {number}, {amount}, to accounting.', {
+        'number': invoice.label,
+        'amount': formatInr(invoice.total),
+      }),
+      action: 'Sync',
+    );
+    if (!confirmed) return;
+    await run(() async {
+      try {
+        await ref.read(invoiceRepositoryProvider).syncAccounting(invoice.id);
+      } finally {
+        if (context.mounted) ref.invalidate(_accountingProvider(invoice.id));
+      }
+    }, success: 'Sent to accounting');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final accounting = ref.watch(_accountingProvider(invoice.id));
+    final canGenerate =
+        invoice.irn == null &&
+        invoice.sellerGstin != null &&
+        invoice.buyerGstin != null;
+    return WriteBuilder(
+      builder: (context, run) {
+        final enabled = run != null && !reloading && !accounting.isLoading;
+        return SectionCard(
+          title: 'Accounting',
+          children: [
+            accounting.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (error, _) => Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                          inv['invoice_number'] ??
-                              'INV-${inv['id'] ?? ''}',
-                          style: const TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 4),
-                      Text(clientName.toString(),
-                          style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.textSecondary)),
-                    ],
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: (isPaid ? AppColors.success : AppColors.warning)
-                          .withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      status.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color:
-                            isPaid ? AppColors.success : AppColors.warning,
-                      ),
-                    ),
+                  Text(context.t(errorMessage(error))),
+                  TextButton(
+                    onPressed: () =>
+                        ref.invalidate(_accountingProvider(invoice.id)),
+                    child: Text(context.t('Retry')),
                   ),
                 ],
               ),
-              if (issuedDate != null) ...[
-                const SizedBox(height: 8),
-                Text('Issued: $issuedDate',
-                    style: TextStyle(
-                        fontSize: 12, color: AppColors.textMuted)),
-              ],
-              const SizedBox(height: 24),
-
-              // Items table
-              const Text('Items',
-                  style: TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: Theme.of(context)
-                          .dividerColor
-                          .withOpacity(0.12)),
-                ),
-                child: Column(
-                  children: [
-                    // Header row
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      child: Row(
-                        children: [
-                          Expanded(
-                              flex: 3,
-                              child: Text('Item',
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textSecondary))),
-                          Expanded(
-                              child: Text('Qty',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textSecondary))),
-                          Expanded(
-                              child: Text('Price',
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textSecondary))),
-                          Expanded(
-                              child: Text('Total',
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textSecondary))),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    ...items.map((item) {
-                      final qty = (item['quantity'] as num?)?.toInt() ?? 1;
-                      final price =
-                          (item['unit_price'] as num?)?.toDouble() ??
-                              (item['price'] as num?)?.toDouble() ??
-                              0;
-                      final lineTotal = qty * price;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
-                        child: Row(
-                          children: [
-                            Expanded(
-                                flex: 3,
-                                child: Text(
-                                    item['description'] ??
-                                        item['name'] ??
-                                        item['product_name'] ??
-                                        '—',
-                                    style: const TextStyle(fontSize: 13))),
-                            Expanded(
-                                child: Text('$qty',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(fontSize: 13))),
-                            Expanded(
-                                child: Text('₹${price.toStringAsFixed(0)}',
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(fontSize: 13))),
-                            Expanded(
-                                child: Text(
-                                    '₹${lineTotal.toStringAsFixed(0)}',
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600))),
-                          ],
-                        ),
-                      );
-                    }),
-                    const Divider(height: 1),
-                    ...taxRows.map((row) => Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(row.key,
-                                  style: TextStyle(
-                                      fontSize: 13,
-                                      color: AppColors.textSecondary)),
-                              Text('₹${row.value.toStringAsFixed(2)}',
-                                  style: const TextStyle(fontSize: 13)),
-                            ],
-                          ),
-                        )),
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text('Total: ',
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary)),
-                          Text('₹${total.toStringAsFixed(0)}',
-                              style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+              data: (state) => Text(
+                state.status == null
+                    ? context.t('Not synced')
+                    : '${state.provider ?? ''} · ${context.t(state.status!)}',
               ),
-            ],
-          );
-        },
-      ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: enabled ? () => _sync(context, ref, run) : null,
+                  child: Text(context.t('Sync to accounting')),
+                ),
+                if (canGenerate)
+                  OutlinedButton(
+                    onPressed: enabled
+                        ? () => _generateIrn(context, ref, run)
+                        : null,
+                    child: Text(context.t('Generate IRN')),
+                  ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 }

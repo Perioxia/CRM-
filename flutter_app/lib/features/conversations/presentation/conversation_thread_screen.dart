@@ -1,13 +1,24 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/whatsapp_thread.dart';
 import 'package:perioxia_crm/data/repositories/whatsapp_repository.dart';
 import 'package:perioxia_crm/features/conversations/providers/conversations_provider.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+/// The number wa.me needs, with the same country code rule as the server.
+String whatsAppNumber(String phone) {
+  final digits = phone.replaceAll(RegExp(r'\D'), '');
+  if (digits.length == 10) return '91$digits';
+  if (digits.length == 11 && digits.startsWith('0')) {
+    return '91${digits.substring(1)}';
+  }
+  return digits;
+}
 
 class ConversationThreadScreen extends ConsumerStatefulWidget {
   final int? leadId;
@@ -24,14 +35,15 @@ class ConversationThreadScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ConversationThreadScreen> createState() => _ConversationThreadScreenState();
+  ConsumerState<ConversationThreadScreen> createState() =>
+      _ConversationThreadScreenState();
 }
 
-class _ConversationThreadScreenState extends ConsumerState<ConversationThreadScreen> {
+class _ConversationThreadScreenState
+    extends ConsumerState<ConversationThreadScreen> {
   final _body = TextEditingController();
-  var _sending = false;
 
-  ThreadQuery get _query => ThreadQuery(leadId: widget.leadId, clientId: widget.clientId);
+  ThreadQuery get _query => (leadId: widget.leadId, clientId: widget.clientId);
 
   @override
   void dispose() {
@@ -39,153 +51,306 @@ class _ConversationThreadScreenState extends ConsumerState<ConversationThreadScr
     super.dispose();
   }
 
+  void _reload() => ref.invalidate(threadMessagesProvider(_query));
+
   @override
   Widget build(BuildContext context) {
-    final messagesAsync = ref.watch(threadMessagesProvider(_query));
-    final digits = (widget.phone ?? '').replaceAll(RegExp(r'\D'), '');
-
+    final number = whatsAppNumber(widget.phone ?? '');
+    final templates = ref.watch(whatsAppTemplatesProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        title: Text(context.t(widget.title), overflow: TextOverflow.ellipsis),
         actions: [
-          if (digits.isNotEmpty)
+          IconButton(
+            tooltip: context.t('Refresh'),
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh),
+          ),
+          if (number.isNotEmpty)
             IconButton(
-              tooltip: 'Open WhatsApp',
-              onPressed: () => _openWa(digits),
+              tooltip: context.t('Open WhatsApp'),
+              onPressed: () => _openWhatsApp(number),
               icon: const Icon(Icons.open_in_new),
             ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: messagesAsync.when(
-              loading: () => const LoadingIndicator(),
-              error: (_, __) => ErrorBanner(
-                message: 'Could not load messages',
-                onRetry: () => ref.invalidate(threadMessagesProvider(_query)),
-              ),
-              data: (page) {
-                final items = page.items.reversed.toList();
-                return Column(
-                  children: [
-                    if (!page.sessionOpen)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: Text(
-                          'Session window is closed. A template send from the web, or WhatsApp on the phone, can reopen it.',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+      body: AsyncView<WhatsAppThreadMessages>(
+        value: ref.watch(threadMessagesProvider(_query)),
+        onRetry: _reload,
+        data: (thread) {
+          final names = templates.when(
+            data: (list) => {for (final t in list) t.id: t.name},
+            loading: () => const <int, String>{},
+            // The reply area shows the failure and offers a retry.
+            error: (_, _) => const <int, String>{},
+          );
+          return Column(
+            children: [
+              _SessionBanner(thread: thread),
+              Expanded(
+                child: thread.items.isEmpty
+                    ? Center(child: Text(context.t('No messages yet')))
+                    : ListView.builder(
+                        reverse: true,
+                        padding: const EdgeInsets.all(16),
+                        itemCount: thread.items.length,
+                        itemBuilder: (context, index) => _Bubble(
+                          message: thread.items[index],
+                          templateName: names[thread.items[index].templateId],
                         ),
                       ),
-                    Expanded(
-                      child: items.isEmpty
-                          ? const Center(child: Text('No messages yet'))
-                          : ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: items.length,
-                              itemBuilder: (_, i) {
-                                final msg = items[i];
-                                final align = msg.isInbound ? Alignment.centerLeft : Alignment.centerRight;
-                                final bg = msg.isInbound
-                                    ? Theme.of(context).colorScheme.surfaceContainerHighest
-                                    : AppColors.primary.withOpacity(0.15);
-                                final when = msg.createdAt?.toLocal();
-                                return Align(
-                                  alignment: align,
-                                  child: Container(
-                                    constraints: const BoxConstraints(maxWidth: 280),
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                    decoration: BoxDecoration(
-                                      color: bg,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(msg.body?.trim().isNotEmpty == true ? msg.body!.trim() : '—'),
-                                        if (when != null)
-                                          Text(
-                                            DateFormat('d MMM, h:mm a').format(when),
-                                            style: TextStyle(fontSize: 10, color: AppColors.textMuted),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
-                );
-              },
+              ),
+              SafeArea(top: false, child: _actions(context, thread, templates)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _actions(
+    BuildContext context,
+    WhatsAppThreadMessages thread,
+    AsyncValue<List<WhatsAppTemplate>> templates,
+  ) {
+    final leadId = widget.leadId;
+    final note = leadId == null
+        ? 'There is no lead to reply on.'
+        : (widget.phone ?? '').isEmpty
+        ? 'This lead has no phone number.'
+        : null;
+    if (note != null) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          context.t(note),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: context.desk.textMuted),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          templates.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (_, _) => TextButton.icon(
+              onPressed: () => ref.invalidate(whatsAppTemplatesProvider),
+              icon: const Icon(Icons.refresh, size: 16),
+              label: Text(context.t('Could not load templates. Retry')),
             ),
+            data: (list) => list.isEmpty
+                ? Text(
+                    context.t(
+                      'No WhatsApp templates yet. An admin adds them on the web.',
+                    ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.desk.textMuted,
+                    ),
+                  )
+                : OutlinedButton.icon(
+                    onPressed: () => _sendTemplate(list, leadId!),
+                    icon: const Icon(Icons.description_outlined, size: 18),
+                    label: Text(context.t('Send template')),
+                  ),
           ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-              child: Row(
+          if (thread.sessionOpen) ...[
+            const SizedBox(height: 6),
+            WriteBuilder(
+              builder: (context, run) => Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _body,
                       minLines: 1,
                       maxLines: 4,
-                      decoration: const InputDecoration(
-                        hintText: 'Reply in the open session',
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: context.t(
+                          'Reply in the 24-hour session window',
+                        ),
                         isDense: true,
                       ),
                     ),
                   ),
                   IconButton(
-                    onPressed: _sending ? null : () => _send(),
-                    icon: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send),
+                    tooltip: context.t('Send'),
+                    onPressed: run == null || _body.text.trim().isEmpty
+                        ? null
+                        : () =>
+                              run(
+                                () => ref
+                                    .read(whatsAppRepositoryProvider)
+                                    .sendSession(
+                                      body: _body.text.trim(),
+                                      leadId: leadId!,
+                                    ),
+                                onSuccess: _body.clear,
+                              ).then((_) {
+                                // A refused send is still recorded in the history.
+                                if (mounted) _reload();
+                              }),
+                    icon: const Icon(Icons.send),
                   ),
                 ],
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
 
-  Future<void> _send() async {
-    final text = _body.text.trim();
-    if (text.isEmpty) return;
-    setState(() => _sending = true);
-    try {
-      await ref.read(whatsAppRepositoryProvider).sendSession(
-            body: text,
-            leadId: widget.leadId,
-            clientId: widget.clientId,
-          );
-      _body.clear();
-      ref.invalidate(threadMessagesProvider(_query));
-      ref.invalidate(conversationThreadsProvider);
-    } catch (e) {
-      if (!mounted) return;
-      var message = 'Could not send';
-      if (e is DioException) {
-        final data = e.response?.data;
-        if (data is Map && data['detail'] is String) message = data['detail'] as String;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
+  Future<void> _sendTemplate(
+    List<WhatsAppTemplate> templates,
+    int leadId,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: WriteBuilder(
+          builder: (context, run) => ListView(
+            shrinkWrap: true,
+            children: [
+              for (final template in templates)
+                ListTile(
+                  enabled: run != null,
+                  title: Text(template.name),
+                  subtitle: template.body == null ? null : Text(template.body!),
+                  trailing: const Icon(Icons.send, size: 18),
+                  onTap: run == null
+                      ? null
+                      : () => run(
+                          () => ref
+                              .read(whatsAppRepositoryProvider)
+                              .sendTemplate(
+                                templateId: template.id,
+                                leadId: leadId,
+                              ),
+                          success: 'Template sent',
+                          onSuccess: () => Navigator.pop(sheet),
+                        ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted) _reload();
   }
 
-  Future<void> _openWa(String digits) async {
-    final uri = Uri.parse('https://wa.me/$digits');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _openWhatsApp(String number) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.t('Could not open WhatsApp');
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse('https://wa.me/$number'),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (error) {
+      debugPrint('Opening WhatsApp failed: ${error.runtimeType}');
     }
+    if (!opened) messenger.showSnackBar(SnackBar(content: Text(failed)));
+  }
+}
+
+class _SessionBanner extends StatelessWidget {
+  const _SessionBanner({required this.thread});
+
+  final WhatsAppThreadMessages thread;
+
+  @override
+  Widget build(BuildContext context) {
+    final until = thread.sessionExpiresAt;
+    return Material(
+      color: context.desk.surfaceElevated,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              thread.sessionOpen ? Icons.lock_open : Icons.lock_clock_outlined,
+              size: 16,
+              color: context.desk.textSecondary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                thread.sessionOpen
+                    ? context.t('Reply window open until {time}', {
+                        'time': formatDateTime(until),
+                      })
+                    : context.t(
+                        'The 24-hour reply window is closed. Send a template to reach this person.',
+                      ),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: context.desk.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.message, this.templateName});
+
+  final WhatsAppChatMessage message;
+  final String? templateName;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = message.body?.trim() ?? '';
+    final text = body.isNotEmpty
+        ? body
+        : message.templateId == null
+        ? '—'
+        : templateName == null
+        ? context.t('Template message')
+        : '${context.t('Template')}: $templateName';
+    return Align(
+      alignment: message.isInbound
+          ? Alignment.centerLeft
+          : Alignment.centerRight,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.8,
+        ),
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: message.isInbound
+              ? context.desk.surface
+              : context.desk.accentSubtle,
+          border: Border.all(color: context.desk.border),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(text),
+            if (message.failed)
+              Text(
+                '${context.t('Not sent')}${message.error == null ? '' : ' — ${message.error}'}',
+                style: TextStyle(fontSize: 12, color: context.desk.error),
+              ),
+            Text(
+              formatDateTime(message.createdAt),
+              style: TextStyle(fontSize: 10, color: context.desk.textMuted),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

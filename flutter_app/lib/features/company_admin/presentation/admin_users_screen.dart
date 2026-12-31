@@ -1,11 +1,17 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
+import 'package:perioxia_crm/shared/widgets/search_field.dart';
+import 'package:perioxia_crm/shared/widgets/status_badge.dart';
 
 class AdminUsersScreen extends ConsumerStatefulWidget {
   const AdminUsersScreen({super.key});
@@ -14,304 +20,438 @@ class AdminUsersScreen extends ConsumerStatefulWidget {
   ConsumerState<AdminUsersScreen> createState() => _AdminUsersScreenState();
 }
 
-class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
+class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen>
+    with SingleTickerProviderStateMixin {
+  late final _tabs = TabController(length: 2, vsync: this);
   String _search = '';
-  String? _statusFilter;
-  String? _roleFilter;
+  String? _status;
+  String? _role;
 
-  Future<void> _showInviteDialog() async {
-    final emailCtrl = TextEditingController();
-    final nameCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    String role = 'sales';
-    int? teamId;
+  late final _users = PagedListController<AdminUser>(
+    (skip, limit) => ref
+        .read(companyAdminRepositoryProvider)
+        .users(
+          skip: skip,
+          limit: limit,
+          status: _status,
+          role: _role,
+          search: _search,
+        ),
+  );
+  late final _invites = PagedListController<Invite>(
+    (skip, limit) => ref
+        .read(companyAdminRepositoryProvider)
+        .invites(skip: skip, limit: limit),
+  );
 
-    final teams = ref.read(companyAdminTeamsProvider).valueOrNull;
-    final teamList =
-        List<Map<String, dynamic>>.from(teams?['teams'] ?? []);
+  @override
+  void dispose() {
+    _tabs.dispose();
+    _users.dispose();
+    _invites.dispose();
+    super.dispose();
+  }
 
-    final ok = await showDialog<bool>(
+  void _filter(VoidCallback change) {
+    setState(change);
+    _users.reload();
+  }
+
+  Future<void> _open(int id) async {
+    await context.push('/admin-users/$id');
+    if (mounted) await _users.refresh();
+  }
+
+  Future<void> _invite() async {
+    final emailSent = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setDlgState) {
-            return AlertDialog(
-              title: const Text('Invite member'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: emailCtrl,
-                      decoration:
-                          const InputDecoration(labelText: 'Email *'),
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: nameCtrl,
-                      decoration:
-                          const InputDecoration(labelText: 'Full name *'),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: phoneCtrl,
-                      decoration:
-                          const InputDecoration(labelText: 'Phone *'),
-                      keyboardType: TextInputType.phone,
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      value: role,
-                      decoration:
-                          const InputDecoration(labelText: 'Role *'),
-                      items: const [
-                        DropdownMenuItem(
-                            value: 'sales', child: Text('Sales')),
-                        DropdownMenuItem(
-                            value: 'manager', child: Text('Manager')),
-                        DropdownMenuItem(value: 'md', child: Text('MD')),
-                        DropdownMenuItem(
-                            value: 'purchase', child: Text('Purchase')),
-                        DropdownMenuItem(
-                            value: 'admin', child: Text('Admin')),
-                      ],
-                      onChanged: (v) =>
-                          setDlgState(() => role = v ?? 'sales'),
-                    ),
-                    if (['sales', 'manager'].contains(role) &&
-                        teamList.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<int?>(
-                        value: teamId,
-                        decoration:
-                            const InputDecoration(labelText: 'Team'),
-                        items: [
-                          const DropdownMenuItem<int?>(
-                              value: null, child: Text('No team')),
-                          ...teamList.map((t) => DropdownMenuItem<int?>(
-                                value: t['id'] as int,
-                                child:
-                                    Text(t['name']?.toString() ?? ''),
-                              )),
-                        ],
-                        onChanged: (v) =>
-                            setDlgState(() => teamId = v),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Cancel')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Send invite')),
-              ],
-            );
-          },
-        );
-      },
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const _InviteSheet(),
     );
-
-    if (ok == true &&
-        emailCtrl.text.trim().isNotEmpty &&
-        nameCtrl.text.trim().isNotEmpty) {
-      try {
-        await ref.read(companyAdminRepositoryProvider).createInvite({
-          'email': emailCtrl.text.trim(),
-          'full_name': nameCtrl.text.trim(),
-          'phone': phoneCtrl.text.trim(),
-          'role': role,
-          if (teamId != null) 'team_id': teamId,
-        });
-        ref.invalidate(companyAdminUsersProvider);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Invite sent')));
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Invite failed: $e')));
-        }
-      }
-    }
-
-    emailCtrl.dispose();
-    nameCtrl.dispose();
-    phoneCtrl.dispose();
+    if (emailSent == null || !mounted) return;
+    showNote(
+      context,
+      context.t(
+        emailSent
+            ? 'Invite sent'
+            : 'Invite saved, but the email could not be sent.',
+      ),
+    );
+    _tabs.animateTo(1);
+    if (_invites.started) await _invites.refresh();
   }
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(companyAdminUsersProvider);
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Staff',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        title: Text(context.t('Staff')),
         actions: [
           IconButton(
+            tooltip: context.t('Invite member'),
             icon: const Icon(Icons.person_add_outlined),
-            onPressed: _showInviteDialog,
-            tooltip: 'Invite member',
+            onPressed: _invite,
           ),
         ],
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: [
+            Tab(text: context.t('Staff')),
+            Tab(text: context.t('Invites')),
+          ],
+        ),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: TextField(
-              onChanged: (v) => setState(() => _search = v.toLowerCase()),
-              decoration: InputDecoration(
-                hintText: 'Search name or email…',
-                prefixIcon: const Icon(Icons.search, size: 20),
-                isDense: true,
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Row(
-              children: [
-                _buildFilterChip('All', _statusFilter == null,
-                    () => setState(() => _statusFilter = null)),
-                _buildFilterChip('Active', _statusFilter == 'active',
-                    () => setState(() => _statusFilter = 'active')),
-                _buildFilterChip('Pending', _statusFilter == 'pending',
-                    () => setState(() => _statusFilter = 'pending')),
-                _buildFilterChip('Disabled', _statusFilter == 'disabled',
-                    () => setState(() => _statusFilter = 'disabled')),
-                const SizedBox(width: 12),
-                _buildFilterChip('All roles', _roleFilter == null,
-                    () => setState(() => _roleFilter = null)),
-                for (final r in ['sales', 'manager', 'md', 'admin', 'purchase'])
-                  _buildFilterChip(r, _roleFilter == r,
-                      () => setState(() => _roleFilter = r)),
-              ],
-            ),
-          ),
-          Expanded(
-            child: async.when(
-              loading: () => const LoadingIndicator(),
-              error: (e, _) => ErrorBanner(
-                message: 'Failed to load users',
-                onRetry: () => ref.invalidate(companyAdminUsersProvider),
-              ),
-              data: (d) {
-                final raw =
-                    List<Map<String, dynamic>>.from(d['users'] ?? []);
-                final filtered = raw.where((u) {
-                  if (_search.isNotEmpty) {
-                    final blob =
-                        '${u['name']} ${u['email']} ${u['role']}'
-                            .toLowerCase();
-                    if (!blob.contains(_search)) return false;
-                  }
-                  if (_statusFilter != null &&
-                      u['status']?.toString().toLowerCase() !=
-                          _statusFilter) {
-                    return false;
-                  }
-                  if (_roleFilter != null &&
-                      u['role']?.toString().toLowerCase() !=
-                          _roleFilter) {
-                    return false;
-                  }
-                  return true;
-                }).toList();
-
-                return RefreshIndicator(
-                  onRefresh: () async =>
-                      ref.invalidate(companyAdminUsersProvider),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) {
-                      final u = filtered[i];
-                      final uid = u['user_id'] as int;
-                      return Material(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => context.push('/admin-users/$uid'),
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  backgroundColor:
-                                      AppColors.primary.withOpacity(0.1),
-                                  child: Text(
-                                    (u['name']?.toString() ?? '?')[0]
-                                        .toUpperCase(),
-                                    style: const TextStyle(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.w700),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        u['name']?.toString() ?? '—',
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w700),
-                                      ),
-                                      Text(
-                                        u['email']?.toString() ?? '',
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.textSecondary),
-                                      ),
-                                      Text(
-                                        '${u['role']} · ${u['status']}${u['team'] != null ? ' · ${u['team']}' : ''}',
-                                        style: const TextStyle(
-                                            fontSize: 11,
-                                            color: AppColors.textMuted),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Text(u['id']?.toString() ?? '',
-                                    style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+      body: TabBarView(
+        controller: _tabs,
+        children: [_staff(context), _inviteList(context)],
       ),
     );
   }
 
-  Widget _buildFilterChip(String label, bool selected, VoidCallback onTap) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: FilterChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
+  Widget _picker({
+    required String label,
+    required String? value,
+    required Map<String?, String> options,
+    required ValueChanged<String?> onChanged,
+  }) => Expanded(
+    child: DropdownButtonFormField<String?>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: context.t(label), isDense: true),
+      items: [
+        for (final option in options.entries)
+          DropdownMenuItem(
+            value: option.key,
+            child: Text(
+              context.t(option.value),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: onChanged,
+    ),
+  );
+
+  Widget _staff(BuildContext context) => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Column(
+          children: [
+            SearchField(
+              hint: 'Search name or email',
+              initialValue: _search,
+              onChanged: (value) => _filter(() => _search = value),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _picker(
+                  label: 'Status',
+                  value: _status,
+                  options: const {
+                    null: 'All',
+                    'active': 'Active',
+                    'pending': 'Pending',
+                    'disabled': 'Disabled',
+                  },
+                  onChanged: (value) => _filter(() => _status = value),
+                ),
+                const SizedBox(width: 8),
+                _picker(
+                  label: 'Role',
+                  value: _role,
+                  options: {
+                    null: 'All',
+                    for (final role in tenantRoles) role: roleLabel(role),
+                  },
+                  onChanged: (value) => _filter(() => _role = value),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      Expanded(
+        child: PagedListView<AdminUser>(
+          controller: _users,
+          emptyTitle: 'No users found',
+          emptyIcon: Icons.people_outline,
+          itemBuilder: (context, user) => AdminCard(
+            onTap: () => _open(user.id),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: context.desk.accentSubtle,
+                  foregroundColor: context.desk.accent,
+                  child: Text(initialOf(user.name)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user.name,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Muted(user.email),
+                      Muted(
+                        [
+                          context.t(roleLabel(user.role)),
+                          ?user.team,
+                          user.code,
+                        ].join(' · '),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                StatusBadge(label: statusLabel(user.status)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _inviteList(BuildContext context) => PagedListView<Invite>(
+    controller: _invites,
+    emptyTitle: 'No invites yet',
+    emptyIcon: Icons.mail_outline,
+    itemBuilder: (context, invite) => AdminCard(
+      key: ValueKey(invite.id),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                invite.name,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              StatusBadge(label: statusLabel(invite.status)),
+            ],
+          ),
+          Muted(invite.email),
+          Muted(
+            [
+              context.t(roleLabel(invite.role)),
+              ?invite.teamName,
+              context.t('Expires {date}', {
+                'date': formatDate(invite.expiresAt),
+              }),
+            ].join(' · '),
+          ),
+          if (invite.status != 'accepted') _inviteActions(context, invite),
+        ],
+      ),
+    ),
+  );
+
+  Widget _inviteActions(BuildContext context, Invite invite) => WriteBuilder(
+    builder: (context, run) => Wrap(
+      spacing: 8,
+      children: [
+        TextButton(
+          onPressed: run == null
+              ? null
+              : () async {
+                  final sent = context.t('Invite sent');
+                  final failed = context.t(
+                    'Invite saved, but the email could not be sent.',
+                  );
+                  var emailSent = false;
+                  await run(
+                    () async => emailSent = await ref
+                        .read(companyAdminRepositoryProvider)
+                        .resendInvite(invite.id),
+                    onSuccess: () {
+                      showNote(context, emailSent ? sent : failed);
+                      _invites.refresh();
+                    },
+                  );
+                },
+          child: Text(context.t('Resend')),
+        ),
+        if (invite.status != 'cancelled')
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: context.desk.error),
+            onPressed: run == null
+                ? null
+                : () async {
+                    final ok = await confirmAction(
+                      context,
+                      title: context.t('Cancel invite?'),
+                      message: context.t(
+                        'The invite for {name} ({email}) stops working.',
+                        {'name': invite.name, 'email': invite.email},
+                      ),
+                      confirm: context.t('Cancel invite'),
+                      destructive: true,
+                    );
+                    if (!ok || !context.mounted) return;
+                    await run(
+                      () => ref
+                          .read(companyAdminRepositoryProvider)
+                          .cancelInvite(invite.id),
+                      success: 'Invite cancelled',
+                      onSuccess: _invites.refresh,
+                    );
+                  },
+            child: Text(context.t('Cancel invite')),
+          ),
+      ],
+    ),
+  );
+}
+
+class _InviteSheet extends ConsumerStatefulWidget {
+  const _InviteSheet();
+
+  @override
+  ConsumerState<_InviteSheet> createState() => _InviteSheetState();
+}
+
+class _InviteSheetState extends ConsumerState<_InviteSheet> {
+  final _form = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  String _role = 'sales';
+  int? _teamId;
+
+  bool get _takesTeam => _role == 'sales' || _role == 'manager';
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    TextInputType? keyboard,
+    bool email = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextFormField(
+      controller: controller,
+      keyboardType: keyboard,
+      decoration: InputDecoration(labelText: context.t(label)),
+      validator: (value) {
+        final text = value?.trim() ?? '';
+        if (text.isEmpty) return context.t('Required');
+        if (email && !text.contains('@')) {
+          return context.t('Enter a valid email');
+        }
+        return null;
+      },
+    ),
+  );
+
+  Widget _teamField() => ref
+      .watch(companyAdminTeamListProvider)
+      .when(
+        loading: () => const LinearProgressIndicator(),
+        error: (error, _) => TextButton(
+          onPressed: () => ref.invalidate(companyAdminTeamListProvider),
+          child: Text(context.t('Could not load teams. Tap to retry.')),
+        ),
+        data: (teams) => DropdownButtonFormField<int?>(
+          initialValue: _teamId,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: context.t('Team')),
+          items: [
+            DropdownMenuItem<int?>(child: Text(context.t('No team'))),
+            for (final team in teams)
+              DropdownMenuItem<int?>(value: team.id, child: Text(team.name)),
+          ],
+          onChanged: (value) => _teamId = value,
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.viewInsetsOf(context).bottom + 16,
+      ),
+      child: Form(
+        key: _form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.t('Invite member'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            _field(
+              _email,
+              'Email',
+              keyboard: TextInputType.emailAddress,
+              email: true,
+            ),
+            _field(_name, 'Full name'),
+            _field(_phone, 'Phone', keyboard: TextInputType.phone),
+            DropdownButtonFormField<String>(
+              initialValue: _role,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: context.t('Role')),
+              items: [
+                for (final role in tenantRoles)
+                  DropdownMenuItem(
+                    value: role,
+                    child: Text(context.t(roleLabel(role))),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _role = value!),
+            ),
+            const SizedBox(height: 12),
+            if (_takesTeam) _teamField(),
+            const SizedBox(height: 16),
+            WriteBuilder(
+              builder: (context, run) {
+                var emailSent = false;
+                return FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(64, 48),
+                  ),
+                  onPressed: run == null
+                      ? null
+                      : () {
+                          if (!_form.currentState!.validate()) return;
+                          run(
+                            () async => emailSent = await ref
+                                .read(companyAdminRepositoryProvider)
+                                .createInvite(
+                                  email: _email.text.trim(),
+                                  name: _name.text.trim(),
+                                  phone: _phone.text.trim(),
+                                  role: _role,
+                                  teamId: _takesTeam ? _teamId : null,
+                                ),
+                            onSuccess: () => Navigator.pop(context, emailSent),
+                          );
+                        },
+                  child: Text(context.t('Send invite')),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

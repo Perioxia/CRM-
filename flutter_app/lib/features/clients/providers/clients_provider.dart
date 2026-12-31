@@ -2,14 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/data/models/client.dart';
 import 'package:perioxia_crm/data/repositories/client_repository.dart';
 
-final clientsProvider =
-    FutureProvider.autoDispose<List<Client>>((ref) async {
-  final repo = ref.read(clientRepositoryProvider);
-  return repo.getClients(limit: 50);
-});
+final clientDetailProvider = FutureProvider.autoDispose
+    .family<ClientDetail, int>(
+      (ref, id) => ref.watch(clientRepositoryProvider).getClient(id),
+    );
 
-final clientDetailProvider =
-    FutureProvider.autoDispose.family<Client, int>((ref, id) async {
-  final repo = ref.read(clientRepositoryProvider);
-  return repo.getClientById(id);
-});
+final clientChurnProvider = FutureProvider.autoDispose.family<Churn, int>(
+  (ref, id) => ref.watch(clientRepositoryProvider).getChurn(id),
+);
+
+final accountOptionsProvider = FutureProvider.autoDispose<List<AccountOption>>(
+  (ref) => ref.watch(clientRepositoryProvider).getAccounts(),
+);

@@ -1,0 +1,35 @@
+{
+ "employee": {
+  "id": 3,
+  "formatted_id": "BGP003",
+  "name": "QA Sales",
+  "email": "qa-sales@manualtest.local",
+  "phone": null,
+  "role": "sales",
+  "team": "QA Alpha",
+  "status": "active"
+ },
+ "performance": {
+  "leads": 30,
+  "converted": 0
+ },
+ "trends": {
+  "sales": [
+   0,
+   0
+  ],
+  "conversion": [
+   0,
+   0
+  ],
+  "activity": [
+   0,
+   0
+  ]
+ },
+ "team_performance": {
+  "leads": 45,
+  "converted": 0,
+  "avg_leads_per_member": 9.0
+ }
+}

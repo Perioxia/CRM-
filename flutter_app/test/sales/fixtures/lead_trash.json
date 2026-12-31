@@ -1,0 +1,12 @@
+{
+ "items": [
+  {
+   "id": 46,
+   "name": "Priya Studio 46",
+   "email": "lead46@example.com",
+   "phone": "9876500045",
+   "deleted_at": "2026-12-31T09:45:59.452451Z"
+  }
+ ],
+ "total": 1
+}

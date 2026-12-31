@@ -1,0 +1,9 @@
+{
+ "teams": [
+  {
+   "id": 1,
+   "name": "QA Alpha"
+  }
+ ],
+ "active_team_id": 1
+}

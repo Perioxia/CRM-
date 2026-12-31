@@ -1,0 +1,25 @@
+{
+ "employees": [
+  {
+   "id": "BGP001",
+   "user_id": 1,
+   "name": "QA Admin",
+   "email": "qa-admin@manualtest.local",
+   "role": "Admin",
+   "team": "QA Alpha",
+   "status": "active"
+  },
+  {
+   "id": "BGP002",
+   "user_id": 2,
+   "name": "QA Manager",
+   "email": "qa-manager@manualtest.local",
+   "role": "Manager",
+   "team": "QA Alpha",
+   "status": "active"
+  }
+ ],
+ "total": 5,
+ "skip": 0,
+ "limit": 100
+}

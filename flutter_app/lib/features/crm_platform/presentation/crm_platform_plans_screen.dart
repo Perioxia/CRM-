@@ -1,62 +1,90 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/data/models/admin_platform.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/features/crm_platform/presentation/platform_token_banner.dart';
 import 'package:perioxia_crm/features/crm_platform/providers/crm_platform_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/status_badge.dart';
 
 class CrmPlatformPlansScreen extends ConsumerWidget {
   const CrmPlatformPlansScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(crmPlatformPlansProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Plans',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
-      body: async.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load plans',
+      appBar: AppBar(title: Text(context.t('Plans'))),
+      body: PlatformBody(
+        child: AsyncView<List<PlatformPlan>>(
+          value: ref.watch(crmPlatformPlansProvider),
           onRetry: () => ref.invalidate(crmPlatformPlansProvider),
-        ),
-        data: (d) {
-          final plans = List<Map<String, dynamic>>.from(d['plans'] ?? []);
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(crmPlatformPlansProvider),
-            child: ListView.builder(
+          isEmpty: (plans) => plans.isEmpty,
+          emptyTitle: 'No plans set up',
+          emptyIcon: Icons.workspace_premium_outlined,
+          data: (plans) => RefreshIndicator(
+            onRefresh: () => ref.refresh(crmPlatformPlansProvider.future),
+            child: ListView(
               padding: const EdgeInsets.all(16),
-              itemCount: plans.length,
-              itemBuilder: (_, i) {
-                final p = plans[i];
-                final storage = p['max_storage_gb'];
-                final storageLabel =
-                    storage == null ? 'Unlimited' : '${storage} GB';
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    title: Text(
-                      p['name']?.toString() ?? 'Plan',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+              children: [
+                for (final plan in plans)
+                  AdminCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              plan.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            StatusBadge(
+                              label: plan.isActive ? 'Active' : 'Disabled',
+                            ),
+                          ],
+                        ),
+                        Text(
+                          context.t('{price} a month', {
+                            'price': plan.currency == 'INR'
+                                ? formatInr(plan.price)
+                                : '${plan.currency} ${plan.price}',
+                          }),
+                        ),
+                        Muted(
+                          [
+                            context.t('{count} users', {
+                              'count': plan.maxUsers,
+                            }),
+                            context.t('{count} teams', {
+                              'count': plan.maxTeams,
+                            }),
+                          ].join(' · '),
+                        ),
+                        Muted(
+                          context.t('Storage: {value}', {
+                            'value': plan.maxStorageGb == null
+                                ? context.t('Unlimited')
+                                : '${plan.maxStorageGb} GB',
+                          }),
+                        ),
+                        Muted(
+                          context.t('API requests a day: {value}', {
+                            'value':
+                                plan.maxApiRequests ?? context.t('Unlimited'),
+                          }),
+                        ),
+                      ],
                     ),
-                    subtitle: Text(
-                      '\$${p['price_monthly'] ?? '-'} / month · '
-                      'Users ${p['max_users'] ?? '-'} · '
-                      'Teams ${p['max_teams'] ?? '-'} · '
-                      'Storage $storageLabel',
-                      style: const TextStyle(color: AppColors.textSecondary),
-                    ),
-                    trailing: (p['is_active'] == true)
-                        ? const Icon(Icons.verified, color: Colors.green)
-                        : const Icon(Icons.block, color: AppColors.textMuted),
                   ),
-                );
-              },
+              ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

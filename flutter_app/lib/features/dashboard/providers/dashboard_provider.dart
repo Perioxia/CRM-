@@ -1,89 +1,115 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:perioxia_crm/data/models/lead.dart';
+import 'package:perioxia_crm/data/models/sales_json.dart';
 
-List<Map<String, dynamic>> _mapList(dynamic raw) {
-  if (raw is! List) return [];
-  return raw
-      .map((e) => Map<String, dynamic>.from(e as Map))
-      .toList(growable: false);
-}
+typedef PriorityTask = ({int id, String title, String? dueDate, bool overdue});
 
+typedef Slice = ({String label, int count});
+
+/// `GET /api/leads/dashboard`.
 class DashboardData {
+  const DashboardData({
+    required this.totalLeads,
+    required this.closedLeads,
+    required this.lostLeads,
+    required this.activeLeads,
+    required this.stalledLeads,
+    required this.conversionRate,
+    required this.totalRevenue,
+    required this.paidRevenue,
+    required this.outstandingRevenue,
+    required this.myOrders,
+    required this.myRevenue,
+    required this.tasksCompleted,
+    required this.tasksInProgress,
+    required this.tasksOverdue,
+    required this.newLeadsThisWeek,
+    required this.tasksDoneThisWeek,
+    required this.priorityTasks,
+    required this.leadsByStatus,
+    required this.leadsBySource,
+  });
+
   final int totalLeads;
   final int closedLeads;
-  final int conversionRate;
-  final double totalRevenue;
-  final double paidRevenue;
-  final double outstandingRevenue;
   final int lostLeads;
   final int activeLeads;
   final int stalledLeads;
-  final double myRevenue;
+  final int conversionRate;
+  final num totalRevenue;
+  final num paidRevenue;
+  final num outstandingRevenue;
   final int myOrders;
-  final int taskCompleted;
-  final int taskInProgress;
-  final int taskOverdue;
+  final num myRevenue;
+  final int tasksCompleted;
+  final int tasksInProgress;
+  final int tasksOverdue;
   final int newLeadsThisWeek;
   final int tasksDoneThisWeek;
-  final List<Map<String, dynamic>> priorityTasks;
-  final List<Map<String, dynamic>> leadsByStatus;
-  final List<Map<String, dynamic>> leadsBySource;
+  final List<PriorityTask> priorityTasks;
+  final List<Slice> leadsByStatus;
+  final List<Slice> leadsBySource;
 
-  const DashboardData({
-    this.totalLeads = 0,
-    this.closedLeads = 0,
-    this.conversionRate = 0,
-    this.totalRevenue = 0,
-    this.paidRevenue = 0,
-    this.outstandingRevenue = 0,
-    this.lostLeads = 0,
-    this.activeLeads = 0,
-    this.stalledLeads = 0,
-    this.myRevenue = 0,
-    this.myOrders = 0,
-    this.taskCompleted = 0,
-    this.taskInProgress = 0,
-    this.taskOverdue = 0,
-    this.newLeadsThisWeek = 0,
-    this.tasksDoneThisWeek = 0,
-    this.priorityTasks = const [],
-    this.leadsByStatus = const [],
-    this.leadsBySource = const [],
-  });
+  factory DashboardData.fromJson(Map<String, dynamic> json) {
+    final metrics = jsonObject(json['metrics']);
+    final tasks = jsonObject(json['task_metrics']);
+    final activity = jsonObject(json['activity']);
+
+    final byStatus = <String, int>{};
+    for (final row in json['leadsByStatus'] as List) {
+      final slice = jsonObject(row);
+      final status = normalizeLeadStatus(slice['status']);
+      byStatus[status] = (byStatus[status] ?? 0) + (slice['count'] as int);
+    }
+
+    return DashboardData(
+      totalLeads: metrics['total_leads'] as int,
+      closedLeads: metrics['closed_leads'] as int,
+      lostLeads: metrics['lost_leads'] as int,
+      activeLeads: metrics['active_leads'] as int,
+      stalledLeads: metrics['stalled_leads'] as int,
+      conversionRate: metrics['conversion_rate'] as int,
+      totalRevenue: metrics['total_revenue'] as num,
+      paidRevenue: metrics['paid_revenue'] as num,
+      outstandingRevenue: metrics['outstanding_revenue'] as num,
+      myOrders: metrics['my_orders'] as int,
+      myRevenue: metrics['my_revenue'] as num,
+      tasksCompleted: tasks['completed'] as int,
+      tasksInProgress: tasks['in_progress'] as int,
+      tasksOverdue: tasks['overdue'] as int,
+      newLeadsThisWeek: activity['new_leads_this_week'] as int,
+      tasksDoneThisWeek: activity['tasks_done_this_week'] as int,
+      priorityTasks: jsonRows(
+        json['priority_tasks'],
+        (row) => (
+          id: row['id'] as int,
+          title: row['title'] as String,
+          dueDate: row['dueDate'] as String?,
+          overdue: row['statusReason'] == 'OVERDUE',
+        ),
+      ),
+      leadsByStatus: [
+        for (final entry in byStatus.entries)
+          (label: entry.key, count: entry.value),
+      ]..sort((a, b) => b.count - a.count),
+      leadsBySource: jsonRows(
+        json['leadsBySource'],
+        (row) => (label: row['source'] as String, count: row['count'] as int),
+      )..sort((a, b) => b.count - a.count),
+    );
+  }
 }
 
-final dashboardProvider =
-    FutureProvider.autoDispose<DashboardData>((ref) async {
-  final api = ref.read(apiClientProvider);
-  final response = await api.get(ApiEndpoints.leadsDashboard);
-  final data = response.data;
-  final metrics = data['metrics'] ?? {};
-  final taskMetrics = data['task_metrics'] ?? {};
-  final activity = data['activity'] ?? {};
-
-  return DashboardData(
-    totalLeads: metrics['total_leads'] ?? 0,
-    closedLeads: metrics['closed_leads'] ?? metrics['converted_leads'] ?? 0,
-    conversionRate: metrics['conversion_rate'] ?? 0,
-    totalRevenue: (metrics['total_revenue'] as num?)?.toDouble() ?? 0,
-    paidRevenue: (metrics['paid_revenue'] as num?)?.toDouble() ?? 0,
-    outstandingRevenue: (metrics['outstanding_revenue'] as num?)?.toDouble() ?? 0,
-    lostLeads: metrics['lost_leads'] ?? 0,
-    activeLeads: metrics['active_leads'] ?? 0,
-    stalledLeads: metrics['stalled_leads'] ?? 0,
-    myRevenue: (metrics['my_revenue'] as num?)?.toDouble() ?? 0,
-    myOrders: metrics['my_orders'] ?? 0,
-    taskCompleted: taskMetrics['completed'] ?? 0,
-    taskInProgress: taskMetrics['in_progress'] ?? 0,
-    taskOverdue: taskMetrics['overdue'] ?? 0,
-    newLeadsThisWeek: activity['new_leads_this_week'] ?? 0,
-    tasksDoneThisWeek: activity['tasks_done_this_week'] ?? 0,
-    priorityTasks:
-        List<Map<String, dynamic>>.from(data['priority_tasks'] ?? []),
-    leadsByStatus: _mapList(
-        data['leadsByStatus'] ?? data['leads_by_status']),
-    leadsBySource: _mapList(
-        data['leadsBySource'] ?? data['leads_by_source']),
-  );
-});
+/// The argument is the server's `period`: week, month, year, or null for all time.
+final dashboardProvider = FutureProvider.autoDispose
+    .family<DashboardData, String?>((ref, period) async {
+      final response = await ref
+          .watch(apiClientProvider)
+          .get(
+            ApiEndpoints.leadsDashboard,
+            queryParameters: {'period': ?period},
+          );
+      return DashboardData.fromJson(jsonObject(response.data));
+    });

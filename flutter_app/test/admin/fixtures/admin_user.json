@@ -1,0 +1,14 @@
+{
+ "id": 3,
+ "formatted_id": "BGP003",
+ "name": "QA Sales",
+ "email": "qa-sales@manualtest.local",
+ "phone": null,
+ "twilio_phone_number": null,
+ "twilio_ring_mobile": null,
+ "role": "sales",
+ "team": "QA Alpha",
+ "team_id": 1,
+ "status": "active",
+ "created_at": "2026-12-31T09:41:57.948508+00:00"
+}

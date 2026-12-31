@@ -1,0 +1,39 @@
+{
+ "items": [
+  {
+   "name": "Neel Motors",
+   "email": "c3@example.com",
+   "phone": "9712300003",
+   "company": "Neel Motors",
+   "address": "Baner, Pune",
+   "gstin": null,
+   "id": 4,
+   "created_at": "2026-12-31",
+   "total_invoices": 0,
+   "total_revenue": 0.0,
+   "assigned_to_id": 3,
+   "assigned_to_name": "QA Sales",
+   "account_id": 1,
+   "account_name": "Sahyadri Hospitals"
+  },
+  {
+   "name": "Blue Lotus",
+   "email": "c2@example.com",
+   "phone": "9712300002",
+   "company": "Blue Lotus",
+   "address": "Baner, Pune",
+   "gstin": null,
+   "id": 3,
+   "created_at": "2026-12-31",
+   "total_invoices": 0,
+   "total_revenue": 0.0,
+   "assigned_to_id": 3,
+   "assigned_to_name": "QA Sales",
+   "account_id": 3,
+   "account_name": "Blue Lotus Interiors"
+  }
+ ],
+ "total": 4,
+ "skip": 0,
+ "limit": 100
+}

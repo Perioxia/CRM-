@@ -1,0 +1,14 @@
+[
+ {
+  "slug": "stock_register",
+  "name": "Stock Register",
+  "can_view": true,
+  "can_edit": true
+ },
+ {
+  "slug": "payments_made",
+  "name": "Payments Made",
+  "can_view": true,
+  "can_edit": true
+ }
+]

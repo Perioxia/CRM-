@@ -1,0 +1,26 @@
+{
+ "plans": [
+  {
+   "id": 1,
+   "name": "Starter",
+   "price_monthly": 29.0,
+   "currency": "INR",
+   "max_users": 10,
+   "max_teams": 3,
+   "max_storage_gb": 20,
+   "max_api_requests_per_day": 1000,
+   "is_active": true
+  },
+  {
+   "id": 2,
+   "name": "Growth",
+   "price_monthly": 79.0,
+   "currency": "INR",
+   "max_users": 50,
+   "max_teams": 15,
+   "max_storage_gb": 200,
+   "max_api_requests_per_day": 10000,
+   "is_active": true
+  }
+ ]
+}

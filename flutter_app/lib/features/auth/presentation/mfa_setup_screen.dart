@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/network/api_exception.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/repositories/auth_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 
@@ -34,15 +36,18 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
     });
     try {
       final token = ref.read(authProvider).setupToken;
-      final data = await ref.read(authRepositoryProvider).twoFactorSetup(setupToken: token);
+      final data = await ref
+          .read(authRepositoryProvider)
+          .twoFactorSetup(setupToken: token);
+      if (!mounted) return;
       setState(() {
-        _secret = data['secret'] as String?;
-        _otpauth = data['otpauth_uri'] as String?;
+        _secret = data['secret'] as String;
+        _otpauth = data['otpauth_uri'] as String;
       });
     } catch (e) {
-      setState(() => _error = 'Could not start 2FA setup.');
+      if (mounted) setState(() => _error = errorMessage(e));
     } finally {
-      setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -58,15 +63,14 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
     });
     try {
       final token = ref.read(authProvider).setupToken;
-      final codes = await ref.read(authRepositoryProvider).twoFactorConfirm(
-            code: code,
-            setupToken: token,
-          );
-      setState(() => _recovery = codes);
+      final codes = await ref
+          .read(authRepositoryProvider)
+          .twoFactorConfirm(code: code, setupToken: token);
+      if (mounted) setState(() => _recovery = codes);
     } catch (e) {
-      setState(() => _error = 'Invalid code. Try again.');
+      if (mounted) setState(() => _error = errorMessage(e));
     } finally {
-      setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -79,8 +83,9 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Enable two-factor'),
+        title: Text(context.t('Enable two-factor')),
         leading: IconButton(
+          tooltip: context.t('Back to sign in'),
           icon: const Icon(Icons.arrow_back),
           onPressed: _done,
         ),
@@ -92,38 +97,66 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text(_error!, style: const TextStyle(color: AppColors.error)),
+                child: Text(
+                  context.t(_error!),
+                  style: TextStyle(color: context.desk.error),
+                ),
               ),
             if (_recovery != null) ...[
-              const Text(
-                'Save these recovery codes. You will not see them again. Then sign in with your authenticator.',
+              Text(
+                context.t(
+                  'Save these recovery codes. You will not see them again. Then sign in with your authenticator.',
+                ),
               ),
               const SizedBox(height: 12),
-              SelectableText(_recovery!.join('\n'), style: const TextStyle(fontFamily: 'monospace')),
+              SelectableText(
+                _recovery!.join('\n'),
+                style: const TextStyle(fontFamily: 'monospace'),
+              ),
               const SizedBox(height: 20),
-              FilledButton(onPressed: _done, child: const Text('Back to sign in')),
+              FilledButton(
+                onPressed: _done,
+                child: Text(context.t('Back to sign in')),
+              ),
             ] else if (_secret == null) ...[
-              const Text('Your company requires two-factor authentication before you can sign in.'),
+              Text(
+                context.t(
+                  'Your company requires two-factor authentication before you can sign in.',
+                ),
+              ),
               const SizedBox(height: 20),
               FilledButton(
                 onPressed: _busy ? null : _start,
                 child: _busy
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: context.desk.btnFg,
+                        ),
                       )
-                    : const Text('Generate secret'),
+                    : Text(context.t('Generate secret')),
               ),
             ] else ...[
-              const Text('Add this secret to Google Authenticator or any TOTP app, then enter a code.'),
+              Text(
+                context.t(
+                  'Add this secret to Google Authenticator or any TOTP app, then enter a code.',
+                ),
+              ),
               const SizedBox(height: 12),
-              SelectableText(_secret!, style: const TextStyle(fontFamily: 'monospace', letterSpacing: 1.2)),
+              SelectableText(
+                _secret!,
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  letterSpacing: 1.2,
+                ),
+              ),
               TextButton(
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: _secret!));
                 },
-                child: const Text('Copy secret'),
+                child: Text(context.t('Copy secret')),
               ),
               if (_otpauth != null) ...[
                 const SizedBox(height: 8),
@@ -134,12 +167,15 @@ class _MfaSetupScreenState extends ConsumerState<MfaSetupScreen> {
                 controller: _codeCtrl,
                 keyboardType: TextInputType.number,
                 maxLength: 6,
-                decoration: const InputDecoration(labelText: '6-digit code', counterText: ''),
+                decoration: InputDecoration(
+                  labelText: context.t('6-digit code'),
+                  counterText: '',
+                ),
               ),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: _busy ? null : _confirm,
-                child: const Text('Confirm'),
+                child: Text(context.t('Confirm')),
               ),
             ],
           ],

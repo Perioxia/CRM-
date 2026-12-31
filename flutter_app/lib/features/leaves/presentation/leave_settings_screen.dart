@@ -1,280 +1,214 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:perioxia_crm/core/constants/api_endpoints.dart';
-import 'package:perioxia_crm/core/network/api_client.dart';
-import 'package:perioxia_crm/core/network/api_exception.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/admin_leave.dart';
+import 'package:perioxia_crm/data/repositories/leave_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
+import 'package:perioxia_crm/shared/widgets/status_badge.dart';
 
-final _leavesProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  final r = await api.get(ApiEndpoints.leaves);
-  return Map<String, dynamic>.from(r.data as Map);
-});
-
-class LeaveSettingsScreen extends ConsumerWidget {
+class LeaveSettingsScreen extends ConsumerStatefulWidget {
   const LeaveSettingsScreen({super.key});
 
-  bool _canApprove(String? role) {
-    return role == 'manager' || role == 'admin' || role == 'md';
+  @override
+  ConsumerState<LeaveSettingsScreen> createState() =>
+      _LeaveSettingsScreenState();
+}
+
+class _LeaveSettingsScreenState extends ConsumerState<LeaveSettingsScreen> {
+  late final _leaves = PagedListController<Leave>(
+    (skip, limit) =>
+        ref.read(leaveRepositoryProvider).leaves(skip: skip, limit: limit),
+  );
+
+  @override
+  void dispose() {
+    _leaves.dispose();
+    super.dispose();
+  }
+
+  Future<void> _request() async {
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const _RequestSheet(),
+    );
+    if (sent != true || !mounted) return;
+    showNote(context, context.t('Leave request submitted'));
+    await _leaves.refresh();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
-    final async = ref.watch(_leavesProvider);
-    final approve = _canApprove(user?.role);
-
+    final approver = const {'manager', 'admin', 'md'}.contains(user?.role);
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text('Leave requests'),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: user?.companyId == null
-            ? null
-            : () => _openRequestSheet(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('Request leave'),
-      ),
-      body: async.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load leaves',
-          onRetry: () => ref.invalidate(_leavesProvider),
-        ),
-        data: (data) {
-          final items =
-              List<Map<String, dynamic>>.from(data['items'] ?? []);
-          if (items.isEmpty) {
-            return Center(
-              child: Text('No leave requests yet',
-                  style: TextStyle(color: AppColors.textMuted)),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(_leavesProvider),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              itemBuilder: (_, i) {
-                final it = items[i];
-                final id = it['id'] as int;
-                final status = it['status']?.toString() ?? '';
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                it['user_name']?.toString() ?? '—',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: status == 'Approved'
-                                    ? AppColors.success.withOpacity(0.12)
-                                    : status == 'Rejected'
-                                        ? AppColors.error.withOpacity(0.12)
-                                        : AppColors.warning.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                status,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: status == 'Approved'
-                                      ? AppColors.success
-                                      : status == 'Rejected'
-                                          ? AppColors.error
-                                          : AppColors.warning,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${it['from_date'] ?? '—'} → ${it['to_date'] ?? '—'}',
-                          style: TextStyle(
-                              fontSize: 13, color: AppColors.textSecondary),
-                        ),
-                        if ((it['reason'] ?? '').toString().isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(it['reason'].toString(),
-                              style: const TextStyle(fontSize: 13)),
-                        ],
-                        if (approve && status == 'Pending') ...[
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              TextButton(
-                                onPressed: () => _approve(
-                                    context, ref, id, 'Approved'),
-                                child: const Text('Approve'),
-                              ),
-                              TextButton(
-                                onPressed: () => _approve(
-                                    context, ref, id, 'Rejected'),
-                                child: Text('Reject',
-                                    style: TextStyle(color: AppColors.error)),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-              },
+      appBar: AppBar(title: Text(context.t('Leave requests'))),
+      floatingActionButton: user?.companyId == null
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _request,
+              icon: const Icon(Icons.add),
+              label: Text(context.t('Request leave')),
             ),
-          );
-        },
+      body: PagedListView<Leave>(
+        controller: _leaves,
+        emptyTitle: 'No leave requests yet',
+        emptyIcon: Icons.event_busy_outlined,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+        itemBuilder: (context, leave) => AdminCard(
+          key: ValueKey(leave.id),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    leave.userName,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  StatusBadge(label: leave.status),
+                ],
+              ),
+              Muted('${formatDate(leave.from)} → ${formatDate(leave.to)}'),
+              if (leave.reason?.isNotEmpty ?? false) Text(leave.reason!),
+              if (approver &&
+                  leave.status == 'Pending' &&
+                  leave.userId != user?.id)
+                _decisions(context, leave),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Future<void> _approve(
-      BuildContext context, WidgetRef ref, int id, String status) async {
-    try {
-      final api = ref.read(apiClientProvider);
-      await api.post(
-        ApiEndpoints.leaveApprove(id),
-        data: {'status': status},
+  Widget _decisions(BuildContext context, Leave leave) => WriteBuilder(
+    builder: (context, run) {
+      Future<void> decide(String status) async {
+        final approve = status == 'Approved';
+        final ok = await confirmAction(
+          context,
+          title: context.t(approve ? 'Approve leave?' : 'Reject leave?'),
+          message: context.t('{name}: {from} to {to}.', {
+            'name': leave.userName,
+            'from': formatDate(leave.from),
+            'to': formatDate(leave.to),
+          }),
+          confirm: context.t(approve ? 'Approve' : 'Reject'),
+          destructive: !approve,
+        );
+        if (!ok || !context.mounted) return;
+        await run!(
+          () => ref.read(leaveRepositoryProvider).decide(leave.id, status),
+          success: status,
+          onSuccess: _leaves.refresh,
+        );
+      }
+
+      return Wrap(
+        spacing: 8,
+        children: [
+          TextButton(
+            onPressed: run == null ? null : () => decide('Approved'),
+            child: Text(context.t('Approve')),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: context.desk.error),
+            onPressed: run == null ? null : () => decide('Rejected'),
+            child: Text(context.t('Reject')),
+          ),
+        ],
       );
-      ref.invalidate(_leavesProvider);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Marked as $status')),
-        );
-      }
-    } on DioException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content:
-                  Text(ApiException.fromDioError(e).message)),
-        );
-      }
-    }
+    },
+  );
+}
+
+class _RequestSheet extends ConsumerStatefulWidget {
+  const _RequestSheet();
+
+  @override
+  ConsumerState<_RequestSheet> createState() => _RequestSheetState();
+}
+
+class _RequestSheetState extends ConsumerState<_RequestSheet> {
+  final _reason = TextEditingController();
+  late DateTimeRange _range = DateTimeRange(
+    start: DateUtils.dateOnly(DateTime.now()),
+    end: DateUtils.dateOnly(DateTime.now()),
+  );
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
   }
 
-  Future<void> _openRequestSheet(BuildContext context, WidgetRef ref) async {
-    final reasonCtrl = TextEditingController();
-    final now = DateTime.now();
-    DateTimeRange? range = DateTimeRange(
-      start: now,
-      end: now.add(const Duration(days: 1)),
-    );
-
-    final result = await showModalBottomSheet<Map<String, dynamic>?>(
+  Future<void> _pick() async {
+    final year = DateTime.now().year;
+    final range = await showDateRangePicker(
       context: context,
-      isScrollControlled: true,
-      builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-          ),
-          child: StatefulBuilder(
-            builder: (ctx, setSt) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('New leave request',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 12),
-                  ListTile(
-                    title: Text(
-                      '${DateFormat.yMMMd().format(range!.start)} – ${DateFormat.yMMMd().format(range!.end)}',
-                    ),
-                    trailing: const Icon(Icons.date_range),
-                    onTap: () async {
-                      final r = await showDateRangePicker(
-                        context: ctx,
-                        firstDate: DateTime(now.year - 1),
-                        lastDate: DateTime(now.year + 2),
-                        initialDateRange: range,
-                      );
-                      if (r != null) setSt(() => range = r);
-                    },
-                  ),
-                  TextField(
-                    controller: reasonCtrl,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Reason (optional)',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(ctx, {
-                      'range': range,
-                      'reason': reasonCtrl.text.trim(),
-                    }),
-                    child: const Text('Submit'),
-                  ),
-                ],
-              );
-            },
-          ),
-        );
-      },
+      firstDate: DateTime(year - 1),
+      lastDate: DateTime(year + 2, 12, 31),
+      initialDateRange: _range,
     );
-    reasonCtrl.dispose();
-    if (result == null) return;
-    final picked = result['range'] as DateTimeRange?;
-    if (picked == null) return;
-    final reasonStr = result['reason'] as String? ?? '';
+    if (range != null && mounted) setState(() => _range = range);
+  }
 
-    try {
-      final api = ref.read(apiClientProvider);
-      await api.post(
-        ApiEndpoints.leaves,
-        data: {
-          'from_date': picked.start.toUtc().toIso8601String(),
-          'to_date': picked.end.toUtc().toIso8601String(),
-          if (reasonStr.isNotEmpty) 'reason': reasonStr,
-        },
-      );
-      ref.invalidate(_leavesProvider);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Leave request submitted')),
-        );
-      }
-    } on DioException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content:
-                  Text(ApiException.fromDioError(e).message)),
-        );
-      }
-    }
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.viewInsetsOf(context).bottom + 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            context.t('New leave request'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              '${formatDate(_range.start)} → ${formatDate(_range.end)}',
+            ),
+            subtitle: Text(context.t('Change dates')),
+            trailing: const Icon(Icons.date_range),
+            onTap: _pick,
+          ),
+          TextField(
+            controller: _reason,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: context.t('Reason (optional)'),
+            ),
+          ),
+          const SizedBox(height: 16),
+          WriteButton(
+            label: 'Submit request',
+            write: () => ref
+                .read(leaveRepositoryProvider)
+                .request(
+                  from: _range.start,
+                  to: _range.end,
+                  reason: _reason.text.trim(),
+                ),
+            onSuccess: () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
+    );
   }
 }

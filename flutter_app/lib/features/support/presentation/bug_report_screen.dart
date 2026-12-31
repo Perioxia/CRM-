@@ -1,13 +1,76 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
-import 'package:perioxia_crm/core/network/api_exception.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
-/// POST `/api/bug-report` — message + category (optional attachments can be added later).
+const _categories = [
+  'Bug',
+  'UI Issue',
+  'Feature Request',
+  'Performance',
+  'Other',
+];
+const _maxFiles = 5;
+const _maxFileBytes = 10 * 1024 * 1024;
+const _minChars = 10;
+
+class BugReportFile {
+  const BugReportFile({
+    required this.name,
+    required this.size,
+    required this.open,
+  });
+
+  final String name;
+  final int size;
+  final Stream<List<int>> Function() open;
+}
+
+/// Screenshots and screen recordings chosen by the person.
+final bugReportPickerProvider =
+    Provider<Future<List<BugReportFile>> Function()>(
+      (ref) => () async {
+        final picked = await FilePicker.pickFiles(type: FileType.media);
+        return [
+          for (final file in picked)
+            BugReportFile(
+              name: file.name,
+              size: await file.length() ?? 0,
+              open: file.readAsByteStream,
+            ),
+        ];
+      },
+    );
+
+/// Returns the server's answer.
+Future<String> sendBugReport(
+  ApiClient api, {
+  required String message,
+  required String category,
+  required List<BugReportFile> files,
+}) async {
+  final form = FormData.fromMap({'message': message, 'category': category});
+  for (final file in files) {
+    form.files.add(
+      MapEntry(
+        'files',
+        MultipartFile.fromStream(file.open, file.size, filename: file.name),
+      ),
+    );
+  }
+  final response = await api.post<dynamic>(
+    ApiEndpoints.bugReport,
+    data: form,
+    options: Options(receiveTimeout: const Duration(seconds: 90)),
+  );
+  return (response.data as Map<String, dynamic>)['message'] as String;
+}
+
 class BugReportScreen extends ConsumerStatefulWidget {
   const BugReportScreen({super.key});
 
@@ -16,111 +79,148 @@ class BugReportScreen extends ConsumerStatefulWidget {
 }
 
 class _BugReportScreenState extends ConsumerState<BugReportScreen> {
-  final _messageCtrl = TextEditingController();
-  String _category = 'Bug';
-  bool _sending = false;
-  String? _error;
-  String? _success;
+  final _message = TextEditingController();
+  final _files = <BugReportFile>[];
+  String _category = _categories.first;
+  String? _problem;
 
-  static const _categories = ['Bug', 'Feature', 'UI', 'Performance', 'Other'];
+  /// The server's answer to the last report.
+  String? _sent;
 
   @override
   void dispose() {
-    _messageCtrl.dispose();
+    _message.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final msg = _messageCtrl.text.trim();
-    if (msg.length < 10) {
-      setState(() => _error = 'Please enter at least 10 characters.');
+  Future<void> _pick() async {
+    final List<BugReportFile> picked;
+    try {
+      picked = await ref.read(bugReportPickerProvider)();
+    } catch (error) {
+      debugPrint('Picking files failed: ${error.runtimeType}');
+      if (mounted) setState(() => _problem = 'Could not read the file');
       return;
     }
+    if (!mounted) return;
     setState(() {
-      _sending = true;
-      _error = null;
-      _success = null;
+      _problem = null;
+      for (final file in picked) {
+        if (file.size > _maxFileBytes) {
+          _problem = 'Each file must be 10 MB or less.';
+        } else if (_files.length >= _maxFiles) {
+          _problem = 'At most 5 files can be attached.';
+        } else {
+          _files.add(file);
+        }
+      }
     });
-    try {
-      final api = ref.read(apiClientProvider);
-      final form = FormData.fromMap({
-        'message': msg,
-        'category': _category,
-      });
-      await api.post(ApiEndpoints.bugReport, data: form);
-      if (!mounted) return;
-      setState(() {
-        _success = 'Report sent. Thank you!';
-        _messageCtrl.clear();
-      });
-    } on DioException catch (e) {
-      setState(() => _error = ApiException.fromDioError(e).message);
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
   }
+
+  Future<void> _submit() async {
+    setState(() => _sent = null);
+    _sent = await sendBugReport(
+      ref.read(apiClientProvider),
+      message: _message.text.trim(),
+      category: _category,
+      files: _files,
+    );
+  }
+
+  void _clear() => setState(() {
+    _message.clear();
+    _files.clear();
+    _category = _categories.first;
+  });
 
   @override
   Widget build(BuildContext context) {
+    final ready = _message.text.trim().length >= _minChars;
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text('Report an issue'),
-      ),
+      appBar: AppBar(title: Text(context.t('Report a Bug'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Describe what went wrong or what you need. Reports are emailed to the product team.',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            context.t("Found something broken? Let us know and we'll fix it."),
+            style: TextStyle(fontSize: 13, color: context.desk.textSecondary),
           ),
           const SizedBox(height: 16),
-          if (_error != null)
+          if (_sent != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text(_error!,
-                  style: const TextStyle(color: AppColors.error, fontSize: 13)),
+              child: Text(
+                context.t(_sent!),
+                style: TextStyle(color: context.desk.success),
+              ),
             ),
-          if (_success != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(_success!,
-                  style: const TextStyle(color: AppColors.success, fontSize: 13)),
-            ),
-          DropdownButtonFormField<String>(
-            value: _category,
-            decoration: const InputDecoration(labelText: 'Category'),
-            items: _categories
-                .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                .toList(),
-            onChanged: (v) => setState(() => _category = v ?? 'Bug'),
+          Text(context.t('Category')),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final category in _categories)
+                ChoiceChip(
+                  label: Text(context.t(category)),
+                  selected: _category == category,
+                  onSelected: (_) => setState(() => _category = category),
+                ),
+            ],
           ),
           const SizedBox(height: 16),
           TextField(
-            controller: _messageCtrl,
+            controller: _message,
             minLines: 6,
             maxLines: 12,
-            decoration: const InputDecoration(
-              labelText: 'Details',
+            maxLength: 5000,
+            onChanged: (_) => setState(() => _sent = null),
+            decoration: InputDecoration(
+              labelText: context.t('Describe the Issue'),
               alignLabelWithHint: true,
-              hintText: 'Steps to reproduce, expected vs actual…',
-              border: OutlineInputBorder(),
+              helperText: context.t('At least 10 characters.'),
             ),
           ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _sending ? null : _submit,
-            child: _sending
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
-                : const Text('Submit report'),
+          const SizedBox(height: 12),
+          for (final file in _files)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.attach_file),
+              title: Text(
+                file.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: IconButton(
+                tooltip: context.t('Remove file'),
+                onPressed: () => setState(() => _files.remove(file)),
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          OutlinedButton.icon(
+            onPressed: _files.length >= _maxFiles ? null : _pick,
+            icon: const Icon(Icons.add_photo_alternate_outlined),
+            label: Text(context.t('Add screenshots or videos')),
           ),
+          if (_problem != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                context.t(_problem!),
+                style: TextStyle(fontSize: 12, color: context.desk.error),
+              ),
+            ),
+          const SizedBox(height: 20),
+          if (ready)
+            WriteButton(
+              label: 'Submit Bug Report',
+              write: _submit,
+              onSuccess: _clear,
+            )
+          else
+            FilledButton(
+              onPressed: null,
+              child: Text(context.t('Submit Bug Report')),
+            ),
         ],
       ),
     );

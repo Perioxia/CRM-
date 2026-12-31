@@ -1,0 +1,25 @@
+{
+ "leads": [
+  {
+   "id": 45,
+   "name": "Arjun Logistics 45",
+   "company": "Logistics & Co",
+   "status": "Active",
+   "assigned_to": "QA Sales",
+   "assigned_to_id": 3,
+   "created_at": "2026-12-31"
+  },
+  {
+   "id": 44,
+   "name": "Sana Foods 44",
+   "company": "Foods & Co",
+   "status": "Active",
+   "assigned_to": "QA Sales",
+   "assigned_to_id": 3,
+   "created_at": "2026-12-31"
+  }
+ ],
+ "total": 45,
+ "skip": 0,
+ "limit": 100
+}

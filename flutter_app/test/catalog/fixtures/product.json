@@ -1,0 +1,14 @@
+{
+ "id": 1,
+ "name": "AC service visit",
+ "sku": "SV-01",
+ "kind": "service",
+ "billing_interval": null,
+ "unit": "nos",
+ "unit_price": 1499.0,
+ "tax_rate": 18.0,
+ "hsn": "9987",
+ "stock_item_id": null,
+ "stock_quantity": null,
+ "is_active": true
+}

@@ -1,121 +1,112 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:perioxia_crm/data/models/catalog_json.dart';
+import 'package:perioxia_crm/data/models/invoice.dart';
+import 'package:perioxia_crm/data/repositories/catalog_repository.dart';
 
-final purchaseRepositoryProvider = Provider<PurchaseRepository>((ref) {
-  return PurchaseRepository(ref.read(apiClientProvider));
+final purchaseRepositoryProvider = Provider<PurchaseRepository>(
+  (ref) => PurchaseRepository(ref.watch(apiClientProvider)),
+);
+
+typedef PurchaseInvoicePage = ({
+  List<InvoiceRow> items,
+  int total,
+  InvoiceSummary summary,
 });
 
 class PurchaseRepository {
-  final ApiClient _api;
-
   PurchaseRepository(this._api);
 
-  Future<Map<String, dynamic>> getDashboard() async {
-    final r = await _api.get(ApiEndpoints.purchaseDashboard);
-    return Map<String, dynamic>.from(r.data);
+  final ApiClient _api;
+
+  Future<Map<String, dynamic>> _get(
+    String path, [
+    Map<String, dynamic>? query,
+  ]) async {
+    final response = await _api.get(path, queryParameters: query);
+    return jsonObject(response.data);
   }
 
-  Future<Map<String, dynamic>> listSales({
+  Future<PurchaseDashboard> dashboard() async =>
+      PurchaseDashboard.fromJson(await _get(ApiEndpoints.purchaseDashboard));
+
+  Future<PurchaseMonitoring> monitoring() async =>
+      PurchaseMonitoring.fromJson(await _get(ApiEndpoints.purchaseMonitoring));
+
+  Future<CatalogPage<InvoiceRow>> sales({
+    required int skip,
+    required int limit,
     String? status,
-    int skip = 0,
-    int limit = 100,
   }) async {
-    final r = await _api.get(ApiEndpoints.purchaseSales, queryParameters: {
+    final body = await _get(ApiEndpoints.purchaseSales, {
       'skip': skip,
       'limit': limit,
-      if (status != null && status.isNotEmpty) 'status': status,
+      'status': ?status,
     });
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getSale(int saleId) async {
-    final r = await _api.get(ApiEndpoints.purchaseSale(saleId));
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> approveSale(int saleId, {String? notes}) async {
-    final r = await _api.post(
-      ApiEndpoints.purchaseSaleApprove(saleId),
-      queryParameters: {if (notes != null && notes.isNotEmpty) 'notes': notes},
+    return (
+      items: jsonList(body, 'sales').map(InvoiceRow.fromSale).toList(),
+      total: jsonField<int>(body, 'total'),
     );
-    return Map<String, dynamic>.from(r.data);
   }
 
-  Future<Map<String, dynamic>> rejectSale(int saleId, String reason) async {
-    final r = await _api.post(
-      ApiEndpoints.purchaseSaleReject(saleId),
-      queryParameters: {'reason': reason},
-    );
-    return Map<String, dynamic>.from(r.data);
-  }
+  Future<SaleDetail> sale(int id) async =>
+      SaleDetail.fromJson(await _get(ApiEndpoints.purchaseSale(id)));
 
-  Future<Map<String, dynamic>> listInvoices({
+  Future<void> approveSale(int id) =>
+      _api.post(ApiEndpoints.purchaseSaleApprove(id));
+
+  Future<void> rejectSale(int id, String reason) => _api.post(
+    ApiEndpoints.purchaseSaleReject(id),
+    queryParameters: {'reason': reason},
+  );
+
+  Future<PurchaseInvoicePage> invoices({
+    required int skip,
+    required int limit,
     String? status,
-    int skip = 0,
-    int limit = 100,
   }) async {
-    final r = await _api.get(ApiEndpoints.purchaseInvoices, queryParameters: {
+    final body = await _get(ApiEndpoints.purchaseInvoices, {
       'skip': skip,
       'limit': limit,
-      if (status != null && status.isNotEmpty) 'status': status,
+      'status': ?status,
     });
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getInvoice(int invoiceId) async {
-    final r = await _api.get(ApiEndpoints.purchaseInvoice(invoiceId));
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> sendInvoice(int invoiceId) async {
-    final r = await _api.post(ApiEndpoints.purchaseInvoiceSend(invoiceId));
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> markInvoicePaid(
-    int invoiceId, {
-    required String paymentDateYyyyMmDd,
-    String paymentMethod = 'bank_transfer',
-    String? reference,
-  }) async {
-    final r = await _api.post(
-      ApiEndpoints.purchaseInvoiceMarkPaid(invoiceId),
-      queryParameters: {
-        'payment_date': paymentDateYyyyMmDd,
-        'payment_method': paymentMethod,
-        if (reference != null && reference.isNotEmpty) 'reference': reference,
-      },
+    return (
+      items: jsonList(body, 'invoices').map(InvoiceRow.fromPurchase).toList(),
+      total: jsonField<int>(body, 'total'),
+      summary: InvoiceSummary.fromJson(jsonObject(body['summary'])),
     );
-    return Map<String, dynamic>.from(r.data);
   }
 
-  Future<Map<String, dynamic>> sendPaymentReminder(int invoiceId) async {
-    final r = await _api.post(ApiEndpoints.purchaseInvoiceReminder(invoiceId));
-    return Map<String, dynamic>.from(r.data);
+  Future<InvoiceDoc> invoice(int id) async =>
+      InvoiceDoc.fromPurchase(await _get(ApiEndpoints.purchaseInvoice(id)));
+
+  /// Returns the new invoice's id.
+  Future<int> createInvoice(Map<String, dynamic> body) async {
+    final response = await _api.post(ApiEndpoints.purchaseInvoices, data: body);
+    return jsonField<int>(jsonObject(response.data), 'id');
   }
 
-  Future<Map<String, dynamic>> getMonitoring() async {
-    final r = await _api.get(ApiEndpoints.purchaseMonitoring);
-    return Map<String, dynamic>.from(r.data);
+  /// The three writes below answer `{message}`, which is shown as it is.
+  Future<String> _message(String path, [Map<String, dynamic>? query]) async {
+    final response = await _api.post(path, queryParameters: query);
+    return jsonField<String>(jsonObject(response.data), 'message');
   }
 
-  Future<Map<String, dynamic>> createInvoice({
-    required int clientId,
-    required List<Map<String, dynamic>> items,
-    double tax = 0,
-    double discount = 0,
-    String? notes,
-    int dueDays = 30,
-  }) async {
-    final r = await _api.post(ApiEndpoints.purchaseInvoices, data: {
-      'client_id': clientId,
-      'items': items,
-      'tax': tax,
-      'discount': discount,
-      if (notes != null && notes.isNotEmpty) 'notes': notes,
-      'due_days': dueDays,
-    });
-    return Map<String, dynamic>.from(r.data);
-  }
+  Future<String> sendInvoice(int id) =>
+      _message(ApiEndpoints.purchaseInvoiceSend(id));
+
+  Future<String> markPaid(
+    int id, {
+    required String paymentDate,
+    required String paymentMethod,
+    String reference = '',
+  }) => _message(ApiEndpoints.purchaseInvoiceMarkPaid(id), {
+    'payment_date': paymentDate,
+    'payment_method': paymentMethod,
+    if (reference.isNotEmpty) 'reference': reference,
+  });
+
+  Future<String> sendReminder(int id) =>
+      _message(ApiEndpoints.purchaseInvoiceReminder(id));
 }

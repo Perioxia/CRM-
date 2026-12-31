@@ -1,60 +1,45 @@
-class Task {
-  final int id;
-  final String title;
-  final String? description;
-  final String status;
-  final String priority;
-  final DateTime? dueDate;
-  final DateTime? completedAt;
-  final int? assignedToId;
-  final String? assignedToName;
-  final int? assignedById;
-  final bool isManagerAssigned;
-  final int? leadId;
-  final int? clientId;
-  final DateTime? createdAt;
+import 'package:perioxia_crm/core/format/format.dart';
 
+/// A row of `GET /api/tasks/list`.
+class Task {
   const Task({
     required this.id,
     required this.title,
-    this.description,
     required this.status,
-    required this.priority,
-    this.dueDate,
-    this.completedAt,
-    this.assignedToId,
-    this.assignedToName,
-    this.assignedById,
-    this.isManagerAssigned = false,
-    this.leadId,
-    this.clientId,
-    this.createdAt,
+    this.description,
+    this.priority,
+    this.due,
+    this.entity,
+    this.entityType,
+    this.assignedByManager = false,
   });
 
+  final int id;
+  final String title;
+  final String status;
+  final String? description;
+  final String? priority;
+  final DateTime? due;
+
+  /// Name of the lead or client, or `Internal`.
+  final String? entity;
+
+  /// `Lead`, `Client` or `System`.
+  final String? entityType;
+  final bool assignedByManager;
+
   bool get isCompleted => status == 'Completed';
-  bool get isOverdue =>
-      dueDate != null && !isCompleted && dueDate!.isBefore(DateTime.now());
+  bool get hasRecord => entityType == 'Lead' || entityType == 'Client';
 
   factory Task.fromJson(Map<String, dynamic> json) => Task(
-        id: json['id'] as int,
-        title: json['title'] as String,
-        description: json['description'] as String?,
-        status: json['status']?.toString() ?? 'Pending',
-        priority: json['priority']?.toString() ?? 'Medium',
-        dueDate: json['due_date'] != null
-            ? DateTime.tryParse(json['due_date'])
-            : null,
-        completedAt: json['completed_at'] != null
-            ? DateTime.tryParse(json['completed_at'])
-            : null,
-        assignedToId: json['assigned_to_id'] as int?,
-        assignedToName: json['assigned_to_name'] as String?,
-        assignedById: json['assigned_by_id'] as int?,
-        isManagerAssigned: json['is_manager_assigned'] == true,
-        leadId: json['lead_id'] as int?,
-        clientId: json['client_id'] as int?,
-        createdAt: json['created_at'] != null
-            ? DateTime.tryParse(json['created_at'])
-            : null,
-      );
+    id: json['id'] as int,
+    title: json['title'] as String,
+    status: json['status'] as String,
+    description: json['description'] as String?,
+    priority: json['priority'] as String?,
+    due: parseApiDate(json['due_date_iso']),
+    entity: json['entity'] as String?,
+    entityType: json['entityType'] as String?,
+    assignedByManager: json['assignedBy'] == 'manager',
+  );
 }

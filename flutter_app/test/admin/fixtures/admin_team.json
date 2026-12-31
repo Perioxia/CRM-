@@ -1,0 +1,23 @@
+{
+ "id": 1,
+ "name": "QA Alpha",
+ "manager": {
+  "id": 2,
+  "name": "QA Manager"
+ },
+ "members": [
+  {
+   "id": 1,
+   "name": "QA Admin",
+   "email": "qa-admin@manualtest.local",
+   "role": "admin"
+  },
+  {
+   "id": 2,
+   "name": "QA Manager",
+   "email": "qa-manager@manualtest.local",
+   "role": "manager"
+  }
+ ],
+ "member_count": 5
+}

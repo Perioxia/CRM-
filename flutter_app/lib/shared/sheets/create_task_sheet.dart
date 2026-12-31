@@ -1,185 +1,136 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:perioxia_crm/core/constants/api_endpoints.dart';
-import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/repositories/task_repository.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/leads/providers/leads_provider.dart';
+import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
+import 'package:perioxia_crm/shared/sheets/task_fields.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 class CreateTaskSheet extends ConsumerStatefulWidget {
+  const CreateTaskSheet({
+    super.key,
+    this.leadId,
+    this.clientId,
+    required this.onCreated,
+  });
+
   final int? leadId;
   final int? clientId;
-  final VoidCallback? onCreated;
-
-  const CreateTaskSheet({super.key, this.leadId, this.clientId, this.onCreated});
+  final VoidCallback onCreated;
 
   @override
   ConsumerState<CreateTaskSheet> createState() => _CreateTaskSheetState();
 }
 
 class _CreateTaskSheetState extends ConsumerState<CreateTaskSheet> {
-  final _titleCtrl = TextEditingController();
-  final _descCtrl = TextEditingController();
-  String _priority = 'Medium';
-  DateTime? _dueDate;
-  bool _submitting = false;
-  String? _error;
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  String _priority = 'medium';
+  DateTime _due = DateTime.now();
+  int? _assigneeId;
 
   @override
   void dispose() {
-    _titleCtrl.dispose();
-    _descCtrl.dispose();
+    _title.dispose();
+    _description.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_titleCtrl.text.trim().isEmpty) {
-      setState(() => _error = 'Title is required');
-      return;
+  Future<void> _create() async {
+    final title = _title.text.trim();
+    if (title.isEmpty) {
+      throw const ApiException(message: 'Title is required');
     }
-    setState(() {
-      _submitting = true;
-      _error = null;
+    final description = _description.text.trim();
+    await ref.read(taskRepositoryProvider).createTask({
+      'title': title,
+      if (description.isNotEmpty) 'description': description,
+      'priority': _priority,
+      'due_date': formatApiDate(_due),
+      'lead_id': ?widget.leadId,
+      'client_id': ?widget.clientId,
+      'assigned_to_id': ?_assigneeId,
     });
-
-    try {
-      final api = ref.read(apiClientProvider);
-      await api.post(ApiEndpoints.tasks, data: {
-        'title': _titleCtrl.text.trim(),
-        if (_descCtrl.text.trim().isNotEmpty)
-          'description': _descCtrl.text.trim(),
-        'priority': _priority,
-        if (_dueDate != null)
-          'due_date': DateFormat('yyyy-MM-dd').format(_dueDate!),
-        if (widget.leadId != null) 'lead_id': widget.leadId,
-        if (widget.clientId != null) 'client_id': widget.clientId,
-      });
-      widget.onCreated?.call();
-      if (mounted) Navigator.pop(context);
-    } on DioException catch (e) {
-      setState(() => _error = ApiException.fromDioError(e).message);
-    } catch (e) {
-      setState(() => _error = 'Failed to create task');
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
   }
+
+  /// A rep's tasks are their own; a manager or md may give one to a rep.
+  Widget _assignee() => ref
+      .watch(teammatesProvider(null))
+      .when(
+        loading: () => const LinearProgressIndicator(),
+        error: (error, _) => Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.t(errorMessage(error)),
+                style: TextStyle(color: context.desk.error),
+              ),
+            ),
+            TextButton(
+              onPressed: () => ref.invalidate(teammatesProvider(null)),
+              child: Text(context.t('Retry')),
+            ),
+          ],
+        ),
+        data: (members) => DropdownButtonFormField<int?>(
+          isExpanded: true,
+          decoration: InputDecoration(labelText: context.t('Assign To')),
+          items: [
+            DropdownMenuItem(child: Text(context.t('Myself'))),
+            for (final member in members)
+              DropdownMenuItem(
+                value: member.id,
+                child: Text(member.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (value) => _assigneeId = value,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('New Task',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close)),
-            ],
+    final role = appRoleOf(ref.watch(authProvider).user);
+    return SheetFrame(
+      title: 'New Task',
+      children: [
+        TextField(
+          controller: _title,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: context.t('Title *')),
+        ),
+        TextField(
+          controller: _description,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: context.t('Description (optional)'),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.error.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(_error!,
-                  style:
-                      const TextStyle(fontSize: 12, color: AppColors.error)),
-            ),
-          ],
-          const SizedBox(height: 16),
-          TextField(
-            controller: _titleCtrl,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Title *',
-              prefixIcon: Icon(Icons.task_alt, size: 20),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _descCtrl,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Description (optional)',
-              alignLabelWithHint: true,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  value: _priority,
-                  decoration: const InputDecoration(
-                    labelText: 'Priority',
-                    prefixIcon: Icon(Icons.flag_outlined, size: 20),
-                  ),
-                  items: ['Low', 'Medium', 'High']
-                      .map(
-                          (p) => DropdownMenuItem(value: p, child: Text(p)))
-                      .toList(),
-                  onChanged: (v) =>
-                      setState(() => _priority = v ?? 'Medium'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate:
-                          _dueDate ?? DateTime.now().add(const Duration(days: 1)),
-                      firstDate: DateTime.now(),
-                      lastDate:
-                          DateTime.now().add(const Duration(days: 365)),
-                    );
-                    if (date != null) setState(() => _dueDate = date);
-                  },
-                  icon: const Icon(Icons.calendar_today, size: 16),
-                  label: Text(
-                    _dueDate != null
-                        ? DateFormat('MMM d').format(_dueDate!)
-                        : 'Due date',
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Text('Create Task'),
-            ),
-          ),
-        ],
-      ),
+        ),
+        PriorityField(
+          initialValue: _priority,
+          onChanged: (value) => _priority = value,
+        ),
+        DueDateField(
+          value: _due,
+          onChanged: (value) => setState(() => _due = value),
+        ),
+        if (role == AppRole.manager || role == AppRole.md) _assignee(),
+        WriteButton(
+          label: 'Create Task',
+          success: 'Task created',
+          write: _create,
+          onSuccess: () {
+            widget.onCreated();
+            Navigator.pop(context);
+          },
+        ),
+      ],
     );
   }
 }

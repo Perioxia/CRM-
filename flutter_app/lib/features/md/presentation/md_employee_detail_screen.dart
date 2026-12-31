@@ -1,84 +1,79 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/data/models/admin_md.dart';
+import 'package:perioxia_crm/data/repositories/md_repository.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/md/providers/md_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 class MdEmployeeDetailScreen extends ConsumerWidget {
-  final int userId;
-
   const MdEmployeeDetailScreen({super.key, required this.userId});
 
-  static String _roleStr(dynamic r) {
-    if (r == null) return '';
-    if (r is Map && r['value'] != null) return r['value'].toString();
-    return r.toString();
+  final int userId;
+
+  Future<void> _transfer(BuildContext context, MdEmployee person) async {
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _TransferSheet(person: person),
+    );
+    if (sent == true && context.mounted) {
+      showNote(context, context.t('Transfer request sent to your admin'));
+    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(mdEmployeeDetailProvider(userId));
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Employee',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
-      body: async.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load employee',
-          onRetry: () => ref.invalidate(mdEmployeeDetailProvider(userId)),
-        ),
-        data: (d) {
-          final emp = Map<String, dynamic>.from(d['employee'] ?? {});
-          final perf = Map<String, dynamic>.from(d['performance'] ?? {});
-          final teamPerf =
-              Map<String, dynamic>.from(d['team_performance'] ?? {});
-
+      appBar: AppBar(title: Text(context.t('Employee'))),
+      body: AsyncView<MdEmployeeDetail>(
+        value: ref.watch(mdEmployeeDetailProvider(userId)),
+        onRetry: () => ref.invalidate(mdEmployeeDetailProvider(userId)),
+        data: (detail) {
+          final person = detail.employee;
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  radius: 28,
-                  backgroundColor: AppColors.primary.withOpacity(0.1),
-                  child: Text(
-                    (emp['name']?.toString() ?? '?')[0].toUpperCase(),
-                    style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary),
-                  ),
-                ),
-                title: Text(emp['name']?.toString() ?? '—',
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w700)),
-                subtitle: Text(emp['email']?.toString() ?? ''),
+              Text(
+                person.name,
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-              const SizedBox(height: 8),
-              _Row('Employee ID', emp['formatted_id']?.toString() ?? '—'),
-              _Row('Role', _roleStr(emp['role'])),
-              _Row('Team', emp['team']?.toString() ?? '—'),
-              _Row('Status', emp['status']?.toString() ?? '—'),
-              if (emp['phone'] != null)
-                _Row('Phone', emp['phone'].toString()),
-              const Divider(height: 28),
-              const Text('Performance',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              _Row('Assigned leads', '${perf['leads'] ?? '—'}'),
-              _Row('Converted', '${perf['converted'] ?? '—'}'),
-              const Divider(height: 28),
-              const Text('Team context',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              _Row('Team leads', '${teamPerf['leads'] ?? '—'}'),
-              _Row('Team converted', '${teamPerf['converted'] ?? '—'}'),
-              _Row('Avg leads / member',
-                  '${teamPerf['avg_leads_per_member'] ?? '—'}'),
+              Muted(person.email),
+              const SizedBox(height: 12),
+              InfoRow(context.t('Employee ID'), person.code),
+              InfoRow(context.t('Role'), context.t(roleLabel(person.role))),
+              InfoRow(context.t('Team'), person.team ?? '—'),
+              InfoRow(
+                context.t('Status'),
+                context.t(statusLabel(person.status)),
+              ),
+              InfoRow(context.t('Phone'), detail.phone ?? '—'),
+              SectionTitle(context.t('Performance')),
+              InfoRow(context.t('Assigned leads'), '${detail.leads}'),
+              InfoRow(context.t('Converted'), '${detail.converted}'),
+              if (person.team != null) ...[
+                SectionTitle(context.t('Team context')),
+                InfoRow(context.t('Team leads'), '${detail.teamLeads}'),
+                InfoRow(context.t('Converted'), '${detail.teamConverted}'),
+                InfoRow(
+                  context.t('Average leads per member'),
+                  '${detail.teamAverage}',
+                ),
+              ],
+              if (person.role == 'sales' || person.role == 'manager') ...[
+                const SizedBox(height: 20),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(64, 48),
+                  ),
+                  onPressed: () => _transfer(context, person),
+                  icon: const Icon(Icons.swap_horiz),
+                  label: Text(context.t('Request transfer')),
+                ),
+              ],
             ],
           );
         },
@@ -87,27 +82,94 @@ class MdEmployeeDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  final String label;
-  final String value;
+class _TransferSheet extends ConsumerStatefulWidget {
+  const _TransferSheet({required this.person});
 
-  const _Row(this.label, this.value);
+  final MdEmployee person;
+
+  @override
+  ConsumerState<_TransferSheet> createState() => _TransferSheetState();
+}
+
+class _TransferSheetState extends ConsumerState<_TransferSheet> {
+  final _reason = TextEditingController();
+  int? _teamId;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.viewInsetsOf(context).bottom + 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: 130,
-            child: Text(label,
-                style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+          Text(
+            context.t('Transfer {name}', {'name': widget.person.name}),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          Expanded(
-            child: Text(value,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 12),
+          ref
+              .watch(mdTeamsProvider)
+              .when(
+                loading: () => const LinearProgressIndicator(),
+                error: (error, _) => TextButton(
+                  onPressed: () => ref.invalidate(mdTeamsProvider),
+                  child: Text(context.t('Could not load teams. Tap to retry.')),
+                ),
+                data: (teams) => DropdownButtonFormField<int>(
+                  initialValue: _teamId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: context.t('Target team'),
+                  ),
+                  items: [
+                    for (final team in teams)
+                      if (team.name != widget.person.team)
+                        DropdownMenuItem(
+                          value: team.id,
+                          child: Text(team.name),
+                        ),
+                  ],
+                  onChanged: (value) => setState(() => _teamId = value),
+                ),
+              ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _reason,
+            maxLines: 2,
+            decoration: InputDecoration(
+              labelText: context.t('Reason (optional)'),
+            ),
+          ),
+          const SizedBox(height: 16),
+          WriteBuilder(
+            builder: (context, run) => FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+              onPressed: run == null || _teamId == null
+                  ? null
+                  : () => run(
+                      () => ref
+                          .read(mdRepositoryProvider)
+                          .requestTransfer(
+                            userId: widget.person.id,
+                            targetTeamId: _teamId!,
+                            reason: _reason.text.trim(),
+                          ),
+                      onSuccess: () => Navigator.pop(context, true),
+                    ),
+              child: Text(context.t('Submit request')),
+            ),
           ),
         ],
       ),

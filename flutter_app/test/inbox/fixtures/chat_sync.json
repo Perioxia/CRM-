@@ -1,0 +1,15 @@
+{
+ "conversations": [
+  {
+   "id": 1,
+   "last_seq": 34,
+   "last_read_seq": 34
+  },
+  {
+   "id": 2,
+   "last_seq": 0,
+   "last_read_seq": 0
+  }
+ ],
+ "unread_total": 0
+}

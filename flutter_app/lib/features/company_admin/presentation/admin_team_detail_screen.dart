@@ -1,256 +1,299 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
+import 'package:perioxia_crm/shared/widgets/search_field.dart';
 
-String _roleLabel(dynamic r) {
-  if (r == null) return '';
-  if (r is Map && r['value'] != null) return r['value'].toString();
-  return r.toString();
-}
-
-class AdminTeamDetailScreen extends ConsumerStatefulWidget {
-  final int teamId;
-
+class AdminTeamDetailScreen extends ConsumerWidget {
   const AdminTeamDetailScreen({super.key, required this.teamId});
 
+  final int teamId;
+
   @override
-  ConsumerState<AdminTeamDetailScreen> createState() =>
-      _AdminTeamDetailScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('Team'))),
+      body: AsyncView<AdminTeamDetail>(
+        value: ref.watch(companyAdminTeamDetailProvider(teamId)),
+        onRetry: () => ref.invalidate(companyAdminTeamDetailProvider(teamId)),
+        data: (team) => _TeamBody(team: team),
+      ),
+    );
+  }
 }
 
-class _AdminTeamDetailScreenState extends ConsumerState<AdminTeamDetailScreen> {
-  Future<void> _rename(String current) async {
-    final ctrl = TextEditingController(text: current);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Rename team'),
-        content: TextField(controller: ctrl, autofocus: true),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save')),
-        ],
-      ),
+class _TeamBody extends ConsumerWidget {
+  const _TeamBody({required this.team});
+
+  final AdminTeamDetail team;
+
+  CompanyAdminRepository _repo(WidgetRef ref) =>
+      ref.read(companyAdminRepositoryProvider);
+
+  void _reload(WidgetRef ref) =>
+      ref.invalidate(companyAdminTeamDetailProvider(team.id));
+
+  Future<void> _rename(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run,
+  ) async {
+    final name = await askWithNote(
+      context,
+      title: context.t('Rename team'),
+      message: context.t('Current name: {name}', {'name': team.name}),
+      confirm: context.t('Save'),
+      hint: context.t('Team name'),
     );
-    if (ok == true && ctrl.text.trim().isNotEmpty) {
-      await ref
-          .read(companyAdminRepositoryProvider)
-          .updateTeam(widget.teamId, name: ctrl.text.trim());
-      ref.invalidate(companyAdminTeamDetailProvider(widget.teamId));
-      ref.invalidate(companyAdminTeamsProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Updated')));
-      }
-    }
-    ctrl.dispose();
+    if (name == null || name.isEmpty || !context.mounted) return;
+    await run(
+      () => _repo(ref).renameTeam(team.id, name),
+      success: 'Saved',
+      onSuccess: () => _reload(ref),
+    );
   }
 
-  Future<void> _changeManager() async {
-    final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
+  Future<void> _addPerson(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run, {
+    String? role,
+  }) async {
+    final person = await showModalBottomSheet<AdminUser>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Change manager'),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(hintText: 'New manager user ID'),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Set')),
-        ],
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _PersonPicker(
+        role: role,
+        memberIds: {for (final member in team.members) member.id},
       ),
     );
-    final id = int.tryParse(ctrl.text.trim());
-    ctrl.dispose();
-    if (ok == true && id != null) {
-      await ref
-          .read(companyAdminRepositoryProvider)
-          .updateTeam(widget.teamId, managerId: id);
-      ref.invalidate(companyAdminTeamDetailProvider(widget.teamId));
-      ref.invalidate(companyAdminTeamsProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Manager updated')));
-      }
-    }
+    if (person == null || !context.mounted) return;
+    final ok = await confirmAction(
+      context,
+      title: context.t('Add to team?'),
+      message: context.t('Add {name} to {team}?', {
+        'name': person.name,
+        'team': team.name,
+      }),
+      confirm: context.t('Add'),
+    );
+    if (!ok || !context.mounted) return;
+    var reply = '';
+    await run(
+      () async => reply = await _repo(ref).addTeamMember(team.id, person.id),
+      onSuccess: () {
+        showNote(context, reply);
+        _reload(ref);
+      },
+    );
   }
 
-  Future<void> _addMember() async {
-    final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add member by user ID'),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(hintText: 'User ID'),
-        ),
-        actions: [
+  Future<void> _remove(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run,
+    TeamPerson member,
+  ) async {
+    final ok = await confirmAction(
+      context,
+      title: context.t('Remove from team?'),
+      message: context.t('Remove {name} from {team}?', {
+        'name': member.name,
+        'team': team.name,
+      }),
+      confirm: context.t('Remove'),
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    await run(
+      () => _repo(ref).removeTeamMember(team.id, member.id),
+      success: 'Removed from team',
+      onSuccess: () => _reload(ref),
+    );
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    WriteRunner run,
+  ) async {
+    final ok = await confirmAction(
+      context,
+      title: context.t('Delete team?'),
+      message: context.t(
+        'Delete {team}? Its {count} members leave it, and its leads and clients are left without a team.',
+        {'team': team.name, 'count': team.memberCount},
+      ),
+      confirm: context.t('Delete'),
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    await run(
+      () => _repo(ref).deleteTeam(team.id),
+      success: 'Team deleted',
+      onSuccess: context.pop,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return WriteBuilder(
+      builder: (context, run) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  team.name,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              IconButton(
+                tooltip: context.t('Rename team'),
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: run == null
+                    ? null
+                    : () => _rename(context, ref, run),
+              ),
+            ],
+          ),
+          Muted(context.t('{count} members', {'count': team.memberCount})),
+          const SizedBox(height: 8),
+          if (team.managerName != null) ...[
+            Text(
+              context.t('Manager: {name}', {'name': team.managerName}),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            Muted(
+              context.t('To change the manager, remove the current one first.'),
+            ),
+          ] else
+            OutlinedButton.icon(
+              onPressed: run == null
+                  ? null
+                  : () => _addPerson(context, ref, run, role: 'manager'),
+              icon: const Icon(Icons.manage_accounts_outlined),
+              label: Text(context.t('Assign manager')),
+            ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: run == null ? null : () => _addPerson(context, ref, run),
+            icon: const Icon(Icons.person_add_outlined),
+            label: Text(context.t('Add member')),
+          ),
+          SectionTitle(context.t('Members')),
+          if (team.members.isEmpty) Muted(context.t('No members yet')),
+          for (final member in team.members)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(member.name),
+              subtitle: Text(context.t(roleLabel(member.role))),
+              trailing: IconButton(
+                tooltip: context.t('Remove {name}', {'name': member.name}),
+                icon: const Icon(Icons.remove_circle_outline),
+                onPressed: run == null
+                    ? null
+                    : () => _remove(context, ref, run, member),
+              ),
+            ),
+          const SizedBox(height: 24),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Add')),
+            style: TextButton.styleFrom(
+              foregroundColor: context.desk.error,
+              minimumSize: const Size(64, 48),
+            ),
+            onPressed: run == null ? null : () => _delete(context, ref, run),
+            child: Text(context.t('Delete team')),
+          ),
         ],
       ),
     );
-    final id = int.tryParse(ctrl.text.trim());
-    ctrl.dispose();
-    if (ok == true && id != null) {
-      await ref.read(companyAdminRepositoryProvider).addTeamMember(widget.teamId, id);
-      ref.invalidate(companyAdminTeamDetailProvider(widget.teamId));
-      ref.invalidate(companyAdminTeamsProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Member added')));
-      }
-    }
+  }
+}
+
+/// Active people to add, searched on the server.
+class _PersonPicker extends ConsumerStatefulWidget {
+  const _PersonPicker({required this.memberIds, this.role});
+
+  final Set<int> memberIds;
+  final String? role;
+
+  @override
+  ConsumerState<_PersonPicker> createState() => _PersonPickerState();
+}
+
+class _PersonPickerState extends ConsumerState<_PersonPicker> {
+  String _search = '';
+  late final _people = PagedListController<AdminUser>(
+    (skip, limit) => ref
+        .read(companyAdminRepositoryProvider)
+        .users(
+          skip: skip,
+          limit: limit,
+          status: 'active',
+          role: widget.role,
+          search: _search,
+        ),
+  );
+
+  @override
+  void dispose() {
+    _people.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(companyAdminTeamDetailProvider(widget.teamId));
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Team',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_add_outlined),
-            onPressed: _addMember,
-          ),
-        ],
-      ),
-      body: async.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load team',
-          onRetry: () =>
-              ref.invalidate(companyAdminTeamDetailProvider(widget.teamId)),
-        ),
-        data: (d) {
-          final name = d['name']?.toString() ?? '';
-          final members =
-              List<Map<String, dynamic>>.from(d['members'] ?? []);
-          final mgr = d['manager'];
-          final mgrName = mgr is Map
-              ? (mgr['name']?.toString() ?? mgr['full_name']?.toString())
-              : mgr?.toString();
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(name,
-                        style: const TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.w800)),
-                  ),
-                  TextButton(
-                    onPressed: () => _rename(name),
-                    child: const Text('Rename'),
-                  ),
-                ],
-              ),
-              Text('${d['member_count'] ?? members.length} members',
-                  style: const TextStyle(color: AppColors.textMuted)),
-              if (mgrName != null) ...[
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(Icons.manage_accounts, size: 18),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text('Manager: $mgrName',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: _changeManager,
-                      child: const Text('Change'),
-                    ),
-                  ],
-                ),
-              ] else ...[
-                const SizedBox(height: 4),
-                TextButton.icon(
-                  onPressed: _changeManager,
-                  icon: const Icon(Icons.manage_accounts, size: 18),
-                  label: const Text('Assign manager'),
-                ),
-              ],
-              const Divider(height: 24),
-              ...members.map((m) {
-                final uid = m['id'] as int;
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(m['name']?.toString() ?? ''),
-                  subtitle: Text(_roleLabel(m['role'])),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.remove_circle_outline, size: 22),
-                    onPressed: () async {
-                      await ref
-                          .read(companyAdminRepositoryProvider)
-                          .removeTeamMember(widget.teamId, uid);
-                      ref.invalidate(
-                          companyAdminTeamDetailProvider(widget.teamId));
-                      ref.invalidate(companyAdminTeamsProvider);
-                    },
-                  ),
-                );
-              }),
-              const SizedBox(height: 24),
-              TextButton(
-                onPressed: () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('Delete team?'),
-                      content: const Text(
-                          'Memberships will be removed. Leads/clients may lose team linkage.'),
-                      actions: [
-                        TextButton(
-                            onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text('Cancel')),
-                        FilledButton(
-                            onPressed: () => Navigator.pop(ctx, true),
-                            child: const Text('Delete')),
-                      ],
-                    ),
-                  );
-                  if (ok == true && mounted) {
-                    await ref
-                        .read(companyAdminRepositoryProvider)
-                        .deleteTeam(widget.teamId);
-                    ref.invalidate(companyAdminTeamsProvider);
-                    if (context.mounted) context.pop();
-                  }
+    final media = MediaQuery.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: SizedBox(
+        height: media.size.height * 0.7,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: SearchField(
+                hint: 'Search name or email',
+                onChanged: (value) {
+                  _search = value;
+                  _people.reload();
                 },
-                child: Text('Delete team',
-                    style: TextStyle(color: AppColors.error)),
               ),
-            ],
-          );
-        },
+            ),
+            Expanded(
+              child: PagedListView<AdminUser>(
+                controller: _people,
+                emptyTitle: 'No users found',
+                itemBuilder: (context, person) {
+                  final member = widget.memberIds.contains(person.id);
+                  return ListTile(
+                    enabled: !member,
+                    title: Text(person.name),
+                    subtitle: Text(
+                      [
+                        context.t(roleLabel(person.role)),
+                        person.email,
+                        if (member) context.t('Already a member'),
+                      ].join(' · '),
+                    ),
+                    onTap: () => Navigator.pop(context, person),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

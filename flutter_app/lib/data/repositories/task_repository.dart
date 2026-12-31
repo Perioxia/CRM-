@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:perioxia_crm/data/models/sales_json.dart';
 import 'package:perioxia_crm/data/models/task.dart';
 
 final taskRepositoryProvider = Provider<TaskRepository>((ref) {
-  return TaskRepository(ref.read(apiClientProvider));
+  return TaskRepository(ref.watch(apiClientProvider));
 });
 
 class TaskRepository {
@@ -12,31 +13,53 @@ class TaskRepository {
 
   TaskRepository(this._api);
 
-  Future<List<Task>> getTasks({int skip = 0, int limit = 100, String? status}) async {
-    final response = await _api.get(ApiEndpoints.tasksList, queryParameters: {
-      'skip': skip,
-      'limit': limit,
-      if (status != null) 'status': status,
-    });
-    final list = response.data['tasks'] as List? ?? [];
-    return list.map((e) => Task.fromJson(e)).toList();
+  static const pageSize = 500;
+
+  /// Every task the user may see. The screen groups them by due day, which the
+  /// server cannot do, so all pages are read.
+  Future<List<Task>> getAllTasks() async {
+    final tasks = <Task>[];
+    while (true) {
+      final response = await _api.get(
+        ApiEndpoints.tasksList,
+        queryParameters: {'skip': tasks.length, 'limit': pageSize},
+      );
+      final body = jsonObject(response.data);
+      final page = jsonRows(body['items'], Task.fromJson);
+      tasks.addAll(page);
+      if (page.isEmpty || tasks.length >= (body['total'] as int)) return tasks;
+    }
   }
 
-  Future<Task> createTask(Map<String, dynamic> data) async {
-    final response = await _api.post(ApiEndpoints.tasks, data: data);
-    return Task.fromJson(response.data);
+  /// The lead or client a task belongs to; the list rows carry only its name.
+  Future<({int? leadId, int? clientId})> getTaskRecord(int id) async {
+    final response = await _api.get(ApiEndpoints.taskById(id));
+    final body = jsonObject(response.data);
+    return (
+      leadId: body['lead_id'] as int?,
+      clientId: body['client_id'] as int?,
+    );
   }
 
-  Future<Task> updateTask(int id, Map<String, dynamic> data) async {
-    final response = await _api.put(ApiEndpoints.taskById(id), data: data);
-    return Task.fromJson(response.data);
-  }
+  Future<void> createTask(Map<String, dynamic> data) =>
+      _api.post(ApiEndpoints.tasks, data: data);
 
-  Future<void> completeTask(int id) async {
-    await _api.post(ApiEndpoints.completeTask(id));
-  }
+  Future<void> setStatus(int id, String status) =>
+      _api.put(ApiEndpoints.taskById(id), data: {'status': status});
 
-  Future<void> deleteTask(int id) async {
-    await _api.delete(ApiEndpoints.taskById(id));
-  }
+  /// The manager's route: it marks the task as assigned and notifies.
+  Future<void> createTeamTask({
+    required String title,
+    required int assigneeId,
+    required String dueDate,
+    required String priority,
+  }) => _api.post(
+    ApiEndpoints.managerTasks,
+    queryParameters: {
+      'title': title,
+      'assignee_id': assigneeId,
+      'due_date': dueDate,
+      'priority': priority,
+    },
+  );
 }

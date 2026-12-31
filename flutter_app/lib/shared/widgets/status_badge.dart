@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 
 class StatusBadge extends StatelessWidget {
   final String label;
@@ -7,40 +8,41 @@ class StatusBadge extends StatelessWidget {
 
   const StatusBadge({super.key, required this.label, this.color});
 
-  Color get _color {
+  Color _color(BuildContext context) {
     if (color != null) return color!;
     switch (label.toLowerCase()) {
       case 'new':
-        return AppColors.info;
+        return context.desk.info;
       case 'active':
       case 'contacted':
-        return AppColors.primary;
+        return context.desk.accent;
       case 'converted':
       case 'completed':
       case 'approved':
-        return AppColors.success;
+        return context.desk.success;
       case 'lost':
       case 'rejected':
-        return AppColors.error;
+        return context.desk.error;
       case 'pending':
-        return AppColors.warning;
+        return context.desk.warning;
       default:
-        return AppColors.textMuted;
+        return context.desk.textMuted;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final tone = _color(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: _color.withOpacity(0.12),
+        color: tone.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        label,
+        context.t(label),
         style: TextStyle(
-          color: _color,
+          color: tone,
           fontSize: 11,
           fontWeight: FontWeight.w700,
         ),

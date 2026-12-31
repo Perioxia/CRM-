@@ -1,142 +1,157 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/whatsapp_thread.dart';
+import 'package:perioxia_crm/data/repositories/whatsapp_repository.dart';
 import 'package:perioxia_crm/features/conversations/providers/conversations_provider.dart';
-import 'package:perioxia_crm/shared/widgets/empty_state.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 
-class ConversationsScreen extends ConsumerWidget {
+class ConversationsScreen extends ConsumerStatefulWidget {
   const ConversationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final unanswered = ref.watch(unansweredOnlyProvider);
-    final threadsAsync = ref.watch(conversationThreadsProvider);
+  ConsumerState<ConversationsScreen> createState() =>
+      _ConversationsScreenState();
+}
 
+class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
+  late final _list = PagedListController<WhatsAppThread>(
+    (skip, limit) => ref
+        .read(whatsAppRepositoryProvider)
+        .threads(
+          unanswered: ref.read(unansweredOnlyProvider),
+          skip: skip,
+          limit: limit,
+        ),
+  );
+
+  @override
+  void dispose() {
+    _list.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open(WhatsAppThread thread) async {
+    if (thread.leadId == null && thread.clientId == null) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(thread.title),
+          scrollable: true,
+          content: Text(
+            [
+              ?thread.lastBody,
+              context.t('There is no lead to reply on.'),
+            ].join('\n\n'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(context.t('Close')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    final phone = thread.phone ?? '';
+    await context.push(
+      Uri(
+        path: '/conversations/thread',
+        queryParameters: {
+          'name': thread.title,
+          if (thread.leadId != null)
+            'leadId': '${thread.leadId}'
+          else
+            'clientId': '${thread.clientId}',
+          if (phone.isNotEmpty) 'phone': phone,
+        },
+      ).toString(),
+    );
+    if (mounted) _list.refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unanswered = ref.watch(unansweredOnlyProvider);
+    ref.listen(unansweredOnlyProvider, (_, _) => _list.reload());
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Conversations',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
+      appBar: AppBar(title: Text(context.t('Conversations'))),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Row(
+            child: Wrap(
+              spacing: 8,
               children: [
-                FilterChip(
-                  label: const Text('All'),
-                  selected: !unanswered,
-                  showCheckmark: false,
-                  selectedColor: AppColors.primary,
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: !unanswered ? Colors.white : AppColors.textSecondary,
+                for (final (only, label) in const [
+                  (true, 'Unanswered'),
+                  (false, 'All'),
+                ])
+                  ChoiceChip(
+                    label: Text(context.t(label)),
+                    selected: unanswered == only,
+                    onSelected: (_) =>
+                        ref.read(unansweredOnlyProvider.notifier).select(only),
                   ),
-                  onSelected: (_) =>
-                      ref.read(unansweredOnlyProvider.notifier).state = false,
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('Unanswered'),
-                  selected: unanswered,
-                  showCheckmark: false,
-                  selectedColor: AppColors.primary,
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: unanswered ? Colors.white : AppColors.textSecondary,
-                  ),
-                  onSelected: (_) =>
-                      ref.read(unansweredOnlyProvider.notifier).state = true,
-                ),
               ],
             ),
           ),
           Expanded(
-            child: threadsAsync.when(
-              loading: () => const LoadingIndicator(),
-              error: (_, __) => ErrorBanner(
-                message: 'Could not load conversations',
-                onRetry: () => ref.invalidate(conversationThreadsProvider),
-              ),
-              data: (items) {
-                if (items.isEmpty) {
-                  return const EmptyState(
-                    icon: Icons.chat_bubble_outline,
-                    title: 'No conversations yet',
-                    subtitle: 'WhatsApp threads for your leads show up here',
-                  );
-                }
-                return RefreshIndicator(
-                  onRefresh: () async => ref.invalidate(conversationThreadsProvider),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) => _ThreadTile(thread: items[i]),
-                  ),
-                );
-              },
+            child: PagedListView<WhatsAppThread>(
+              controller: _list,
+              emptyTitle: 'No conversations yet',
+              emptySubtitle: 'WhatsApp threads for your leads show up here',
+              emptyIcon: Icons.chat_bubble_outline,
+              itemBuilder: _tile,
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class _ThreadTile extends StatelessWidget {
-  final WhatsAppThread thread;
-
-  const _ThreadTile({required this.thread});
-
-  @override
-  Widget build(BuildContext context) {
-    final when = DateTime.tryParse(thread.lastAt ?? '');
-    final stamp = when == null ? '' : DateFormat('d MMM, h:mm a').format(when.toLocal());
-    final canOpen = thread.leadId != null || thread.clientId != null;
+  Widget _tile(BuildContext context, WhatsAppThread thread) {
+    final body = thread.lastBody?.trim() ?? '';
     return Card(
-      margin: EdgeInsets.zero,
+      margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        title: Text(thread.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(
-          thread.lastBody?.trim().isNotEmpty == true ? thread.lastBody!.trim() : 'No message',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        title: Text(
+          context.t(thread.title),
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (stamp.isNotEmpty)
-              Text(stamp, style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
-            if (thread.unanswered)
-              const Text('Unanswered',
-                  style: TextStyle(fontSize: 11, color: AppColors.warning, fontWeight: FontWeight.w700)),
+            Text(
+              body.isEmpty ? '—' : body,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                Text(
+                  formatDateTime(thread.lastAt),
+                  style: TextStyle(fontSize: 11, color: context.desk.textMuted),
+                ),
+                if (thread.unanswered)
+                  Text(
+                    context.t('Unanswered'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: context.desk.warning,
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
-        onTap: canOpen
-            ? () {
-                final params = <String, String>{
-                  'name': thread.title,
-                  if (thread.leadId != null) 'leadId': '${thread.leadId}',
-                  if (thread.leadId == null && thread.clientId != null)
-                    'clientId': '${thread.clientId}',
-                  if ((thread.phone ?? '').isNotEmpty) 'phone': thread.phone!,
-                };
-                context.push(Uri(path: '/conversations/thread', queryParameters: params).toString());
-              }
-            : () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('This thread has no lead to open')),
-                );
-              },
+        onTap: () => _open(thread),
       ),
     );
   }

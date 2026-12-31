@@ -4,7 +4,7 @@ import 'package:perioxia_crm/core/network/api_client.dart';
 import 'package:perioxia_crm/data/models/team.dart';
 
 final teamRepositoryProvider = Provider<TeamRepository>((ref) {
-  return TeamRepository(ref.read(apiClientProvider));
+  return TeamRepository(ref.watch(apiClientProvider));
 });
 
 class TeamRepository {
@@ -12,9 +12,9 @@ class TeamRepository {
 
   TeamRepository(this._api);
 
-  Future<List<Team>> getTeams() async {
-    final response = await _api.get(ApiEndpoints.teams);
-    final list = response.data['teams'] as List? ?? [];
-    return list.map((e) => Team.fromJson(e)).toList();
+  /// The teams the user may act as, and the one the server treats as active.
+  Future<MyTeams> getMyTeams() async {
+    final response = await _api.get(ApiEndpoints.myTeam);
+    return MyTeams.fromJson(Map<String, dynamic>.from(response.data as Map));
   }
 }

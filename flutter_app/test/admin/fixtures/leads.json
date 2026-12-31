@@ -1,0 +1,45 @@
+{
+ "items": [
+  {
+   "name": "Arjun Logistics 45",
+   "email": "lead45@example.com",
+   "phone": "9876500044",
+   "company": "Logistics & Co",
+   "source": "Website",
+   "service_type": "Annual maintenance",
+   "notes": null,
+   "id": 45,
+   "status": "Active",
+   "created_at": "2026-12-31",
+   "last_contacted_at": null,
+   "last_response_at": null,
+   "next_task": null,
+   "assigned_to_id": 3,
+   "assigned_to_name": "QA Sales",
+   "team_name": "QA Alpha",
+   "score": 0
+  },
+  {
+   "name": "Sana Foods 44",
+   "email": "lead44@example.com",
+   "phone": "9876500043",
+   "company": "Foods & Co",
+   "source": "Walk-in",
+   "service_type": "Annual maintenance",
+   "notes": null,
+   "id": 44,
+   "status": "Active",
+   "created_at": "2026-12-31",
+   "last_contacted_at": null,
+   "last_response_at": null,
+   "next_task": null,
+   "assigned_to_id": 3,
+   "assigned_to_name": "QA Sales",
+   "team_name": "QA Alpha",
+   "score": 0
+  }
+ ],
+ "total": 45,
+ "skip": 0,
+ "limit": 100
+}

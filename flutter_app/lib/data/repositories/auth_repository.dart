@@ -3,23 +3,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
 import 'package:perioxia_crm/core/constants/app_constants.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:perioxia_crm/core/network/auth_session.dart';
 import 'package:perioxia_crm/core/storage/secure_storage.dart';
 import 'package:perioxia_crm/data/models/login_result.dart';
 import 'package:perioxia_crm/data/models/user.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(ref.read(apiClientProvider));
+  return AuthRepository(
+    ref.watch(apiClientProvider),
+    ref.watch(authSessionProvider),
+  );
 });
 
 class AuthRepository {
   final ApiClient _api;
+  final AuthSession _session;
 
-  AuthRepository(this._api);
+  AuthRepository(this._api, this._session);
 
-  Future<void> _persistAccessToken(String? token) async {
-    if (token != null && token.isNotEmpty) {
-      await SecureStorage.write(AppConstants.tokenStorageKey, token);
+  Future<LoginResult> _signIn(Response<dynamic> response) async {
+    final result =
+        LoginResult.fromJson(Map<String, dynamic>.from(response.data as Map));
+    if (result.isComplete) {
+      await _session.start(
+        access: result.accessToken!,
+        refresh: result.refreshToken,
+      );
     }
+    return result;
   }
 
   Future<LoginResult> login(String email, String password) async {
@@ -28,11 +39,7 @@ class AuthRepository {
       data: 'username=${Uri.encodeComponent(email)}&password=${Uri.encodeComponent(password)}',
       options: Options(contentType: 'application/x-www-form-urlencoded'),
     );
-    final result = LoginResult.fromJson(Map<String, dynamic>.from(response.data as Map));
-    if (result.isComplete) {
-      await _persistAccessToken(result.accessToken);
-    }
-    return result;
+    return _signIn(response);
   }
 
   Future<User> getMe() async {
@@ -40,13 +47,13 @@ class AuthRepository {
     return User.fromJson(response.data);
   }
 
+  /// Ends the session on the server. The stored tokens are the caller's to clear.
   Future<void> logout() async {
-    try {
-      await _api.post(ApiEndpoints.logout);
-    } finally {
-      await SecureStorage.delete(AppConstants.platformAccessTokenKey);
-      await SecureStorage.delete(AppConstants.tokenStorageKey);
-    }
+    await _session.load();
+    await _api.post(
+      ApiEndpoints.logout,
+      data: {'refresh_token': _session.refreshToken},
+    );
   }
 
   /// Exchanges credentials for a platform-scoped JWT (`audience=platform`).
@@ -73,11 +80,7 @@ class AuthRepository {
       ApiEndpoints.loginOtp,
       data: {'email': email, 'otp_code': otpCode},
     );
-    final result = LoginResult.fromJson(Map<String, dynamic>.from(response.data as Map));
-    if (result.isComplete) {
-      await _persistAccessToken(result.accessToken);
-    }
-    return result;
+    return _signIn(response);
   }
 
   Future<LoginResult> verify2fa({required String mfaToken, required String code}) async {
@@ -85,11 +88,7 @@ class AuthRepository {
       ApiEndpoints.twoFactorVerify,
       data: {'mfa_token': mfaToken, 'code': code},
     );
-    final result = LoginResult.fromJson(Map<String, dynamic>.from(response.data as Map));
-    if (result.isComplete) {
-      await _persistAccessToken(result.accessToken);
-    }
-    return result;
+    return _signIn(response);
   }
 
   Future<Map<String, dynamic>> twoFactorSetup({String? setupToken}) async {
@@ -111,11 +110,7 @@ class AuthRepository {
           ? Options(headers: {'X-Setup-Token': setupToken})
           : null,
     );
-    final codes = response.data['recovery_codes'];
-    if (codes is List) {
-      return codes.map((e) => e.toString()).toList();
-    }
-    return const [];
+    return List<String>.from(response.data['recovery_codes'] as List);
   }
 
   Future<Map<String, dynamic>> twoFactorStatus() async {
@@ -146,15 +141,15 @@ class AuthRepository {
     );
   }
 
-  /// New company registration (pending platform approval). Sets session cookie on success.
-  Future<Map<String, dynamic>> signup({
+  /// New company registration (pending platform approval). Does not sign in.
+  Future<void> signup({
     required String email,
     required String fullName,
     required String password,
     String? companyName,
     String? phone,
   }) async {
-    final response = await _api.post(
+    await _api.post(
       ApiEndpoints.signup,
       data: {
         'email': email,
@@ -165,11 +160,11 @@ class AuthRepository {
         if (phone != null && phone.isNotEmpty) 'phone': phone,
       },
     );
-    return Map<String, dynamic>.from(response.data as Map);
   }
 
-  /// Complete invite link. Sets session cookie on success.
-  Future<Map<String, dynamic>> acceptInvite({
+  /// Creates the invited account and returns its email. The response carries no
+  /// refresh token, so the caller signs in afterwards.
+  Future<String> acceptInvite({
     required String token,
     required String password,
   }) async {
@@ -177,6 +172,6 @@ class AuthRepository {
       ApiEndpoints.acceptInvite(token),
       data: {'password': password},
     );
-    return Map<String, dynamic>.from(response.data as Map);
+    return response.data['user']['email'] as String;
   }
 }

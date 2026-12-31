@@ -1,10 +1,14 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
-import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 class AdminApprovalsScreen extends ConsumerStatefulWidget {
   const AdminApprovalsScreen({super.key});
@@ -14,226 +18,121 @@ class AdminApprovalsScreen extends ConsumerStatefulWidget {
       _AdminApprovalsScreenState();
 }
 
-class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tab;
-
-  @override
-  void initState() {
-    super.initState();
-    _tab = TabController(length: 2, vsync: this);
-  }
+class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
+  late final _signups = PagedListController<PendingSignup>(
+    (skip, limit) => ref
+        .read(companyAdminRepositoryProvider)
+        .approvals(skip: skip, limit: limit),
+  );
 
   @override
   void dispose() {
-    _tab.dispose();
+    _signups.dispose();
     super.dispose();
-  }
-
-  String _dynStr(dynamic v) {
-    if (v == null) return '';
-    if (v is Map && v['value'] != null) return v['value'].toString();
-    return v.toString();
   }
 
   @override
   Widget build(BuildContext context) {
-    final appr = ref.watch(companyAdminApprovalsProvider);
-    final xfer = ref.watch(companyAdminTransfersProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Approvals',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        bottom: TabBar(
-          controller: _tab,
-          tabs: const [
-            Tab(text: 'Signups'),
-            Tab(text: 'Transfers'),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(context.t('Approvals')),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: context.t('Signups')),
+              Tab(text: context.t('Transfers')),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            PagedListView<PendingSignup>(
+              controller: _signups,
+              emptyTitle: 'No pending signups',
+              emptyIcon: Icons.how_to_reg_outlined,
+              itemBuilder: _signup,
+            ),
+            _transfers(),
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tab,
+    );
+  }
+
+  Widget _decisions(
+    BuildContext context, {
+    required Future<void> Function(WriteRunner run) approve,
+    required Future<void> Function(WriteRunner run) reject,
+  }) => WriteBuilder(
+    builder: (context, run) => Wrap(
+      spacing: 8,
+      children: [
+        FilledButton(
+          onPressed: run == null ? null : () => approve(run),
+          child: Text(context.t('Approve')),
+        ),
+        OutlinedButton(
+          onPressed: run == null ? null : () => reject(run),
+          child: Text(context.t('Reject')),
+        ),
+      ],
+    ),
+  );
+
+  Widget _signup(BuildContext context, PendingSignup signup) {
+    final repo = ref.read(companyAdminRepositoryProvider);
+    final who = {'name': signup.name, 'email': signup.email};
+    return AdminCard(
+      key: ValueKey(signup.id),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          appr.when(
-            loading: () => const LoadingIndicator(),
-            error: (e, _) => ErrorBanner(
-              message: 'Failed to load approvals',
-              onRetry: () => ref.invalidate(companyAdminApprovalsProvider),
-            ),
-            data: (d) {
-              final list =
-                  List<Map<String, dynamic>>.from(d['approvals'] ?? []);
-              if (list.isEmpty) {
-                return const Center(
-                    child: Text('No pending signups',
-                        style: TextStyle(color: AppColors.textMuted)));
-              }
-              return RefreshIndicator(
-                onRefresh: () async =>
-                    ref.invalidate(companyAdminApprovalsProvider),
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
-                  itemBuilder: (_, i) {
-                    final a = list[i];
-                    final id = a['id'] as int;
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(a['name']?.toString() ?? '',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700)),
-                            Text(a['email']?.toString() ?? '',
-                                style: TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textSecondary)),
-                            Text(
-                                'Role: ${_dynStr(a['role'])} · ${a['requested_at'] ?? ''}',
-                                style: const TextStyle(
-                                    fontSize: 12, color: AppColors.textMuted)),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                FilledButton(
-                                  onPressed: () async {
-                                    await ref
-                                        .read(companyAdminRepositoryProvider)
-                                        .approveUserSignup(id);
-                                    ref.invalidate(
-                                        companyAdminApprovalsProvider);
-                                    ref.invalidate(companyAdminUsersProvider);
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(const SnackBar(
-                                              content: Text('Approved')));
-                                    }
-                                  },
-                                  child: const Text('Approve'),
-                                ),
-                                const SizedBox(width: 8),
-                                OutlinedButton(
-                                  onPressed: () async {
-                                    await ref
-                                        .read(companyAdminRepositoryProvider)
-                                        .rejectUserSignup(id);
-                                    ref.invalidate(
-                                        companyAdminApprovalsProvider);
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(const SnackBar(
-                                              content: Text('Rejected')));
-                                    }
-                                  },
-                                  child: const Text('Reject'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+          Text(
+            signup.name,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          Muted(signup.email),
+          Muted(
+            '${context.t(roleLabel(signup.role))} · ${formatDate(signup.requestedAt)}',
+          ),
+          const SizedBox(height: 8),
+          _decisions(
+            context,
+            approve: (run) async {
+              final ok = await confirmAction(
+                context,
+                title: context.t('Approve signup?'),
+                message: context.t('{name} ({email}) can sign in as {role}.', {
+                  ...who,
+                  'role': context.t(roleLabel(signup.role)),
+                }),
+                confirm: context.t('Approve'),
+              );
+              if (!ok || !context.mounted) return;
+              await run(
+                () => repo.approveSignup(signup.id),
+                success: 'Approved',
+                onSuccess: _signups.refresh,
               );
             },
-          ),
-          xfer.when(
-            loading: () => const LoadingIndicator(),
-            error: (e, _) => ErrorBanner(
-              message: 'Failed to load transfers',
-              onRetry: () => ref.invalidate(companyAdminTransfersProvider),
-            ),
-            data: (d) {
-              final raw = d['requests'];
-              final list = <Map<String, dynamic>>[];
-              if (raw is List) {
-                for (final x in raw) {
-                  if (x is Map<String, dynamic>) {
-                    list.add(x);
-                  } else if (x is Map) {
-                    list.add(Map<String, dynamic>.from(x));
-                  }
-                }
-              }
-              if (list.isEmpty) {
-                return const Center(
-                    child: Text('No pending transfers',
-                        style: TextStyle(color: AppColors.textMuted)));
-              }
-              return RefreshIndicator(
-                onRefresh: () async =>
-                    ref.invalidate(companyAdminTransfersProvider),
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
-                  itemBuilder: (_, i) {
-                    final r = list[i];
-                    final id = r['id'] as int?;
-                    if (id == null) return const SizedBox.shrink();
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Request #$id',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700)),
-                            Text(
-                                'User ${r['user_id']} → team ${r['target_team_id']}',
-                                style: const TextStyle(fontSize: 13)),
-                            if (r['reason'] != null)
-                              Text(r['reason'].toString(),
-                                  style: const TextStyle(fontSize: 12)),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                FilledButton(
-                                  onPressed: () async {
-                                    await ref
-                                        .read(companyAdminRepositoryProvider)
-                                        .approveTransfer(id);
-                                    ref.invalidate(
-                                        companyAdminTransfersProvider);
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(const SnackBar(
-                                              content: Text('Approved')));
-                                    }
-                                  },
-                                  child: const Text('Approve'),
-                                ),
-                                const SizedBox(width: 8),
-                                OutlinedButton(
-                                  onPressed: () async {
-                                    await ref
-                                        .read(companyAdminRepositoryProvider)
-                                        .rejectTransfer(id);
-                                    ref.invalidate(
-                                        companyAdminTransfersProvider);
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(const SnackBar(
-                                              content: Text('Rejected')));
-                                    }
-                                  },
-                                  child: const Text('Reject'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+            reject: (run) async {
+              final reason = await askWithNote(
+                context,
+                title: context.t('Reject signup?'),
+                message: context.t(
+                  'Reject {name} ({email})? The pending account is deleted.',
+                  who,
                 ),
+                confirm: context.t('Reject'),
+                hint: context.t('Reason (optional)'),
+                destructive: true,
+              );
+              if (reason == null || !context.mounted) return;
+              await run(
+                () => repo.rejectSignup(signup.id, reason: reason),
+                success: 'Rejected',
+                onSuccess: _signups.refresh,
               );
             },
           ),
@@ -241,4 +140,75 @@ class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen>
       ),
     );
   }
+
+  Widget _transfers() => AsyncView<List<TransferRequest>>(
+    value: ref.watch(companyAdminTransfersProvider),
+    onRetry: () => ref.invalidate(companyAdminTransfersProvider),
+    isEmpty: (requests) => requests.isEmpty,
+    emptyTitle: 'No pending transfers',
+    data: (requests) => RefreshIndicator(
+      onRefresh: () => ref.refresh(companyAdminTransfersProvider.future),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [for (final request in requests) _transfer(request)],
+      ),
+    ),
+  );
+
+  Widget _transfer(TransferRequest request) => Builder(
+    key: ValueKey(request.id),
+    builder: (context) {
+      Future<void> decide(WriteRunner run, {required bool approve}) async {
+        final comment = await askWithNote(
+          context,
+          title: context.t(approve ? 'Approve transfer?' : 'Reject transfer?'),
+          message: context.t('Move {name} from {from} to {to}.', {
+            'name': request.userName,
+            'from': request.currentTeam ?? context.t('No team'),
+            'to': request.targetTeam,
+          }),
+          confirm: context.t(approve ? 'Approve' : 'Reject'),
+          hint: context.t('Comment (optional)'),
+          destructive: !approve,
+        );
+        if (comment == null || !context.mounted) return;
+        await run(
+          () => ref
+              .read(companyAdminRepositoryProvider)
+              .decideTransfer(request.id, approve: approve, comment: comment),
+          success: approve ? 'Approved' : 'Rejected',
+          onSuccess: () => ref.invalidate(companyAdminTransfersProvider),
+        );
+      }
+
+      return AdminCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              request.userName,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            Text(
+              '${request.currentTeam ?? context.t('No team')} → ${request.targetTeam}',
+            ),
+            if (request.requestedBy != null)
+              Muted(
+                context.t('Requested by {name} on {date}', {
+                  'name': request.requestedBy,
+                  'date': formatDate(request.createdAt),
+                }),
+              ),
+            if (request.reason?.isNotEmpty ?? false) Muted(request.reason!),
+            const SizedBox(height: 8),
+            _decisions(
+              context,
+              approve: (run) => decide(run, approve: true),
+              reject: (run) => decide(run, approve: false),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

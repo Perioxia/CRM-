@@ -1,10 +1,9 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:perioxia_crm/core/router/sales_home.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/repositories/auth_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 
@@ -39,22 +38,17 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
       _error = null;
     });
     try {
-      await ref.read(authRepositoryProvider).acceptInvite(
-            token: widget.token,
-            password: _pwCtrl.text,
-          );
-      await ref.read(authProvider.notifier).checkAuth();
+      final email = await ref
+          .read(authRepositoryProvider)
+          .acceptInvite(token: widget.token, password: _pwCtrl.text);
       if (!mounted) return;
-      final u = ref.read(authProvider).user;
-      if (u != null && u.isPlatformAdmin) {
-        context.go('/platform-pending');
-      } else {
-        context.go(homePathForUser(u));
+      await ref.read(authProvider.notifier).login(email, _pwCtrl.text);
+      // The router redirects a completed or two-factor sign-in by itself.
+      if (mounted && ref.read(authProvider).status == AuthStatus.error) {
+        context.go('/login');
       }
-    } on DioException catch (e) {
-      setState(() => _error = ApiException.fromDioError(e).message);
-    } catch (_) {
-      setState(() => _error = 'Could not complete invite. Try again.');
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -65,10 +59,11 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: context.t('Back to sign in'),
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/login'),
         ),
-        title: const Text('Accept invitation'),
+        title: Text(context.t('Accept invitation')),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -82,8 +77,13 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
                 children: [
                   const SizedBox(height: 8),
                   Text(
-                    'Set a password for your account (at least 8 characters).',
-                    style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                    context.t(
+                      'Set a password for your account (at least 8 characters).',
+                    ),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: context.desk.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 24),
                   if (_error != null)
@@ -91,33 +91,39 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
                       padding: const EdgeInsets.all(12),
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
-                        color: AppColors.error.withOpacity(0.08),
+                        color: context.desk.error.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(_error!,
-                          style: const TextStyle(
-                              color: AppColors.error, fontSize: 13)),
+                      child: Text(
+                        context.t(_error!),
+                        style: TextStyle(
+                          color: context.desk.error,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
                   TextFormField(
                     controller: _pwCtrl,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
-                      prefixIcon: Icon(Icons.lock_outline, size: 20),
+                    decoration: InputDecoration(
+                      labelText: context.t('Password'),
+                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
                     ),
-                    validator: (v) =>
-                        (v == null || v.length < 8) ? 'At least 8 characters' : null,
+                    validator: (v) => (v == null || v.length < 8)
+                        ? context.t('At least 8 characters')
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _confirmCtrl,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Confirm password',
-                      prefixIcon: Icon(Icons.lock_outline, size: 20),
+                    decoration: InputDecoration(
+                      labelText: context.t('Confirm password'),
+                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
                     ),
-                    validator: (v) =>
-                        v != _pwCtrl.text ? 'Passwords do not match' : null,
+                    validator: (v) => v != _pwCtrl.text
+                        ? context.t('Passwords do not match')
+                        : null,
                   ),
                   const SizedBox(height: 28),
                   FilledButton(
@@ -126,8 +132,9 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
                         ? const SizedBox(
                             width: 22,
                             height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Activate account'),
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(context.t('Activate account')),
                   ),
                 ],
               ),

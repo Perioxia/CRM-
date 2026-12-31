@@ -1,0 +1,89 @@
+{
+ "ledger": "stock_register",
+ "ledger_name": "Stock Register",
+ "can_view": true,
+ "can_edit": true,
+ "columns": [
+  {
+   "key": "date",
+   "label": "Date",
+   "width": "120px",
+   "type": "date"
+  },
+  {
+   "key": "product",
+   "label": "Product",
+   "width": "200px",
+   "autoFocus": true
+  },
+  {
+   "key": "category",
+   "label": "Category",
+   "width": "150px"
+  },
+  {
+   "key": "brand",
+   "label": "Brand",
+   "width": "150px"
+  },
+  {
+   "key": "qty_in",
+   "label": "Qty In",
+   "width": "100px",
+   "type": "number",
+   "className": "text-green-600 font-medium"
+  },
+  {
+   "key": "qty_out",
+   "label": "Qty Out",
+   "width": "100px",
+   "type": "number",
+   "className": "text-red-500 font-medium"
+  },
+  {
+   "key": "purchase_rate",
+   "label": "Pur. Rate",
+   "width": "120px",
+   "type": "number",
+   "format": "currency"
+  },
+  {
+   "key": "sale_rate",
+   "label": "Sale Rate",
+   "width": "120px",
+   "type": "number",
+   "format": "currency"
+  },
+  {
+   "key": "remarks",
+   "label": "Remarks",
+   "width": "200px"
+  }
+ ],
+ "rows": [
+  {
+   "date": "2026-12-31",
+   "product": "Filter mesh",
+   "category": "",
+   "brand": "",
+   "qty_in": 60,
+   "qty_out": 0,
+   "purchase_rate": 220.0,
+   "sale_rate": 0,
+   "remarks": "Initial stock creation",
+   "id": 1
+  },
+  {
+   "date": "2026-12-31",
+   "product": "Copper pipe 3m",
+   "category": "",
+   "brand": "",
+   "qty_in": 3,
+   "qty_out": 0,
+   "purchase_rate": 1450.0,
+   "sale_rate": 0,
+   "remarks": "Initial stock creation",
+   "id": 2
+  }
+ ]
+}

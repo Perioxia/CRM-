@@ -1,149 +1,171 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
-class AdminSettingsScreen extends ConsumerStatefulWidget {
+class AdminSettingsScreen extends ConsumerWidget {
   const AdminSettingsScreen({super.key});
 
   @override
-  ConsumerState<AdminSettingsScreen> createState() =>
-      _AdminSettingsScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('Company settings'))),
+      body: AsyncView<CompanySettings>(
+        value: ref.watch(companyAdminSettingsProvider),
+        onRetry: () => ref.invalidate(companyAdminSettingsProvider),
+        data: (settings) => _SettingsForm(settings: settings),
+      ),
+    );
+  }
 }
 
-class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
-  final _nameCtrl = TextEditingController();
-  final _addressCtrl = TextEditingController();
-  final _gstCtrl = TextEditingController();
-  bool _saving = false;
-  bool _loaded = false;
+class _SettingsForm extends ConsumerStatefulWidget {
+  const _SettingsForm({required this.settings});
+
+  final CompanySettings settings;
+
+  @override
+  ConsumerState<_SettingsForm> createState() => _SettingsFormState();
+}
+
+class _SettingsFormState extends ConsumerState<_SettingsForm> {
+  final _form = GlobalKey<FormState>();
+  late final _text = {
+    for (final entry in widget.settings.text.entries)
+      entry.key: TextEditingController(text: entry.value),
+  };
+  late final _tax = TextEditingController(text: '${widget.settings.taxRate}');
+  late final _validity = TextEditingController(
+    text: '${widget.settings.quoteValidityDays}',
+  );
+  late bool _taskReminders = widget.settings.taskReminders;
+  late bool _followupAlerts = widget.settings.followupAlerts;
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _addressCtrl.dispose();
-    _gstCtrl.dispose();
+    for (final controller in _text.values) {
+      controller.dispose();
+    }
+    _tax.dispose();
+    _validity.dispose();
     super.dispose();
   }
 
-  void _populate(Map<String, dynamic> d) {
-    if (_loaded) return;
-    _loaded = true;
-    _nameCtrl.text = d['company_name']?.toString() ?? '';
-    _addressCtrl.text = d['address']?.toString() ?? '';
-    _gstCtrl.text = d['gst']?.toString() ?? d['gst_number']?.toString() ?? '';
-  }
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    TextInputType? keyboard,
+    int lines = 1,
+    String? Function(String text)? validate,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextFormField(
+      controller: controller,
+      keyboardType: keyboard,
+      minLines: 1,
+      maxLines: lines,
+      decoration: InputDecoration(labelText: context.t(label)),
+      validator: (value) {
+        final message = validate?.call(value?.trim() ?? '');
+        return message == null ? null : context.t(message);
+      },
+    ),
+  );
 
-  Future<void> _save() async {
-    setState(() => _saving = true);
-    try {
-      await ref.read(companyAdminRepositoryProvider).updateSettings({
-        'company_name': _nameCtrl.text.trim(),
-        'address': _addressCtrl.text.trim(),
-        'gst': _gstCtrl.text.trim(),
-      });
-      ref.invalidate(companyAdminSettingsProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Settings saved')));
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
+  Map<String, dynamic> _body() => {
+    for (final entry in _text.entries) entry.key: entry.value.text.trim(),
+    'tax_rate': num.parse(_tax.text.trim()),
+    'quote_validity_days': int.parse(_validity.text.trim()),
+    'task_reminders_enabled': _taskReminders,
+    'followup_alerts_enabled': _followupAlerts,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(companyAdminSettingsProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Company settings',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
-      body: async.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load settings',
-          onRetry: () => ref.invalidate(companyAdminSettingsProvider),
+    const required = {'company_name', 'invoice_prefix'};
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Form(
+        key: _form,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final field in companyTextFields.entries)
+              _field(
+                _text[field.key]!,
+                field.value,
+                lines: field.key == 'address' ? 3 : 1,
+                validate: required.contains(field.key)
+                    ? (text) => text.isEmpty ? 'Required' : null
+                    : null,
+              ),
+            _field(
+              _tax,
+              'Default Tax Rate (%)',
+              keyboard: const TextInputType.numberWithOptions(decimal: true),
+              validate: (text) {
+                final rate = num.tryParse(text);
+                return rate == null || rate < 0 || rate > 100
+                    ? 'Enter a number from 0 to 100'
+                    : null;
+              },
+            ),
+            _field(
+              _validity,
+              'Default quote validity (days)',
+              keyboard: TextInputType.number,
+              validate: (text) => (int.tryParse(text) ?? 0) < 1
+                  ? 'Enter a whole number of 1 or more'
+                  : null,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.t('Task reminders')),
+              value: _taskReminders,
+              onChanged: (value) => setState(() => _taskReminders = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.t('Follow-up alerts')),
+              value: _followupAlerts,
+              onChanged: (value) => setState(() => _followupAlerts = value),
+            ),
+            const SizedBox(height: 8),
+            WriteBuilder(
+              builder: (context, run) => FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+                onPressed: run == null
+                    ? null
+                    : () {
+                        if (!_form.currentState!.validate()) return;
+                        run(
+                          () => ref
+                              .read(companyAdminRepositoryProvider)
+                              .updateSettings(_body()),
+                          success: 'Settings saved',
+                          onSuccess: () =>
+                              ref.invalidate(companyAdminSettingsProvider),
+                        );
+                      },
+                child: Text(context.t('Save')),
+              ),
+            ),
+            SectionTitle(context.t('Lead stages')),
+            Text(widget.settings.leadStages.join(', ')),
+            SectionTitle(context.t('Lost reasons')),
+            Text(widget.settings.lostReasons.join(', ')),
+            const SizedBox(height: 8),
+            Muted(
+              context.t('Lead stages and lost reasons are edited on the web.'),
+            ),
+          ],
         ),
-        data: (d) {
-          _populate(d);
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _field('Company name', _nameCtrl),
-              const SizedBox(height: 14),
-              _field('Address', _addressCtrl, maxLines: 3),
-              const SizedBox(height: 14),
-              _field('GST number', _gstCtrl),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : const Text('Save'),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text('Other settings',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textMuted)),
-              const SizedBox(height: 8),
-              ..._settingTiles(d),
-            ],
-          );
-        },
       ),
     );
-  }
-
-  Widget _field(String label, TextEditingController c, {int maxLines = 1}) {
-    return TextField(
-      controller: c,
-      maxLines: maxLines,
-      decoration: InputDecoration(
-        labelText: label,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
-  }
-
-  List<Widget> _settingTiles(Map<String, dynamic> d) {
-    final ignore = {'company_name', 'address', 'gst', 'gst_number'};
-    return d.entries
-        .where((e) => !ignore.contains(e.key))
-        .map((e) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(e.key.replaceAll('_', ' '),
-                        style: const TextStyle(fontSize: 13)),
-                  ),
-                  Text(e.value?.toString() ?? '—',
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
-                ],
-              ),
-            ))
-        .toList();
   }
 }

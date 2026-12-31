@@ -1,0 +1,13 @@
+{
+ "risk": 0.0,
+ "band": "low",
+ "days_since_last_invoice": 0,
+ "typical_interval_days": 1,
+ "invoice_count": 2,
+ "reasons": [
+  "Last invoice 0d ago; usual gap ~1d.",
+  "That is 0.0\u00d7 the usual cadence."
+ ],
+ "client_id": 1,
+ "client_name": "Sahyadri Clinic"
+}

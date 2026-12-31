@@ -1,0 +1,80 @@
+{
+ "kpis": [
+  {
+   "id": 1,
+   "code": "total",
+   "label": "Total Revenue",
+   "value": "₹0",
+   "change": "+0%",
+   "trend": "flat"
+  },
+  {
+   "id": 2,
+   "code": "growth",
+   "label": "30D Growth",
+   "value": "₹0",
+   "change": "+0%",
+   "trend": "flat"
+  }
+ ],
+ "revenueTrend": [
+  {
+   "date": "Dec 01",
+   "value": 0.0
+  },
+  {
+   "date": "Dec 02",
+   "value": 0.0
+  }
+ ],
+ "trendInsight": "Revenue is perfectly flat compared to the previous 30 days.",
+ "risks": [
+  {
+   "id": 1,
+   "signal": "Overdue: Neel Motors INV-0001",
+   "severity": "High",
+   "metric": "₹1,234,567",
+   "delta": "-20d",
+   "detected": "Dec 11"
+  }
+ ],
+ "breakdown": {
+  "byPeriod": [
+   {
+    "name": "Week 1",
+    "value": 0.0,
+    "fill": "#6366f1"
+   },
+   {
+    "name": "Week 2",
+    "value": 0.0,
+    "fill": "#10b981"
+   }
+  ]
+ },
+ "summaryTable": [
+  {
+   "id": 1,
+   "period": "Dec 03 - Dec 10",
+   "revenue": "₹0",
+   "delta": "0%"
+  },
+  {
+   "id": 2,
+   "period": "Dec 10 - Dec 17",
+   "revenue": "₹0",
+   "delta": "0%"
+  }
+ ],
+ "total_revenue": 0,
+ "outstanding": 0,
+ "aiInsights": [
+  {
+   "tag": "Healthy",
+   "title": "Stable Cashflow",
+   "evidence": [
+    "Collections nominal."
+   ]
+  }
+ ]
+}

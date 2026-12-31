@@ -1,0 +1,6 @@
+{
+ "probability": 0.5,
+ "model": "fallback",
+ "base_rate": 0.5,
+ "factors": []
+}

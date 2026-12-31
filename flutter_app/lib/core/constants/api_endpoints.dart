@@ -6,6 +6,7 @@ class ApiEndpoints {
   static const String login = '/api/auth/login';
   static const String signup = '/api/auth/signup';
   static const String logout = '/api/auth/logout';
+  static const String refresh = '/api/auth/refresh';
   static const String me = '/api/auth/me';
   static const String requestOtp = '/api/auth/request-otp';
   static const String loginOtp = '/api/auth/login-otp';
@@ -65,10 +66,10 @@ class ApiEndpoints {
       '/api/notifications/preferences';
 
   // Timeline
-  static String leadTimeline(int id) => '/api/timeline/lead/$id';
+  static String timeline(String entityType, int id) =>
+      '/api/timeline/$entityType/$id';
 
   // Teams
-  static const String teams = '/api/teams';
   static const String myTeam = '/api/teams/mine';
 
   // Users
@@ -100,7 +101,6 @@ class ApiEndpoints {
   static const String mdRevenue = '/api/md/revenue';
   static const String mdTeams = '/api/md/teams';
   static const String mdMonitoring = '/api/md/monitoring';
-  static const String mdLeads = '/api/md/leads';
   static const String mdClients = '/api/md/clients';
   static const String mdEmployeeLookup = '/api/md/employee-lookup';
   static String mdEmployeeDetail(int userId) =>

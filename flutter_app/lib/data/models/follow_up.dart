@@ -1,60 +1,53 @@
-class FollowUp {
-  final int id;
-  final int leadId;
-  final String? leadName;
-  final String? leadCompany;
-  final String status;
-  final String? notes;
-  final String? outcome;
-  final DateTime? scheduledDate;
-  final String? scheduledTime;
-  final DateTime? completedAt;
-  final DateTime? createdAt;
+import 'package:perioxia_crm/core/format/format.dart';
 
+enum FollowUpGroup { overdue, today, upcoming, completed }
+
+/// A row of `GET /api/follow-ups`.
+class FollowUp {
   const FollowUp({
     required this.id,
     required this.leadId,
-    this.leadName,
-    this.leadCompany,
     required this.status,
-    this.notes,
-    this.outcome,
+    this.leadName,
     this.scheduledDate,
     this.scheduledTime,
-    this.completedAt,
-    this.createdAt,
+    this.notes,
   });
 
-  bool get isOverdue =>
-      status.toLowerCase() != 'completed' &&
-      scheduledDate != null &&
-      scheduledDate!.isBefore(DateTime.now().subtract(const Duration(hours: 12)));
+  final int id;
+  final int leadId;
+  final String status;
 
-  bool get isDueToday {
-    if (scheduledDate == null || status.toLowerCase() == 'completed') return false;
-    final now = DateTime.now();
-    return scheduledDate!.year == now.year &&
-        scheduledDate!.month == now.month &&
-        scheduledDate!.day == now.day;
+  /// `Name - Company`.
+  final String? leadName;
+  final DateTime? scheduledDate;
+
+  /// `11:30 AM`.
+  final String? scheduledTime;
+  final String? notes;
+
+  bool get isPending => status == 'Pending';
+
+  FollowUpGroup group(DateTime now) {
+    if (!isPending) return FollowUpGroup.completed;
+    final date = scheduledDate;
+    if (date == null) return FollowUpGroup.upcoming;
+    final today = DateTime(now.year, now.month, now.day);
+    if (date.isBefore(today)) return FollowUpGroup.overdue;
+    return date == today ? FollowUpGroup.today : FollowUpGroup.upcoming;
   }
 
   factory FollowUp.fromJson(Map<String, dynamic> json) => FollowUp(
-        id: json['id'] as int,
-        leadId: json['lead_id'] as int,
-        leadName: json['lead_name'] as String?,
-        leadCompany: json['lead_company'] as String?,
-        status: json['status']?.toString() ?? 'Pending',
-        notes: json['notes'] as String?,
-        outcome: json['outcome'] as String?,
-        scheduledDate: json['scheduled_date'] != null
-            ? DateTime.tryParse(json['scheduled_date'].toString())
-            : null,
-        scheduledTime: json['scheduled_time'] as String?,
-        completedAt: json['completed_at'] != null
-            ? DateTime.tryParse(json['completed_at'].toString())
-            : null,
-        createdAt: json['created_at'] != null
-            ? DateTime.tryParse(json['created_at'].toString())
-            : null,
-      );
+    id: json['id'] as int,
+    leadId: json['lead_id'] as int,
+    status: json['status'] as String,
+    // A lead without a company arrives as "Name - None".
+    leadName: (json['lead_name'] as String?)?.replaceFirst(
+      RegExp(r' - (None)?$'),
+      '',
+    ),
+    scheduledDate: parseApiDate(json['scheduled_date']),
+    scheduledTime: json['scheduled_time'] as String?,
+    notes: json['notes'] as String?,
+  );
 }

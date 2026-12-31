@@ -1,0 +1,14 @@
+{
+ "approvals": [
+  {
+   "id": 9,
+   "name": "Temp Pending",
+   "email": "pending@example.com",
+   "role": "sales",
+   "requested_at": "2026-12-31"
+  }
+ ],
+ "total": 1,
+ "skip": 0,
+ "limit": 100
+}

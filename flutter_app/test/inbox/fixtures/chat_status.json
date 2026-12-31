@@ -1,0 +1,45 @@
+{
+ "enabled": true,
+ "user_id": 3,
+ "ws_url": "ws://127.0.0.1:8010/api/chat/ws",
+ "max_body_chars": 4000,
+ "files": {
+  "enabled": true,
+  "max_doc_bytes": 10485760,
+  "max_media_bytes": 26214400,
+  "max_caption_chars": 1000,
+  "accept": [
+   ".csv",
+   ".doc",
+   ".docx",
+   ".gif",
+   ".heic",
+   ".heif",
+   ".jpeg",
+   ".jpg",
+   ".m4a",
+   ".m4v",
+   ".mov",
+   ".mp3",
+   ".mp4",
+   ".oga",
+   ".ogg",
+   ".opus",
+   ".pdf",
+   ".png",
+   ".ppt",
+   ".pptx",
+   ".txt",
+   ".wav",
+   ".weba",
+   ".webm",
+   ".webp",
+   ".xls",
+   ".xlsx"
+  ]
+ },
+ "calls": {
+  "enabled": false,
+  "ring_seconds": 45
+ }
+}

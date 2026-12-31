@@ -1,0 +1,11 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "name": "Sales Pipeline",
+   "is_default": true,
+   "is_active": true,
+   "blueprint_enabled": false
+  }
+ ]
+}

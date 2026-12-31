@@ -1,0 +1,65 @@
+{
+ "id": 2,
+ "name": "Diya Clinic 2",
+ "email": "lead2@example.com",
+ "phone": "9876500001",
+ "company": "Clinic & Co",
+ "status": "Active",
+ "source": "Referral",
+ "service_type": "Annual maintenance",
+ "notes": null,
+ "tasks": [
+  {
+   "id": 47,
+   "title": "Send proposal 1",
+   "status": "Pending",
+   "priority": "Low",
+   "due_date": "2026-12-30",
+   "created_at": "2026-12-31T09:45:50.220839Z",
+   "completed_at": null,
+   "updated_at": "2026-12-31T09:45:50.220839Z",
+   "is_manager_assigned": false
+  },
+  {
+   "id": 2,
+   "title": "Follow up: Diya Clinic 2",
+   "status": "Pending",
+   "priority": "Medium",
+   "due_date": null,
+   "created_at": "2026-12-31T09:45:21.088048Z",
+   "completed_at": null,
+   "updated_at": "2026-12-31T09:45:21.088048Z",
+   "is_manager_assigned": false
+  }
+ ],
+ "notes_list": [
+  {
+   "id": 1,
+   "content": "Prefers morning calls",
+   "created_by_id": 3,
+   "created_by_name": "QA Sales",
+   "created_at": "2026-12-31T09:45:51.380578Z"
+  }
+ ],
+ "assignee": "QA Sales",
+ "assigned_to_id": 3,
+ "assignee_active": true,
+ "created_by_id": 3,
+ "created_by_name": "QA Sales",
+ "created_by_role": "sales",
+ "team_id": 1,
+ "converted_client_id": null,
+ "created_at": "2026-12-31T09:45:21.088048Z",
+ "last_contacted_at": "2026-12-31T09:45:51.234313Z",
+ "last_response_at": null,
+ "next_task": "2026-12-29T11:30:00Z",
+ "custom_fields": {},
+ "tags": [],
+ "website": null,
+ "industry": null,
+ "linkedin_url": null,
+ "enriched_at": null,
+ "enrichment_source": null,
+ "score": 0,
+ "score_updated_at": "2026-12-31T09:45:21.331083Z"
+}

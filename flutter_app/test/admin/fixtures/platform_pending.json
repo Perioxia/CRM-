@@ -1,0 +1,18 @@
+{
+ "companies": [
+  {
+   "id": 14,
+   "name": "Temp noco Co",
+   "status": "pending",
+   "plan_id": 1,
+   "requested_at": "2026-12-31T10:48:22.146952+00:00"
+  },
+  {
+   "id": 13,
+   "name": "Temp okco Co",
+   "status": "pending",
+   "plan_id": 1,
+   "requested_at": "2026-12-31T10:48:21.796354+00:00"
+  }
+ ]
+}

@@ -1,21 +1,18 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/constants/api_endpoints.dart';
-import 'package:perioxia_crm/core/network/api_client.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/empty_state.dart';
-
-final _stockProvider =
-    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  final response =
-      await api.get(ApiEndpoints.inventory, queryParameters: {'limit': 500});
-  final raw = response.data;
-  if (raw is List) return List<Map<String, dynamic>>.from(raw);
-  return List<Map<String, dynamic>>.from(raw['items'] ?? []);
-});
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/catalog.dart';
+import 'package:perioxia_crm/data/repositories/catalog_repository.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
+import 'package:perioxia_crm/features/stock/presentation/stock_dialogs.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
+import 'package:perioxia_crm/shared/widgets/search_field.dart';
+import 'package:perioxia_crm/shared/widgets/status_badge.dart';
 
 class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key});
@@ -26,296 +23,216 @@ class StockScreen extends ConsumerStatefulWidget {
 
 class _StockScreenState extends ConsumerState<StockScreen> {
   String _search = '';
+  bool _lowOnly = false;
+
+  /// Items with a write running. Held here because a card that scrolls away
+  /// loses its own state.
+  final _busy = <int>{};
+
+  late final _controller = PagedListController<StockItem>(
+    (skip, limit) => ref
+        .read(catalogRepositoryProvider)
+        .stock(
+          skip: skip,
+          limit: limit,
+          search: _search,
+          lowStockOnly: _lowOnly,
+        ),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _write(
+    StockItem item,
+    Future<void> Function(CatalogRepository repository) write,
+    String success,
+  ) async {
+    setState(() => _busy.add(item.id));
+    await runWrite(
+      context,
+      () => write(ref.read(catalogRepositoryProvider)),
+      success: success,
+    );
+    if (!mounted) return;
+    // Reloads even after a failure: the server may have acted anyway.
+    await _controller.refresh();
+    if (mounted) setState(() => _busy.remove(item.id));
+  }
+
+  Future<void> _adjust(StockItem item, {required bool add}) async {
+    final entry = await showDialog<StockAdjustment>(
+      context: context,
+      builder: (_) => AdjustDialog(item: item, add: add),
+    );
+    if (entry == null || !mounted) return;
+    final args = {
+      'count': entry.quantity,
+      'unit': item.unit ?? '',
+      'name': item.name,
+      'current': item.quantity,
+    };
+    final confirmed = await confirmAction(
+      context,
+      title: add ? 'Add stock?' : 'Remove stock?',
+      message: add
+          ? context.t(
+              'Add {count} {unit} to {name}. In stock now: {current}.',
+              args,
+            )
+          : context.t(
+              'Remove {count} {unit} from {name}. In stock now: {current}.',
+              args,
+            ),
+      action: add ? 'Add stock' : 'Remove stock',
+    );
+    if (!confirmed || !mounted) return;
+    await _write(
+      item,
+      (repository) => repository.adjustStock(
+        item.id,
+        add ? entry.quantity : -entry.quantity,
+        note: entry.note,
+      ),
+      'Stock updated',
+    );
+  }
+
+  Future<void> _delete(StockItem item) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Delete stock item?',
+      message: context.t(
+        'Permanently delete {name} ({count} {unit} in stock). This cannot be '
+        'undone.',
+        {'name': item.name, 'count': item.quantity, 'unit': item.unit ?? ''},
+      ),
+      action: 'Delete',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    await _write(
+      item,
+      (repository) => repository.deleteStockItem(item.id),
+      'Stock item deleted',
+    );
+  }
+
+  Future<void> _create() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const StockItemForm(),
+      ),
+    );
+    if (mounted) await _controller.refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final stockAsync = ref.watch(_stockProvider);
+    // As on the web, only the purchase team changes stock here.
+    final canManage =
+        appRoleOf(ref.watch(authProvider).user) == AppRole.purchase;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Stock / Inventory',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showCreateDialog(context),
-        child: const Icon(Icons.add),
-      ),
-      body: stockAsync.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load inventory',
-          onRetry: () => ref.invalidate(_stockProvider),
-        ),
-        data: (allItems) {
-          final items = _search.isEmpty
-              ? allItems
-              : allItems
-                  .where((i) =>
-                      (i['name']?.toString().toLowerCase().contains(_search) ??
-                          false) ||
-                      (i['sku']?.toString().toLowerCase().contains(_search) ??
-                          false))
-                  .toList();
-
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                child: TextField(
-                  onChanged: (v) =>
-                      setState(() => _search = v.toLowerCase()),
-                  decoration: InputDecoration(
-                    hintText: 'Search items...',
-                    prefixIcon: const Icon(Icons.search, size: 20),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: items.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.inventory_2_outlined,
-                        title: 'No inventory items',
-                      )
-                    : RefreshIndicator(
-                        onRefresh: () async =>
-                            ref.invalidate(_stockProvider),
-                        child: ListView.separated(
-                          padding:
-                              const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                          itemCount: items.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
-                          itemBuilder: (_, i) {
-                            final item = items[i];
-                            return _StockCard(
-                              item: item,
-                              onAdjust: () =>
-                                  _showAdjustDialog(context, item),
-                            );
-                          },
-                        ),
-                      ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  void _showCreateDialog(BuildContext context) {
-    final nameCtrl = TextEditingController();
-    final skuCtrl = TextEditingController();
-    final qtyCtrl = TextEditingController(text: '0');
-    final priceCtrl = TextEditingController();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Add Inventory Item',
-                style:
-                    TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                  labelText: 'Item Name *',
-                  prefixIcon: Icon(Icons.inventory_2_outlined, size: 20)),
+      appBar: AppBar(title: Text(context.t('Stock'))),
+      floatingActionButton: canManage
+          ? FloatingActionButton.extended(
+              onPressed: _create,
+              icon: const Icon(Icons.add),
+              label: Text(context.t('Add item')),
+            )
+          : null,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: SearchField(
+              hint: 'Search by name, SKU, or category',
+              onChanged: (value) {
+                _search = value;
+                _controller.reload();
+              },
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: skuCtrl,
-              decoration: const InputDecoration(
-                  labelText: 'SKU',
-                  prefixIcon: Icon(Icons.qr_code, size: 20)),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: qtyCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Quantity',
-                        prefixIcon: Icon(Icons.numbers, size: 20)),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: priceCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Unit Price',
-                        prefixIcon: Icon(Icons.attach_money, size: 20)),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: () async {
-                  if (nameCtrl.text.trim().isEmpty) return;
-                  final api = ref.read(apiClientProvider);
-                  await api.post(ApiEndpoints.inventory, data: {
-                    'name': nameCtrl.text.trim(),
-                    if (skuCtrl.text.trim().isNotEmpty)
-                      'sku': skuCtrl.text.trim(),
-                    'quantity':
-                        int.tryParse(qtyCtrl.text) ?? 0,
-                    if (priceCtrl.text.trim().isNotEmpty)
-                      'unit_price':
-                          double.tryParse(priceCtrl.text) ?? 0,
-                  });
-                  ref.invalidate(_stockProvider);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-                child: const Text('Add Item'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showAdjustDialog(
-      BuildContext context, Map<String, dynamic> item) {
-    final adjustCtrl = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Adjust: ${item['name']}',
-            style:
-                const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Current quantity: ${item['quantity'] ?? 0}',
-                style: TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: adjustCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(signed: true),
-              decoration: const InputDecoration(
-                labelText: 'Quantity change (e.g. +5 or -3)',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
           ),
-          FilledButton(
-            onPressed: () async {
-              final change = int.tryParse(adjustCtrl.text);
-              if (change == null) return;
-              Navigator.pop(ctx);
-              final api = ref.read(apiClientProvider);
-              final id = item['id'];
-              await api.post(ApiEndpoints.inventoryAdjust(id),
-                  data: {'quantity_change': change});
-              ref.invalidate(_stockProvider);
+          FilterChips<bool>(
+            options: const [(false, 'All'), (true, 'Low stock')],
+            selected: _lowOnly,
+            onSelected: (value) {
+              setState(() => _lowOnly = value);
+              _controller.reload();
             },
-            child: const Text('Adjust'),
+          ),
+          Expanded(
+            child: PagedListView<StockItem>(
+              controller: _controller,
+              emptyTitle: 'No stock items',
+              emptyIcon: Icons.inventory_2_outlined,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              itemBuilder: (context, item) => _card(item, canManage),
+            ),
           ),
         ],
       ),
     );
   }
-}
 
-class _StockCard extends StatelessWidget {
-  final Map<String, dynamic> item;
-  final VoidCallback onAdjust;
-
-  const _StockCard({required this.item, required this.onAdjust});
-
-  @override
-  Widget build(BuildContext context) {
-    final qty = item['quantity'] ?? 0;
-    final low = (qty is num) && qty < 10;
-
-    return GestureDetector(
-      onTap: onAdjust,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: low
-                ? AppColors.warning.withOpacity(0.3)
-                : Theme.of(context).dividerColor.withOpacity(0.12),
-          ),
-        ),
-        child: Row(
+  Widget _card(StockItem item, bool canManage) {
+    final busy = _busy.contains(item.id);
+    return SectionCard(
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
           children: [
-            Icon(Icons.inventory_2_outlined,
-                color: low ? AppColors.warning : AppColors.textMuted),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item['name'] ?? 'Unknown',
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w600)),
-                  if (item['sku'] != null)
-                    Text('SKU: ${item['sku']}',
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary)),
-                ],
-              ),
+            Text(
+              item.name,
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('$qty',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: low
-                            ? AppColors.warning
-                            : AppColors.textPrimary)),
-                if (low)
-                  Text('Low stock',
-                      style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.warning)),
-              ],
+            StatusBadge(
+              label: item.isLowStock ? 'Low stock' : 'In stock',
+              color: item.isLowStock
+                  ? context.desk.warning
+                  : context.desk.success,
             ),
-            const SizedBox(width: 8),
-            Icon(Icons.tune, size: 16, color: AppColors.textMuted),
           ],
         ),
-      ),
+        Text(
+          [?item.sku, ?item.category, formatInr(item.unitPrice)].join(' · '),
+          style: TextStyle(fontSize: 12, color: context.desk.textSecondary),
+        ),
+        InfoRow('Available', '${item.quantity} ${item.unit ?? ''}'),
+        InfoRow('Reorder level', '${item.reorderLevel}'),
+        if (canManage) ...[
+          if (busy) const LinearProgressIndicator(),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => _adjust(item, add: true),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(context.t('Add stock')),
+              ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => _adjust(item, add: false),
+                icon: const Icon(Icons.remove, size: 18),
+                label: Text(context.t('Remove stock')),
+              ),
+              IconButton(
+                tooltip: context.t('Delete'),
+                icon: Icon(Icons.delete_outline, color: context.desk.error),
+                onPressed: busy ? null : () => _delete(item),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

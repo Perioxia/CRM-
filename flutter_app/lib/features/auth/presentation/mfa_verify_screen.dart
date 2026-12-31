@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/core/router/sales_home.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 
@@ -44,8 +45,9 @@ class _MfaVerifyScreenState extends ConsumerState<MfaVerifyScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Two-factor'),
+        title: Text(context.t('Two-factor')),
         leading: IconButton(
+          tooltip: context.t('Back to sign in'),
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
             ref.read(authProvider.notifier).cancelMfa();
@@ -60,25 +62,34 @@ class _MfaVerifyScreenState extends ConsumerState<MfaVerifyScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                _recovery
-                    ? 'Enter a recovery code'
-                    : 'Enter the 6-digit code from your authenticator app',
+                context.t(
+                  _recovery
+                      ? 'Enter a recovery code'
+                      : 'Enter the 6-digit code from your authenticator app',
+                ),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
               if (auth.error != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(auth.error!, style: const TextStyle(color: AppColors.error)),
+                  child: Text(
+                    context.t(auth.error!),
+                    style: TextStyle(color: context.desk.error),
+                  ),
                 ),
               TextField(
                 controller: _codeCtrl,
                 autofocus: true,
-                keyboardType: _recovery ? TextInputType.text : TextInputType.number,
+                keyboardType: _recovery
+                    ? TextInputType.text
+                    : TextInputType.number,
                 textCapitalization: TextCapitalization.characters,
                 maxLength: _recovery ? 12 : 6,
                 decoration: InputDecoration(
-                  labelText: _recovery ? 'Recovery code' : 'Authentication code',
+                  labelText: context.t(
+                    _recovery ? 'Recovery code' : 'Authentication code',
+                  ),
                   counterText: '',
                 ),
                 onSubmitted: (_) => _submit(),
@@ -87,16 +98,25 @@ class _MfaVerifyScreenState extends ConsumerState<MfaVerifyScreen> {
               FilledButton(
                 onPressed: loading ? null : _submit,
                 child: loading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: context.desk.btnFg,
+                        ),
                       )
-                    : const Text('Verify'),
+                    : Text(context.t('Verify')),
               ),
               TextButton(
                 onPressed: () => setState(() => _recovery = !_recovery),
-                child: Text(_recovery ? 'Use an authenticator code' : 'Use a recovery code'),
+                child: Text(
+                  context.t(
+                    _recovery
+                        ? 'Use an authenticator code'
+                        : 'Use a recovery code',
+                  ),
+                ),
               ),
             ],
           ),

@@ -1,0 +1,36 @@
+{
+ "invoices": [
+  {
+   "id": 5,
+   "number": "DRAFT-68DE7495",
+   "client": "Sahyadri Clinic",
+   "amount": 8844.1,
+   "status": "draft",
+   "issued": "2026-12-31",
+   "due": "2027-01-15",
+   "paid_at": null,
+   "sales_rep_name": "QA Sales"
+  },
+  {
+   "id": 4,
+   "number": "DRAFT-454E1D8E",
+   "client": "Neel Motors",
+   "amount": 7075.28,
+   "status": "draft",
+   "issued": "2026-12-31",
+   "due": "2027-01-15",
+   "paid_at": null,
+   "sales_rep_name": "QA Sales"
+  }
+ ],
+ "summary": {
+  "paid": 0,
+  "pending": 0,
+  "overdue": 0,
+  "draft": 5,
+  "total_outstanding": 0
+ },
+ "total": 5,
+ "skip": 0,
+ "limit": 100
+}

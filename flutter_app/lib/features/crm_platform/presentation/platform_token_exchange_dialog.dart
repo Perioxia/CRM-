@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 
 /// Lets a platform admin obtain a platform JWT after OTP (or missing token) by re-entering password.
@@ -33,36 +34,40 @@ class _PlatformTokenExchangeDialogBodyState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Platform API access'),
+      scrollable: true,
+      title: Text(context.t('Platform API access')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Enter your account password to store a platform token. '
-            'Use this if you signed in with a one-time code.',
+          Text(
+            context.t(
+              'Enter your account password to turn on platform access. Needed if you signed in with a one-time code.',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _pw,
             obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Password',
-            ),
+            decoration: InputDecoration(labelText: context.t('Password')),
             onSubmitted: (_) => _submit(),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(_error!,
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.error, fontSize: 13)),
+            Text(
+              context.t(_error!),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+                fontSize: 13,
+              ),
+            ),
           ],
         ],
       ),
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.t('Cancel')),
         ),
         FilledButton(
           onPressed: _busy ? null : _submit,
@@ -72,7 +77,7 @@ class _PlatformTokenExchangeDialogBodyState
                   height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Continue'),
+              : Text(context.t('Continue')),
         ),
       ],
     );
@@ -89,10 +94,10 @@ class _PlatformTokenExchangeDialogBodyState
     if (!mounted) return;
     setState(() => _busy = false);
     if (msg == null) {
+      final done = context.t('Platform access enabled');
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Platform access enabled')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(done)));
     } else {
       setState(() => _error = msg);
     }

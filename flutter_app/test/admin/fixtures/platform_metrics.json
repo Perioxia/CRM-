@@ -1,0 +1,28 @@
+{
+ "companies": {
+  "total": 2,
+  "active": 1,
+  "pending": 0,
+  "suspended": 0
+ },
+ "users": {
+  "total": 5,
+  "active": 5
+ },
+ "business_metrics": {
+  "leads": 46,
+  "clients": 4,
+  "tasks": 53,
+  "invoices": 5
+ },
+ "plan_distribution": [
+  {
+   "plan_id": 1,
+   "count": 1
+  },
+  {
+   "plan_id": 2,
+   "count": 1
+  }
+ ]
+}

@@ -1,10 +1,32 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
-import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/data/models/admin_company.dart';
+import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
+
+const _actions = [
+  'user_updated',
+  'user_activated',
+  'user_approved',
+  'user_rejected',
+  'user_disabled',
+  'user_deleted',
+  'user_transferred',
+  'team_created',
+  'team_updated',
+  'team_deleted',
+  'team_member_added',
+  'team_member_removed',
+  'invite_created',
+  'invite_resent',
+  'invite_cancelled',
+  'settings_updated',
+];
+
+String _words(String action) => statusLabel(action.replaceAll('_', ' '));
 
 class AdminAuditLogScreen extends ConsumerStatefulWidget {
   const AdminAuditLogScreen({super.key});
@@ -15,121 +37,112 @@ class AdminAuditLogScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminAuditLogScreenState extends ConsumerState<AdminAuditLogScreen> {
-  int _days = 7;
-  final _fmt = DateFormat('dd MMM yyyy, HH:mm');
+  int _days = 30;
+  String? _action;
+
+  late final _log = PagedListController<AuditEntry>(
+    (skip, limit) => ref
+        .read(companyAdminRepositoryProvider)
+        .auditLog(skip: skip, limit: limit, days: _days, action: _action),
+  );
+
+  @override
+  void dispose() {
+    _log.dispose();
+    super.dispose();
+  }
+
+  void _filter(VoidCallback change) {
+    setState(change);
+    _log.reload();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(companyAdminAuditLogProvider(_days));
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Audit log',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        actions: [
-          PopupMenuButton<int>(
-            icon: const Icon(Icons.filter_list),
-            tooltip: 'Period',
-            onSelected: (v) => setState(() => _days = v),
-            itemBuilder: (_) => [7, 14, 30, 90]
-                .map((d) => PopupMenuItem(
-                    value: d,
-                    child: Text('Last $d days',
-                        style: TextStyle(
-                            fontWeight:
-                                d == _days ? FontWeight.bold : FontWeight.normal))))
-                .toList(),
-          ),
-        ],
-      ),
-      body: async.when(
-        loading: () => const LoadingIndicator(),
-        error: (e, _) => ErrorBanner(
-          message: 'Failed to load audit log',
-          onRetry: () => ref.invalidate(companyAdminAuditLogProvider(_days)),
-        ),
-        data: (d) {
-          final logs =
-              List<Map<String, dynamic>>.from(d['logs'] ?? d['entries'] ?? []);
-          if (logs.isEmpty) {
-            return Center(
-              child: Text('No entries in the last $_days days',
-                  style: const TextStyle(color: AppColors.textMuted)),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(companyAdminAuditLogProvider(_days)),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: logs.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 6),
-              itemBuilder: (_, i) {
-                final log = logs[i];
-                final action =
-                    log['action']?.toString() ?? log['event']?.toString() ?? '—';
-                final actor =
-                    log['actor']?.toString() ?? log['user']?.toString() ?? '';
-                final ts = log['timestamp'] ?? log['created_at'];
-                String timeStr = '';
-                if (ts != null) {
-                  try {
-                    timeStr = _fmt.format(DateTime.parse(ts.toString()));
-                  } catch (_) {
-                    timeStr = ts.toString();
-                  }
-                }
-                final detail = log['details']?.toString() ??
-                    log['description']?.toString() ??
-                    '';
-
-                return Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: Theme.of(context)
-                            .dividerColor
-                            .withOpacity(0.12)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(action,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13)),
+      appBar: AppBar(title: Text(context.t('Audit Logs'))),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _days,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: context.t('Period'),
+                      isDense: true,
+                    ),
+                    items: [
+                      for (final days in const [7, 14, 30, 90])
+                        DropdownMenuItem(
+                          value: days,
+                          child: Text(
+                            context.t('Last {days} days', {'days': days}),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          Text(timeStr,
-                              style: const TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.textMuted)),
-                        ],
-                      ),
-                      if (actor.isNotEmpty)
-                        Text(actor,
-                            style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary)),
-                      if (detail.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(detail,
-                              style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textMuted)),
                         ),
                     ],
+                    onChanged: (value) => _filter(() => _days = value!),
                   ),
-                );
-              },
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<String?>(
+                    initialValue: _action,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: context.t('Action'),
+                      isDense: true,
+                    ),
+                    items: [
+                      DropdownMenuItem<String?>(child: Text(context.t('All'))),
+                      for (final action in _actions)
+                        DropdownMenuItem<String?>(
+                          value: action,
+                          child: Text(
+                            context.t(_words(action)),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) => _filter(() => _action = value),
+                  ),
+                ),
+              ],
             ),
-          );
-        },
+          ),
+          Expanded(
+            child: PagedListView<AuditEntry>(
+              controller: _log,
+              emptyTitle: 'No entries in this period',
+              emptyIcon: Icons.history,
+              itemBuilder: (context, entry) => AdminCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.t(_words(entry.action)),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(entry.entity),
+                    Muted('${entry.admin} · ${formatDateTime(entry.time)}'),
+                    if (entry.before != null)
+                      Muted(
+                        context.t('Before: {value}', {'value': entry.before}),
+                      ),
+                    if (entry.after != null)
+                      Muted(
+                        context.t('After: {value}', {'value': entry.after}),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

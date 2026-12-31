@@ -1,0 +1,25 @@
+{
+ "teams": [
+  {
+   "id": 1,
+   "name": "QA Alpha",
+   "manager": {
+    "id": 2,
+    "name": "QA Manager"
+   },
+   "members": [
+    {
+     "id": 1,
+     "name": "QA Admin",
+     "role": "admin"
+    },
+    {
+     "id": 3,
+     "name": "QA Sales",
+     "role": "sales"
+    }
+   ],
+   "member_count": 5
+  }
+ ]
+}

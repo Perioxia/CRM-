@@ -1,11 +1,15 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:perioxia_crm/core/network/api_client.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
+import 'package:perioxia_crm/core/network/auth_session.dart';
+import 'package:perioxia_crm/core/network/data_scope.dart';
 import 'package:perioxia_crm/core/router/sales_home.dart';
 import 'package:perioxia_crm/data/models/login_result.dart';
 import 'package:perioxia_crm/data/models/user.dart';
 import 'package:perioxia_crm/data/repositories/auth_repository.dart';
-import 'package:perioxia_crm/features/crm_platform/providers/crm_platform_providers.dart';
 
 enum AuthStatus {
   initial,
@@ -15,6 +19,8 @@ enum AuthStatus {
   error,
   mfaChallenge,
   mfaSetup,
+  /// Signed in, but the server could not be reached to confirm it.
+  offline,
 }
 
 class AuthState {
@@ -56,32 +62,92 @@ class AuthState {
       );
 }
 
-class AuthNotifier extends StateNotifier<AuthState> {
-  final AuthRepository _repo;
-  final Ref _ref;
+class AuthNotifier extends Notifier<AuthState> {
+  AuthRepository get _repo => ref.read(authRepositoryProvider);
+  AuthSession get _session => ref.read(authSessionProvider);
 
-  AuthNotifier(this._repo, this._ref) : super(const AuthState()) {
-    checkAuth();
+  @override
+  AuthState build() {
+    final sub = ref
+        .watch(authSessionProvider)
+        .expired
+        .listen((_) => _onSessionExpired());
+    ref.onDispose(sub.cancel);
+    Future.microtask(checkAuth);
+    return const AuthState();
   }
 
+  /// Confirms the stored sign-in. Only the server refusing it signs the user out.
   Future<void> checkAuth() async {
-    state = state.copyWith(status: AuthStatus.loading);
+    if (!ref.mounted) return;
+    state = const AuthState(status: AuthStatus.loading);
+    final session = _session;
+    try {
+      await session.load();
+    } on PlatformException catch (e) {
+      debugPrint('Secure storage read failed: ${e.code}');
+      await _endSession(
+          'Could not read your saved sign-in. Please sign in again.');
+      return;
+    }
+    // A version that stored only an access token cannot renew it.
+    if (session.refreshToken == null) {
+      await _endSession(null);
+      return;
+    }
     try {
       final user = await _repo.getMe();
+      if (!ref.mounted || session.refreshToken == null) return;
       state = AuthState(status: AuthStatus.authenticated, user: user);
-    } catch (_) {
-      state = const AuthState(status: AuthStatus.unauthenticated);
+    } catch (e) {
+      if (!ref.mounted) return;
+      final status = e is DioException ? e.response?.statusCode : null;
+      if (status == 401) {
+        await _endSession(sessionExpiredMessage);
+      } else if (status == 403) {
+        await _endSession(errorMessage(e));
+      } else {
+        state = AuthState(status: AuthStatus.offline, error: errorMessage(e));
+      }
+    }
+  }
+
+  Future<void> retry() => checkAuth();
+
+  Future<void> _endSession(String? message) async {
+    try {
+      await _session.clear();
+    } on PlatformException catch (e) {
+      // The session is already dropped from memory, so sign-out still happens.
+      debugPrint('Secure storage clear failed: ${e.code}');
+    }
+    if (!ref.mounted) return;
+    _signedOut(message);
+  }
+
+  void _signedOut(String? message) {
+    state = AuthState(status: AuthStatus.unauthenticated, error: message);
+    ref.read(dataScopeProvider.notifier).reset();
+  }
+
+  void _onSessionExpired() {
+    if (state.status == AuthStatus.authenticated ||
+        state.status == AuthStatus.offline) {
+      _signedOut(sessionExpiredMessage);
     }
   }
 
   Future<void> _finishComplete(LoginResult result, String email, String password) async {
     final user = result.user!;
-    if (_isPlatformAdminUser(user)) {
+    if (_isPlatformAdminUser(user) && password.isNotEmpty) {
       try {
         await _repo.obtainPlatformToken(email, password);
-        _ref.invalidate(platformTokenPresentProvider);
-      } catch (_) {}
+      } on DioException catch (e) {
+        // The platform screens show a banner asking for the password instead.
+        debugPrint('Platform sign-in failed: ${e.response?.statusCode}');
+      }
     }
+    ref.read(dataScopeProvider.notifier).reset();
     state = AuthState(status: AuthStatus.authenticated, user: user);
   }
 
@@ -119,10 +185,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final result = await _repo.login(email, password);
       await _applyLoginResult(result, email, password);
     } on DioException catch (e) {
-      final msg = ApiException.fromDioError(e).message;
-      state = AuthState(status: AuthStatus.error, error: msg);
+      state = AuthState(status: AuthStatus.error, error: errorMessage(e));
     } catch (e) {
-      state = AuthState(status: AuthStatus.error, error: 'Login failed. Please try again.');
+      state = const AuthState(
+          status: AuthStatus.error, error: 'Login failed. Please try again.');
     }
   }
 
@@ -136,10 +202,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final result = await _repo.loginOtp(email, otpCode);
       await _applyLoginResult(result, email, '');
     } on DioException catch (e) {
-      final msg = ApiException.fromDioError(e).message;
-      state = AuthState(status: AuthStatus.error, error: msg);
+      state = AuthState(status: AuthStatus.error, error: errorMessage(e));
     } catch (e) {
-      state = AuthState(status: AuthStatus.error, error: 'OTP verification failed.');
+      state = const AuthState(
+          status: AuthStatus.error, error: 'OTP verification failed.');
     }
   }
 
@@ -160,10 +226,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
         state = const AuthState(status: AuthStatus.error, error: 'Verification failed.');
       }
     } on DioException catch (e) {
-      final msg = ApiException.fromDioError(e).message;
       state = AuthState(
         status: AuthStatus.mfaChallenge,
-        error: msg,
+        error: errorMessage(e),
         mfaToken: token,
         pendingEmail: email,
         pendingPassword: password,
@@ -183,12 +248,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 
+  /// Signs out on this device even when the server cannot be reached.
   Future<void> logout() async {
+    String? warning;
+    final session = _session;
+    await session.settle();
     try {
       await _repo.logout();
+    } on DioException {
+      warning =
+          'Signed out on this phone, but the server could not be reached to end the session.';
     } finally {
-      _ref.invalidate(platformTokenPresentProvider);
-      state = const AuthState(status: AuthStatus.unauthenticated);
+      await _endSession(warning);
     }
   }
 
@@ -205,10 +276,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
     try {
       await _repo.obtainPlatformToken(email, password);
-      _ref.invalidate(platformTokenPresentProvider);
+      ref.read(dataScopeProvider.notifier).reset();
       return null;
     } on DioException catch (e) {
-      return ApiException.fromDioError(e).message;
+      return errorMessage(e);
     } catch (_) {
       return 'Could not obtain platform token';
     }
@@ -220,6 +291,5 @@ class AuthNotifier extends StateNotifier<AuthState> {
       u.role == 'admin' && u.companyId == null;
 }
 
-final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref.read(authRepositoryProvider), ref);
-});
+final authProvider =
+    NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);

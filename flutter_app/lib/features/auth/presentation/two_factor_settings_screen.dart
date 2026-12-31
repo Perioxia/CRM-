@@ -1,163 +1,179 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/repositories/auth_repository.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
+
+final _twoFactorStatusProvider = FutureProvider.autoDispose<bool>(
+  (ref) async =>
+      (await ref.watch(authRepositoryProvider).twoFactorStatus())['enabled']
+          as bool,
+);
 
 class TwoFactorSettingsScreen extends ConsumerStatefulWidget {
   const TwoFactorSettingsScreen({super.key});
 
   @override
-  ConsumerState<TwoFactorSettingsScreen> createState() => _TwoFactorSettingsScreenState();
+  ConsumerState<TwoFactorSettingsScreen> createState() =>
+      _TwoFactorSettingsScreenState();
 }
 
-class _TwoFactorSettingsScreenState extends ConsumerState<TwoFactorSettingsScreen> {
-  bool _loading = true;
-  bool _enabled = false;
-  String? _error;
-  String? _secret;
-  String? _otpauth;
+class _TwoFactorSettingsScreenState
+    extends ConsumerState<TwoFactorSettingsScreen> {
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  ({String secret, String uri})? _setup;
   List<String>? _recovery;
-  final _codeCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
 
   @override
   void dispose() {
-    _codeCtrl.dispose();
-    _passwordCtrl.dispose();
+    _code.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final data = await ref.read(authRepositoryProvider).twoFactorStatus();
-      setState(() {
-        _enabled = data['enabled'] == true;
-        _loading = false;
-      });
-    } catch (_) {
-      setState(() {
-        _error = 'Could not load 2FA status.';
-        _loading = false;
-      });
-    }
-  }
-
   Future<void> _start() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final data = await ref.read(authRepositoryProvider).twoFactorSetup();
-      setState(() {
-        _secret = data['secret'] as String?;
-        _otpauth = data['otpauth_uri'] as String?;
-      });
-    } catch (_) {
-      setState(() => _error = 'Could not start setup.');
-    } finally {
-      setState(() => _busy = false);
-    }
+    final data = await ref.read(authRepositoryProvider).twoFactorSetup();
+    if (!mounted) return;
+    setState(
+      () => _setup = (
+        secret: data['secret'] as String,
+        uri: data['otpauth_uri'] as String,
+      ),
+    );
   }
 
   Future<void> _confirm() async {
-    final code = _codeCtrl.text.trim();
-    setState(() => _busy = true);
-    try {
-      final codes = await ref.read(authRepositoryProvider).twoFactorConfirm(code: code);
-      setState(() {
-        _recovery = codes;
-        _enabled = true;
-        _secret = null;
-      });
-    } catch (_) {
-      setState(() => _error = 'Invalid code.');
-    } finally {
-      setState(() => _busy = false);
-    }
+    final codes = await ref
+        .read(authRepositoryProvider)
+        .twoFactorConfirm(code: _code.text.trim());
+    if (!mounted) return;
+    setState(() {
+      _recovery = codes;
+      _setup = null;
+    });
+    ref.invalidate(_twoFactorStatusProvider);
   }
 
-  Future<void> _disable() async {
-    setState(() => _busy = true);
-    try {
-      await ref.read(authRepositoryProvider).twoFactorDisable(_passwordCtrl.text);
-      _passwordCtrl.clear();
-      setState(() {
-        _enabled = false;
-        _recovery = null;
-      });
-    } catch (_) {
-      setState(() => _error = 'Could not disable 2FA. Check password, or company mandate.');
-    } finally {
-      setState(() => _busy = false);
+  Future<void> _disable(WriteRunner run) async {
+    final ok = await confirmAction(
+      context,
+      title: context.t('Disable two-factor?'),
+      message: context.t(
+        'Your account will be protected by the password only.',
+      ),
+      confirm: context.t('Disable 2FA'),
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    await run(
+      () => ref.read(authRepositoryProvider).twoFactorDisable(_password.text),
+      success: 'Two-factor authentication is off',
+      onSuccess: () {
+        _password.clear();
+        setState(() => _recovery = null);
+        ref.invalidate(_twoFactorStatusProvider);
+      },
+    );
+  }
+
+  List<Widget> _enabledControls(BuildContext context, WriteRunner? run) => [
+    TextField(
+      controller: _password,
+      obscureText: true,
+      decoration: InputDecoration(labelText: context.t('Password to disable')),
+    ),
+    const SizedBox(height: 12),
+    OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(64, 48),
+        foregroundColor: context.desk.error,
+      ),
+      onPressed: run == null ? null : () => _disable(run),
+      child: Text(context.t('Disable 2FA')),
+    ),
+  ];
+
+  List<Widget> _setupControls(BuildContext context, WriteRunner? run) {
+    final setup = _setup;
+    if (setup == null) {
+      return [
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+          onPressed: run == null ? null : () => run(_start),
+          child: Text(context.t('Enable 2FA')),
+        ),
+      ];
     }
+    return [
+      Text(
+        context.t(
+          'Add this secret to Google Authenticator or any TOTP app, then enter a code.',
+        ),
+      ),
+      const SizedBox(height: 12),
+      SelectableText(
+        setup.secret,
+        style: const TextStyle(fontFamily: 'monospace'),
+      ),
+      TextButton(
+        onPressed: () => Clipboard.setData(ClipboardData(text: setup.secret)),
+        child: Text(context.t('Copy secret')),
+      ),
+      SelectableText(setup.uri, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _code,
+        keyboardType: TextInputType.number,
+        maxLength: 6,
+        decoration: InputDecoration(
+          labelText: context.t('6-digit code'),
+          counterText: '',
+        ),
+      ),
+      const SizedBox(height: 12),
+      FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+        onPressed: run == null ? null : () => run(_confirm),
+        child: Text(context.t('Confirm')),
+      ),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Two-factor authentication')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(_error!, style: const TextStyle(color: AppColors.error)),
-                  ),
-                Text(_enabled ? '2FA is on for this account.' : '2FA is off.'),
+      appBar: AppBar(title: Text(context.t('Two-factor authentication'))),
+      body: AsyncView<bool>(
+        value: ref.watch(_twoFactorStatusProvider),
+        onRetry: () => ref.invalidate(_twoFactorStatusProvider),
+        data: (enabled) => WriteBuilder(
+          builder: (context, run) => ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(
+                context.t(
+                  enabled ? '2FA is on for this account.' : '2FA is off.',
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (_recovery != null) ...[
+                Text(context.t('Save these recovery codes:')),
+                SelectableText(_recovery!.join('\n')),
                 const SizedBox(height: 16),
-                if (_recovery != null) ...[
-                  const Text('Save these recovery codes:'),
-                  SelectableText(_recovery!.join('\n')),
-                  const SizedBox(height: 16),
-                ],
-                if (_enabled) ...[
-                  TextField(
-                    controller: _passwordCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Password to disable'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: _busy ? null : _disable,
-                    child: const Text('Disable 2FA'),
-                  ),
-                ] else if (_secret != null) ...[
-                  SelectableText(_secret!, style: const TextStyle(fontFamily: 'monospace')),
-                  TextButton(
-                    onPressed: () => Clipboard.setData(ClipboardData(text: _secret!)),
-                    child: const Text('Copy secret'),
-                  ),
-                  if (_otpauth != null) SelectableText(_otpauth!, style: const TextStyle(fontSize: 12)),
-                  TextField(
-                    controller: _codeCtrl,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    decoration: const InputDecoration(labelText: 'Confirm code', counterText: ''),
-                  ),
-                  FilledButton(onPressed: _busy ? null : _confirm, child: const Text('Confirm')),
-                ] else
-                  FilledButton(
-                    onPressed: _busy ? null : _start,
-                    child: const Text('Enable 2FA'),
-                  ),
               ],
-            ),
+              if (enabled)
+                ..._enabledControls(context, run)
+              else
+                ..._setupControls(context, run),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

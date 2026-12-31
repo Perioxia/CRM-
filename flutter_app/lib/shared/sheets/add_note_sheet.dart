@@ -1,109 +1,58 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
+import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
-class AddNoteSheet extends ConsumerStatefulWidget {
-  final String endpoint;
-  final VoidCallback? onAdded;
+class AddNoteSheet extends StatefulWidget {
+  const AddNoteSheet({super.key, required this.save, required this.onAdded});
 
-  const AddNoteSheet({super.key, required this.endpoint, this.onAdded});
+  final Future<void> Function(String content) save;
+  final VoidCallback onAdded;
 
   @override
-  ConsumerState<AddNoteSheet> createState() => _AddNoteSheetState();
+  State<AddNoteSheet> createState() => _AddNoteSheetState();
 }
 
-class _AddNoteSheetState extends ConsumerState<AddNoteSheet> {
-  final _ctrl = TextEditingController();
-  bool _submitting = false;
-  String? _error;
+class _AddNoteSheetState extends State<AddNoteSheet> {
+  final _note = TextEditingController();
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _note.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final content = _ctrl.text.trim();
-    if (content.isEmpty) {
-      setState(() => _error = 'Note cannot be empty');
-      return;
-    }
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-
-    try {
-      final api = ref.read(apiClientProvider);
-      await api.post('${widget.endpoint}?content=${Uri.encodeComponent(content)}');
-      widget.onAdded?.call();
-      if (mounted) Navigator.pop(context);
-    } on DioException catch (e) {
-      setState(() => _error = ApiException.fromDioError(e).message);
-    } catch (e) {
-      setState(() => _error = 'Failed to add note');
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Add Note',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close)),
-            ],
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(_error!,
-                style: const TextStyle(fontSize: 12, color: AppColors.error)),
-          ],
-          const SizedBox(height: 12),
-          TextField(
-            controller: _ctrl,
-            autofocus: true,
-            maxLines: 5,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              hintText: 'Write your note...',
-              alignLabelWithHint: true,
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Text('Save Note'),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => SheetFrame(
+    title: 'Add Note',
+    children: [
+      TextField(
+        controller: _note,
+        autofocus: true,
+        minLines: 3,
+        maxLines: 6,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          hintText: context.t('Write your note...'),
+          alignLabelWithHint: true,
+        ),
       ),
-    );
-  }
+      WriteButton(
+        label: 'Save Note',
+        success: 'Note saved',
+        write: () async {
+          final content = _note.text.trim();
+          if (content.isEmpty) {
+            throw const ApiException(message: 'Note cannot be empty');
+          }
+          await widget.save(content);
+        },
+        onSuccess: () {
+          widget.onAdded();
+          Navigator.pop(context);
+        },
+      ),
+    ],
+  );
 }

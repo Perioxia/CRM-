@@ -1,206 +1,132 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:perioxia_crm/core/theme/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/admin_md.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/md/providers/md_providers.dart';
-import 'package:perioxia_crm/shared/widgets/error_banner.dart';
-import 'package:perioxia_crm/shared/widgets/loading_indicator.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
+import 'package:perioxia_crm/shared/widgets/status_badge.dart';
 
-class MdPerformanceScreen extends ConsumerStatefulWidget {
+class MdPerformanceScreen extends ConsumerWidget {
   const MdPerformanceScreen({super.key});
 
   @override
-  ConsumerState<MdPerformanceScreen> createState() =>
-      _MdPerformanceScreenState();
-}
-
-class _MdPerformanceScreenState extends ConsumerState<MdPerformanceScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tab;
-
-  @override
-  void initState() {
-    super.initState();
-    _tab = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tab.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final salesAsync = ref.watch(mdSalesProvider);
-    final monAsync = ref.watch(mdMonitoringProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Performance',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        bottom: TabBar(
-          controller: _tab,
-          tabs: const [
-            Tab(text: 'Sales'),
-            Tab(text: 'Monitoring'),
+  Widget build(BuildContext context, WidgetRef ref) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(context.t('Performance')),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: context.t('Sales')),
+              Tab(text: context.t('Monitoring')),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            AsyncView<MdSales>(
+              value: ref.watch(mdSalesProvider),
+              onRetry: () => ref.invalidate(mdSalesProvider),
+              data: (sales) => RefreshIndicator(
+                onRefresh: () => ref.refresh(mdSalesProvider.future),
+                child: _sales(context, sales),
+              ),
+            ),
+            AsyncView<MdMonitoring>(
+              value: ref.watch(mdMonitoringProvider),
+              onRetry: () => ref.invalidate(mdMonitoringProvider),
+              data: (monitoring) => RefreshIndicator(
+                onRefresh: () => ref.refresh(mdMonitoringProvider.future),
+                child: _monitoring(context, monitoring),
+              ),
+            ),
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tab,
-        children: [
-          salesAsync.when(
-            loading: () => const LoadingIndicator(),
-            error: (e, _) => ErrorBanner(
-              message: 'Failed to load sales analytics',
-              onRetry: () => ref.invalidate(mdSalesProvider),
-            ),
-            data: (d) => RefreshIndicator(
-              onRefresh: () async => ref.invalidate(mdSalesProvider),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
+    );
+  }
+
+  Widget _sales(BuildContext context, MdSales sales) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      StatGrid([
+        (context.t('Total leads'), '${sales.total}'),
+        (context.t('Active'), '${sales.active}'),
+        (context.t('Converted'), '${sales.won}'),
+        (context.t('Win rate'), '${sales.winRate}%'),
+      ]),
+      const SizedBox(height: 12),
+      Muted(sales.observation),
+      SectionTitle(context.t('Team performance')),
+      for (final team in sales.teams)
+        AdminCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                team.team,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Muted(
+                context.t('{leads} leads · {converted} converted', {
+                  'leads': team.leads,
+                  'converted': team.won,
+                }),
+              ),
+              InfoRow(context.t('Win rate'), '${team.winRate}%'),
+            ],
+          ),
+        ),
+      SectionTitle(context.t('Insights')),
+      for (final insight in sales.insights)
+        AdminCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text(insight.title), Muted(insight.evidence)],
+          ),
+        ),
+    ],
+  );
+
+  Widget _monitoring(BuildContext context, MdMonitoring monitoring) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      if (monitoring.alerts.isEmpty) Muted(context.t('No alerts.')),
+      for (final alert in monitoring.alerts)
+        AdminCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  _SummaryCard(
-                      summary: Map<String, dynamic>.from(d['summary'] ?? {})),
-                  const SizedBox(height: 16),
-                  Text(d['trendObservation']?.toString() ?? '',
-                      style: TextStyle(
-                          fontSize: 13, color: AppColors.textSecondary)),
-                  const SizedBox(height: 16),
-                  const Text('Team performance',
-                      style:
-                          TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  ...List<Map<String, dynamic>>.from(
-                          d['team_performance'] ?? [])
-                      .map((t) => Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: ListTile(
-                              title: Text(t['team']?.toString() ?? ''),
-                              subtitle: Text(
-                                  'Leads ${t['leads']} · Won ${t['won']} · ${t['win_rate']}%'),
-                            ),
-                          )),
-                  if ((d['aiInsights'] as List?)?.isNotEmpty ?? false) ...[
-                    const SizedBox(height: 12),
-                    const Text('Insights',
-                        style: TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w700)),
-                    ...List<Map<String, dynamic>>.from(d['aiInsights'] ?? [])
-                        .map((i) => ListTile(
-                              leading: const Icon(Icons.auto_awesome_outlined,
-                                  size: 20, color: AppColors.primary),
-                              title: Text(i['title']?.toString() ?? ''),
-                              subtitle: Text(
-                                  (i['evidence'] as List?)?.first?.toString() ??
-                                      ''),
-                            )),
-                  ],
+                  Icon(Icons.warning_amber_outlined, color: context.desk.error),
+                  Text(
+                    alert.title,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  StatusBadge(label: alert.severity),
                 ],
               ),
-            ),
+              Muted(alert.message),
+            ],
           ),
-          monAsync.when(
-            loading: () => const LoadingIndicator(),
-            error: (e, _) => ErrorBanner(
-              message: 'Failed to load monitoring',
-              onRetry: () => ref.invalidate(mdMonitoringProvider),
-            ),
-            data: (d) => RefreshIndicator(
-              onRefresh: () async => ref.invalidate(mdMonitoringProvider),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  ...List<Map<String, dynamic>>.from(d['alerts'] ?? [])
-                      .map((a) => Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            color: AppColors.error.withOpacity(0.06),
-                            child: ListTile(
-                              leading: const Icon(Icons.warning_amber_outlined,
-                                  color: AppColors.error),
-                              title: Text(a['title']?.toString() ?? ''),
-                              subtitle: Text(a['message']?.toString() ?? ''),
-                              trailing: Chip(
-                                label: Text(a['severity']?.toString() ?? '',
-                                    style: const TextStyle(fontSize: 10)),
-                              ),
-                            ),
-                          )),
-                  const SizedBox(height: 12),
-                  const Text('Team status',
-                      style:
-                          TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                  ...List<Map<String, dynamic>>.from(d['team_status'] ?? [])
-                      .map((t) => ListTile(
-                            title: Text(t['team']?.toString() ?? ''),
-                            trailing: Text('${t['leads']} leads'),
-                          )),
-                  const SizedBox(height: 12),
-                  const Text('AI interpretation',
-                      style:
-                          TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                  ...List<Map<String, dynamic>>.from(
-                          d['ai_interpretation'] ?? [])
-                      .map((x) => ListTile(
-                            dense: true,
-                            title: Text(x['title']?.toString() ?? ''),
-                            subtitle: Text(
-                                (x['evidence'] as List?)?.join(', ') ?? ''),
-                          )),
-                ],
-              ),
-            ),
+        ),
+      SectionTitle(context.t('Team status')),
+      for (final team in monitoring.teams)
+        InfoRow(team.team, context.t('{count} leads', {'count': team.leads})),
+      SectionTitle(context.t('Insights')),
+      for (final note in monitoring.notes)
+        AdminCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text(note.title), Muted(note.evidence)],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryCard extends StatelessWidget {
-  final Map<String, dynamic> summary;
-
-  const _SummaryCard({required this.summary});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-            color: Theme.of(context).dividerColor.withOpacity(0.12)),
-      ),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 8,
-        children: [
-          _Chip('Total', '${summary['total_deals'] ?? '—'}'),
-          _Chip('Active', '${summary['active'] ?? '—'}'),
-          _Chip('Won', '${summary['won'] ?? '—'}'),
-          _Chip('Win rate', '${summary['win_rate'] ?? '—'}%'),
-        ],
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _Chip(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
-        Text(value,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-      ],
-    );
-  }
+        ),
+    ],
+  );
 }

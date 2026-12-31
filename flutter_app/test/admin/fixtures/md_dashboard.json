@@ -1,0 +1,109 @@
+{
+ "kpis": [
+  {
+   "id": 1,
+   "label": "Total Revenue",
+   "value": "₹0",
+   "route": "/md/revenue"
+  },
+  {
+   "id": 2,
+   "label": "Pipeline Leads",
+   "value": "45",
+   "route": "/md/leads"
+  }
+ ],
+ "pipelineSummary": {
+  "stageDistribution": [
+   {
+    "stage": "New",
+    "count": 45
+   },
+   {
+    "stage": "Contacted",
+    "count": 0
+   }
+  ]
+ },
+ "financeSnapshot": {
+  "invoiceHealth": [
+   {
+    "name": "Paid",
+    "value": 0,
+    "color": "#10b981"
+   },
+   {
+    "name": "Pending",
+    "value": 0,
+    "color": "#f59e0b"
+   }
+  ],
+  "counts": {
+   "paid": 0,
+   "outstanding": 0,
+   "overdue": 0
+  }
+ },
+ "salesMomentum": {
+  "trend": [
+   {
+    "date": "Fri",
+    "revenue": 0.0,
+    "sales": 0
+   },
+   {
+    "date": "Sat",
+    "revenue": 0.0,
+    "sales": 0
+   }
+  ],
+  "outcomes": [
+   {
+    "stage": "Converted",
+    "count": 0,
+    "color": "#10b981"
+   },
+   {
+    "stage": "Qualified",
+    "count": 0,
+    "color": "#6366f1"
+   }
+  ]
+ },
+ "clientSnapshot": {
+  "growth": [
+   {
+    "date": "Jul",
+    "count": 0
+   },
+   {
+    "date": "Aug",
+    "count": 0
+   }
+  ],
+  "status": {
+   "active": 4,
+   "risk": 0
+  }
+ },
+ "trendWatchlist": [
+  {
+   "name": "Lead Velocity",
+   "delta": "+4500%",
+   "trend": "up"
+  },
+  {
+   "name": "SLA Adherence",
+   "delta": "+71%",
+   "trend": "up"
+  }
+ ],
+ "aiBrief": [
+  {
+   "id": 1,
+   "title": "All Clear",
+   "summary": "No critical alerts. Pipeline and finances are healthy.",
+   "link": "/md/dashboard"
+  }
+ ]
+}

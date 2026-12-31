@@ -1,0 +1,24 @@
+{
+ "notifications": [
+  {
+   "id": 9,
+   "title": "Approval needed: deal PL test reapproval",
+   "message": "A deal is waiting for admin/MD approval.",
+   "type": "warning",
+   "link": "/admin/approvals?tab=deals",
+   "is_read": false,
+   "created_at": "2026-12-31T10:44:43.794066Z"
+  },
+  {
+   "id": 7,
+   "title": "Approval needed: quote QUO-116748F1",
+   "message": "A quote is waiting for admin/MD approval.",
+   "type": "warning",
+   "link": "/admin/approvals?tab=quotes",
+   "is_read": false,
+   "created_at": "2026-12-31T10:44:30.839602Z"
+  }
+ ],
+ "unread_count": 4,
+ "total": 4
+}

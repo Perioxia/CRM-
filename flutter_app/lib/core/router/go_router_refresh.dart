@@ -10,6 +10,6 @@ class GoRouterRefresh extends ChangeNotifier {
 final goRouterRefreshProvider = Provider<GoRouterRefresh>((ref) {
   final notifier = GoRouterRefresh();
   ref.onDispose(notifier.dispose);
-  ref.listen<AuthState>(authProvider, (_, __) => notifier.notifyAuthChanged());
+  ref.listen<AuthState>(authProvider, (_, _) => notifier.notifyAuthChanged());
   return notifier;
 });

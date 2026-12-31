@@ -1,9 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
+import 'package:perioxia_crm/data/models/admin_company.dart';
+import 'package:perioxia_crm/data/models/sales_json.dart';
+import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 
 final companyAdminRepositoryProvider = Provider<CompanyAdminRepository>((ref) {
-  return CompanyAdminRepository(ref.read(apiClientProvider));
+  return CompanyAdminRepository(ref.watch(apiClientProvider));
 });
 
 class CompanyAdminRepository {
@@ -11,160 +15,214 @@ class CompanyAdminRepository {
 
   CompanyAdminRepository(this._api);
 
-  Future<Map<String, dynamic>> getDashboardStats() async {
-    final r = await _api.get(ApiEndpoints.adminDashboardStats);
-    return Map<String, dynamic>.from(r.data);
+  Future<Map<String, dynamic>> _get(
+    String path, [
+    Map<String, dynamic>? query,
+  ]) async {
+    final response = await _api.get(path, queryParameters: query);
+    return jsonObject(response.data);
   }
 
-  Future<Map<String, dynamic>> listUsers({
+  Future<PageResult<T>> _page<T>(
+    String path,
+    String key,
+    T Function(Map<String, dynamic>) parse,
+    int skip,
+    int limit, [
+    Map<String, dynamic> query = const {},
+  ]) async {
+    final json = await _get(path, {...query, 'skip': skip, 'limit': limit});
+    return (items: jsonRows(json[key], parse), total: json['total'] as int);
+  }
+
+  /// The server's sentence about what happened, for the confirmation shown.
+  String _message(Response<dynamic> response) =>
+      jsonObject(response.data)['message'] as String;
+
+  Future<AdminDashboard> dashboard() async =>
+      AdminDashboard.fromJson(await _get(ApiEndpoints.adminDashboardStats));
+
+  Future<PageResult<AdminUser>> users({
+    required int skip,
+    required int limit,
     String? status,
     String? role,
-    String? search,
-    int skip = 0,
-    int limit = 100,
-  }) async {
-    final r = await _api.get(ApiEndpoints.adminUsers, queryParameters: {
-      'skip': skip,
-      'limit': limit,
-      if (status != null && status.isNotEmpty) 'status': status,
-      if (role != null && role.isNotEmpty) 'role': role,
-      if (search != null && search.isNotEmpty) 'search': search,
-    });
-    return Map<String, dynamic>.from(r.data);
+    String search = '',
+  }) => _page(
+    ApiEndpoints.adminUsers,
+    'users',
+    AdminUser.fromJson,
+    skip,
+    limit,
+    {'status': ?status, 'role': ?role, if (search.isNotEmpty) 'search': search},
+  );
+
+  Future<AdminUserDetail> user(int id) async =>
+      AdminUserDetail.fromJson(await _get(ApiEndpoints.adminUser(id)));
+
+  /// The server fails on a user without a team unless `team_id` is sent, so it
+  /// always is; 0 means no team.
+  Future<void> updateUser(int id, {required int? teamId, String? role}) async {
+    await _api.put(
+      ApiEndpoints.adminUser(id),
+      data: {'role': ?role, 'team_id': teamId ?? 0},
+    );
   }
 
-  Future<Map<String, dynamic>> getUser(int userId) async {
-    final r = await _api.get(ApiEndpoints.adminUser(userId));
-    return Map<String, dynamic>.from(r.data);
+  Future<String> activateUser(int id) async =>
+      _message(await _api.post(ApiEndpoints.adminUserActivate(id)));
+
+  Future<String> disableUser(int id) async =>
+      _message(await _api.post(ApiEndpoints.adminUserDisable(id)));
+
+  Future<String> deleteUser(int id) async =>
+      _message(await _api.delete(ApiEndpoints.adminUserDelete(id)));
+
+  Future<PageResult<AdminTeam>> teams({
+    required int skip,
+    required int limit,
+  }) =>
+      _page(ApiEndpoints.adminTeams, 'teams', AdminTeam.fromJson, skip, limit);
+
+  Future<List<AdminTeam>> allTeams() async {
+    final all = <AdminTeam>[];
+    while (true) {
+      final page = await teams(skip: all.length, limit: 500);
+      all.addAll(page.items);
+      if (page.items.isEmpty || all.length >= page.total!) return all;
+    }
   }
 
-  Future<void> updateUser(int userId, Map<String, dynamic> body) async {
-    await _api.put(ApiEndpoints.adminUser(userId), data: body);
+  Future<AdminTeamDetail> team(int id) async =>
+      AdminTeamDetail.fromJson(await _get(ApiEndpoints.adminTeam(id)));
+
+  Future<void> createTeam(String name) async {
+    await _api.post(ApiEndpoints.adminTeams, data: {'name': name});
   }
 
-  Future<void> activateUser(int userId) async {
-    await _api.post(ApiEndpoints.adminUserActivate(userId));
+  Future<void> renameTeam(int id, String name) async {
+    await _api.put(ApiEndpoints.adminTeam(id), data: {'name': name});
   }
 
-  Future<void> disableUser(int userId) async {
-    await _api.post(ApiEndpoints.adminUserDisable(userId));
+  Future<void> deleteTeam(int id) async {
+    await _api.delete(ApiEndpoints.adminTeam(id));
   }
 
-  Future<void> deleteUser(int userId) async {
-    await _api.delete(ApiEndpoints.adminUserDelete(userId));
-  }
-
-  Future<Map<String, dynamic>> listTeams({int skip = 0, int limit = 100}) async {
-    final r = await _api.get(ApiEndpoints.adminTeams, queryParameters: {
-      'skip': skip,
-      'limit': limit,
-    });
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getTeam(int teamId) async {
-    final r = await _api.get(ApiEndpoints.adminTeam(teamId));
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> createTeam(String name) async {
-    final r = await _api.post(ApiEndpoints.adminTeams, data: {'name': name});
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<void> updateTeam(int teamId, {String? name, int? managerId}) async {
-    await _api.put(ApiEndpoints.adminTeam(teamId), data: {
-      if (name != null) 'name': name,
-      if (managerId != null) 'manager_id': managerId,
-    });
-  }
-
-  Future<void> deleteTeam(int teamId) async {
-    await _api.delete(ApiEndpoints.adminTeam(teamId));
-  }
-
-  Future<void> addTeamMember(int teamId, int userId) async {
-    await _api.post(ApiEndpoints.adminTeamMembers(teamId), data: {
-      'user_id': userId,
-    });
-  }
+  /// Also how a manager is assigned: the team's manager is its member with that
+  /// role, and the server allows one.
+  Future<String> addTeamMember(int teamId, int userId) async => _message(
+    await _api.post(
+      ApiEndpoints.adminTeamMembers(teamId),
+      data: {'user_id': userId},
+    ),
+  );
 
   Future<void> removeTeamMember(int teamId, int userId) async {
     await _api.delete(ApiEndpoints.adminTeamMember(teamId, userId));
   }
 
-  Future<Map<String, dynamic>> getApprovals({int skip = 0, int limit = 100}) async {
-    final r = await _api.get(ApiEndpoints.adminApprovals, queryParameters: {
-      'skip': skip,
-      'limit': limit,
-    });
-    return Map<String, dynamic>.from(r.data);
+  Future<List<AdminTeamDetail>> hierarchy() async {
+    final json = await _get(ApiEndpoints.adminHierarchy);
+    return jsonRows(json['teams'], AdminTeamDetail.fromJson);
   }
 
-  Future<void> approveUserSignup(int userId) async {
+  Future<PageResult<PendingSignup>> approvals({
+    required int skip,
+    required int limit,
+  }) => _page(
+    ApiEndpoints.adminApprovals,
+    'approvals',
+    PendingSignup.fromJson,
+    skip,
+    limit,
+  );
+
+  Future<void> approveSignup(int userId) async {
     await _api.post(ApiEndpoints.adminApprove(userId));
   }
 
-  Future<void> rejectUserSignup(int userId, {String? reason}) async {
-    await _api.post(ApiEndpoints.adminReject(userId), data: {
-      if (reason != null && reason.isNotEmpty) 'reason': reason,
+  Future<void> rejectSignup(int userId, {String reason = ''}) async {
+    await _api.post(
+      ApiEndpoints.adminReject(userId),
+      data: {if (reason.isNotEmpty) 'reason': reason},
+    );
+  }
+
+  /// The endpoint is not paged; it returns every pending request.
+  Future<List<TransferRequest>> pendingTransfers() async {
+    final json = await _get(ApiEndpoints.adminTransferRequests, {
+      'status': 'pending',
     });
+    return jsonRows(json['requests'], TransferRequest.fromJson);
   }
 
-  Future<Map<String, dynamic>> getHierarchy() async {
-    final r = await _api.get(ApiEndpoints.adminHierarchy);
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> getAuditLog({
-    int days = 7,
-    int skip = 0,
-    int limit = 50,
+  Future<void> decideTransfer(
+    int id, {
+    required bool approve,
+    String comment = '',
   }) async {
-    final r = await _api.get(ApiEndpoints.adminAuditLog, queryParameters: {
-      'days': days,
-      'skip': skip,
-      'limit': limit,
-    });
-    return Map<String, dynamic>.from(r.data);
+    await _api.post(
+      approve
+          ? ApiEndpoints.adminTransferApprove(id)
+          : ApiEndpoints.adminTransferReject(id),
+      data: {
+        'status': approve ? 'approved' : 'rejected',
+        if (comment.isNotEmpty) 'admin_comment': comment,
+      },
+    );
   }
 
-  Future<Map<String, dynamic>> getTransferRequests({String? status}) async {
-    final r = await _api.get(ApiEndpoints.adminTransferRequests,
-        queryParameters: {if (status != null && status.isNotEmpty) 'status': status});
-    return Map<String, dynamic>.from(r.data);
+  Future<PageResult<Invite>> invites({required int skip, required int limit}) =>
+      _page(ApiEndpoints.adminInvites, 'invites', Invite.fromJson, skip, limit);
+
+  /// Returns whether the invite email went out.
+  Future<bool> createInvite({
+    required String email,
+    required String name,
+    required String phone,
+    required String role,
+    int? teamId,
+  }) async {
+    final response = await _api.post(
+      ApiEndpoints.adminInvites,
+      data: {
+        'email': email,
+        'full_name': name,
+        'phone': phone,
+        'role': role,
+        'team_id': ?teamId,
+      },
+    );
+    return jsonObject(response.data)['email_sent'] as bool;
   }
 
-  Future<void> approveTransfer(int requestId, {String? comment}) async {
-    await _api.post(ApiEndpoints.adminTransferApprove(requestId), data: {
-      'status': 'approved',
-      if (comment != null && comment.isNotEmpty) 'admin_comment': comment,
-    });
+  Future<bool> resendInvite(int id) async {
+    final response = await _api.post('${ApiEndpoints.adminInvites}/$id/resend');
+    return jsonObject(response.data)['email_sent'] as bool;
   }
 
-  Future<void> rejectTransfer(int requestId, {String? comment}) async {
-    await _api.post(ApiEndpoints.adminTransferReject(requestId), data: {
-      'status': 'rejected',
-      if (comment != null && comment.isNotEmpty) 'admin_comment': comment,
-    });
+  Future<void> cancelInvite(int id) async {
+    await _api.delete('${ApiEndpoints.adminInvites}/$id');
   }
 
-  Future<Map<String, dynamic>> getSettings() async {
-    final r = await _api.get(ApiEndpoints.adminSettings);
-    return Map<String, dynamic>.from(r.data);
-  }
+  Future<PageResult<AuditEntry>> auditLog({
+    required int skip,
+    required int limit,
+    required int days,
+    String? action,
+  }) => _page(
+    ApiEndpoints.adminAuditLog,
+    'logs',
+    AuditEntry.fromJson,
+    skip,
+    limit,
+    {'days': days, 'action': ?action},
+  );
+
+  Future<CompanySettings> settings() async =>
+      CompanySettings.fromJson(await _get(ApiEndpoints.adminSettings));
 
   Future<void> updateSettings(Map<String, dynamic> body) async {
     await _api.put(ApiEndpoints.adminSettings, data: body);
-  }
-
-  Future<Map<String, dynamic>> getInvites() async {
-    final r = await _api.get(ApiEndpoints.adminInvites);
-    return Map<String, dynamic>.from(r.data);
-  }
-
-  Future<Map<String, dynamic>> createInvite(Map<String, dynamic> body) async {
-    final r = await _api.post(ApiEndpoints.adminInvites, data: body);
-    return Map<String, dynamic>.from(r.data);
   }
 }

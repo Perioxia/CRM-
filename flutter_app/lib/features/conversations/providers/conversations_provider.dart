@@ -2,33 +2,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/data/models/whatsapp_thread.dart';
 import 'package:perioxia_crm/data/repositories/whatsapp_repository.dart';
 
-final unansweredOnlyProvider = StateProvider<bool>((ref) => false);
+final unansweredOnlyProvider = NotifierProvider<UnansweredOnly, bool>(
+  UnansweredOnly.new,
+);
 
-final conversationThreadsProvider =
-    FutureProvider.autoDispose<List<WhatsAppThread>>((ref) async {
-  final unanswered = ref.watch(unansweredOnlyProvider);
-  return ref.read(whatsAppRepositoryProvider).threads(unanswered: unanswered);
-});
-
-class ThreadQuery {
-  final int? leadId;
-  final int? clientId;
-
-  const ThreadQuery({this.leadId, this.clientId});
-
+class UnansweredOnly extends Notifier<bool> {
   @override
-  bool operator ==(Object other) =>
-      other is ThreadQuery && other.leadId == leadId && other.clientId == clientId;
+  bool build() => true;
 
-  @override
-  int get hashCode => Object.hash(leadId, clientId);
+  void select(bool only) => state = only;
 }
 
+/// The lead or client a thread belongs to.
+typedef ThreadQuery = ({int? leadId, int? clientId});
+
 final threadMessagesProvider = FutureProvider.autoDispose
-    .family<({List<WhatsAppChatMessage> items, bool sessionOpen}), ThreadQuery>(
-        (ref, query) {
-  return ref.read(whatsAppRepositoryProvider).messages(
-        leadId: query.leadId,
-        clientId: query.clientId,
-      );
-});
+    .family<WhatsAppThreadMessages, ThreadQuery>(
+      (ref, query) => ref
+          .watch(whatsAppRepositoryProvider)
+          .messages(leadId: query.leadId, clientId: query.clientId),
+    );
+
+final whatsAppTemplatesProvider =
+    FutureProvider.autoDispose<List<WhatsAppTemplate>>(
+      (ref) => ref.watch(whatsAppRepositoryProvider).templates(),
+    );
