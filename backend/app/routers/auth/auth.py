@@ -31,6 +31,7 @@ from app.models.core.mfa_recovery_code import MfaRecoveryCode
 from app.utils.dependencies import get_current_user, is_platform_admin
 from app.utils.email_service import send_otp_email
 from app.utils import totp
+from app.services.auth import account_deletion
 from app.utils.totp_crypto import decrypt_secret, hash_recovery_code
 from sqlalchemy import func as sa_func
 from app.models.core.invite import Invite, InviteStatus
@@ -127,6 +128,10 @@ class OTPLoginRequest(BaseModel):
 class ChangePasswordRequest(BaseModel):
     current_password: str
     new_password: str
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str
 
 
 def _mfa_challenge_or_none(db: Session, user: User) -> Optional[dict]:
@@ -573,6 +578,28 @@ def change_password(
     db.commit()
 
     return {"message": "Password updated successfully"}
+
+
+@router.post("/delete-account", response_model=MessageResponse)
+def delete_account(
+    request: Request,
+    response: Response,
+    payload: DeleteAccountRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete the signed-in user's own account. The password is asked for again."""
+    auth_limiter.check(request, f"delete_account:{current_user.id}", **_RATE_LIMITS["login"])
+    if is_platform_admin(current_user):
+        raise HTTPException(status_code=400, detail="A platform admin account cannot be deleted here")
+    if not verify_password(payload.password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Password is incorrect")
+    if account_deletion.is_last_admin(db, current_user):
+        raise HTTPException(status_code=400, detail="Make someone else an admin before deleting your account")
+    account_deletion.delete_account(db, current_user)
+    response.delete_cookie(key="access_token")
+    _clear_refresh_cookie(response)
+    return {"message": "Your account has been deleted"}
 
 
 # ===============================
