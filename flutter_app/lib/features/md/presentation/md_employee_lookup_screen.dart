@@ -20,11 +20,17 @@ class MdEmployeeLookupScreen extends ConsumerStatefulWidget {
 class _MdEmployeeLookupScreenState
     extends ConsumerState<MdEmployeeLookupScreen> {
   String _search = '';
-  late final _people = PagedListController<MdEmployee>(
-    (skip, limit) => ref
-        .read(mdRepositoryProvider)
-        .employees(skip: skip, limit: limit, search: _search),
-  );
+  late final _people = PagedListController<MdEmployee>(_fetch);
+
+  /// `BGP003` or `003` is an employee ID, which the server cannot match.
+  Future<PageResult<MdEmployee>> _fetch(int skip, int limit) async {
+    final repository = ref.read(mdRepositoryProvider);
+    if (!RegExp(r'^[A-Za-z]{0,6} ?\d+$').hasMatch(_search)) {
+      return repository.employees(skip: skip, limit: limit, search: _search);
+    }
+    final found = await repository.employeesByCode(_search);
+    return (items: found, total: found.length);
+  }
 
   @override
   void dispose() {
@@ -41,7 +47,7 @@ class _MdEmployeeLookupScreenState
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: SearchField(
-              hint: 'Search name or email',
+              hint: 'Name, email or employee ID',
               onChanged: (value) {
                 _search = value;
                 _people.reload();

@@ -9,9 +9,23 @@ import 'package:perioxia_crm/features/dashboard/presentation/dashboard_widgets.d
 import 'package:perioxia_crm/features/dashboard/providers/dashboard_provider.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 
-/// The web's `/sales/reports`.
+/// The web's `/sales/reports`, which is also its manager reports page.
 class SalesReportsScreen extends ConsumerStatefulWidget {
-  const SalesReportsScreen({super.key});
+  const SalesReportsScreen({
+    super.key,
+    this.title = 'Reports',
+    this.extra,
+    this.onRefresh,
+  });
+
+  /// English source string.
+  final String title;
+
+  /// Shown under the figures.
+  final Widget? extra;
+
+  /// Reloads what [extra] shows.
+  final VoidCallback? onRefresh;
 
   @override
   ConsumerState<SalesReportsScreen> createState() => _SalesReportsScreenState();
@@ -23,9 +37,13 @@ class _SalesReportsScreenState extends ConsumerState<SalesReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = dashboardProvider(_period == 'all' ? null : _period);
-    void reload() => ref.invalidate(provider);
+    void reload() {
+      ref.invalidate(provider);
+      widget.onRefresh?.call();
+    }
+
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('Reports'))),
+      appBar: AppBar(title: Text(context.t(widget.title))),
       body: Column(
         children: [
           const SizedBox(height: 4),
@@ -48,7 +66,7 @@ class _SalesReportsScreenState extends ConsumerState<SalesReportsScreen> {
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(12),
-                  children: _sections(context, data),
+                  children: [..._sections(context, data), ?widget.extra],
                 ),
               ),
             ),
@@ -104,6 +122,9 @@ class _SalesReportsScreenState extends ConsumerState<SalesReportsScreen> {
       const SizedBox(height: 12),
       SectionCard(
         title: 'Pipeline',
+        action: MutedText(
+          context.t('{count} total', {'count': data.totalLeads}),
+        ),
         child: Breakdown(slices: data.leadsByStatus, total: data.totalLeads),
       ),
       SectionCard(

@@ -64,7 +64,8 @@ List<RouteBase> get salesRoutes => [
   GoRoute(
     path: '/performance',
     name: RouteNames.performance,
-    builder: (_, _) => const PerformanceEntry(),
+    builder: (_, state) =>
+        PerformanceEntry(tab: state.uri.queryParameters['tab']),
   ),
   GoRoute(
     path: '/sales-reports',

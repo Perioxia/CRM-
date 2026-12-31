@@ -59,6 +59,22 @@ class MdRepository {
     if (search.isNotEmpty) 'search': search,
   });
 
+  /// Employees whose printed code holds [code]. The server searches names and
+  /// emails only, so every page is read.
+  Future<List<MdEmployee>> employeesByCode(String code) async {
+    final wanted = code.replaceAll(' ', '').toLowerCase();
+    final found = <MdEmployee>[];
+    var skip = 0;
+    while (true) {
+      final page = await employees(skip: skip, limit: 500);
+      found.addAll(
+        page.items.where((e) => e.code.toLowerCase().contains(wanted)),
+      );
+      skip += page.items.length;
+      if (page.items.isEmpty || skip >= page.total!) return found;
+    }
+  }
+
   Future<MdEmployeeDetail> employee(int userId) async =>
       MdEmployeeDetail.fromJson(
         await _get(ApiEndpoints.mdEmployeeDetail(userId)),
@@ -118,6 +134,9 @@ class MdRepository {
           totalPoints: summary['totalPoints'] as int,
           totalBonus: summary['totalBonus'] as num,
           topPerformer: summary['topPerformer'] as String,
+          topTier: summary['topTier'] as String,
+          topPoints: summary['topPoints'] as int,
+          tierCount: summary['tierCount'] as int,
         );
       }
     }

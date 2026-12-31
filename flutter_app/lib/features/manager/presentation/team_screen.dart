@@ -8,6 +8,7 @@ import 'package:perioxia_crm/data/models/admin_manager.dart';
 import 'package:perioxia_crm/data/models/team.dart';
 import 'package:perioxia_crm/data/repositories/manager_repository.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
+import 'package:perioxia_crm/features/insights/presentation/insight_widgets.dart';
 import 'package:perioxia_crm/features/manager/providers/manager_dashboard_provider.dart';
 import 'package:perioxia_crm/features/team/team_providers.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
@@ -22,35 +23,121 @@ class TeamScreen extends ConsumerWidget {
     final team = ref
         .watch(myTeamsProvider)
         .whenOrNull(data: (mine) => mine.activeTeam);
-    return Scaffold(
-      appBar: AppBar(title: Text(context.t('Team'))),
-      body: AsyncView<TeamOverview>(
-        value: ref.watch(managerTeamOverviewProvider),
-        onRetry: () => ref.invalidate(managerTeamOverviewProvider),
-        data: (overview) => RefreshIndicator(
-          onRefresh: () => ref.refresh(managerTeamOverviewProvider.future),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(context.t('Team')),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: context.t('Overview')),
+              Tab(text: context.t('Roster')),
+            ],
+          ),
+        ),
+        body: AsyncView<TeamOverview>(
+          value: ref.watch(managerTeamOverviewProvider),
+          onRetry: () => ref.invalidate(managerTeamOverviewProvider),
+          data: (overview) => TabBarView(
             children: [
-              StatGrid([
-                (context.t('Members'), '${overview.total}'),
-                (context.t('Online'), '${overview.online}'),
-                (context.t('Offline'), '${overview.offline}'),
-              ]),
-              const SizedBox(height: 16),
-              if (overview.members.isEmpty)
-                Muted(context.t('No sales executives in this team')),
-              for (final member in overview.members)
-                _MemberCard(
-                  key: ValueKey(member.id),
-                  member: member,
-                  team: team,
-                ),
+              _tab(ref, _overview(context, overview)),
+              _tab(ref, _roster(context, overview, team)),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Widget _tab(WidgetRef ref, List<Widget> children) => RefreshIndicator(
+    onRefresh: () => ref.refresh(managerTeamOverviewProvider.future),
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: children,
+    ),
+  );
+
+  List<Widget> _overview(BuildContext context, TeamOverview overview) {
+    final members = overview.members;
+    if (members.isEmpty) {
+      return [Muted(context.t('No sales executives in this team'))];
+    }
+    final pending = members.fold(0, (sum, m) => sum + (m.pendingTasks ?? 0));
+    final overdue = members.fold(0, (sum, m) => sum + (m.overdueTasks ?? 0));
+    final active = [
+      for (final m in members)
+        if (m.presence != null && m.presence != 'offline') m,
+    ];
+    final behind = [
+      for (final m in members)
+        if ((m.overdueTasks ?? 0) > 0) m,
+    ];
+    return [
+      KpiGrid([
+        Kpi(context.t('Members'), '${overview.total}'),
+        Kpi(context.t('Online'), '${overview.online}'),
+        Kpi(context.t('Offline'), '${overview.offline}'),
+        Kpi(context.t('Active tasks'), '$pending'),
+        Kpi(
+          context.t('Risk alerts'),
+          '${members.where((m) => (m.overdueTasks ?? 0) > 3).length}',
+        ),
+      ]),
+      Panel(
+        title: context.t('Task Execution'),
+        children: [
+          InfoRow(context.t('In Progress'), '$pending'),
+          InfoRow(context.t('Overdue'), '$overdue'),
+        ],
+      ),
+      Panel(
+        title: context.t('Live Status'),
+        children: [
+          if (active.isEmpty) Muted(context.t('Nobody is active right now.')),
+          for (final member in active)
+            InfoRow(member.name, context.t(statusLabel(member.presence!))),
+        ],
+      ),
+      Panel(
+        title: context.t('Operational Support Needed'),
+        children: [
+          if (behind.isEmpty) Muted(context.t('No overdue team tasks.')),
+          for (final member in behind)
+            InfoRow(
+              member.name,
+              context.t('{count} overdue', {'count': member.overdueTasks}),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _roster(
+    BuildContext context,
+    TeamOverview overview,
+    Team? team,
+  ) {
+    final members = overview.members;
+    if (members.isEmpty) {
+      return [Muted(context.t('No sales executives in this team'))];
+    }
+    final top = members.reduce((a, b) => a.orderCount > b.orderCount ? a : b);
+    return [
+      KpiGrid([
+        Kpi(context.t('Active Agents'), '${members.length}'),
+        Kpi(context.t('Top performer'), top.name),
+        Kpi(
+          context.t('Total Pipeline'),
+          context.t('{count} leads', {
+            'count': members.fold<int>(0, (sum, m) => sum + m.leadCount),
+          }),
+        ),
+      ]),
+      const SizedBox(height: 12),
+      for (final member in members)
+        _MemberCard(key: ValueKey(member.id), member: member, team: team),
+    ];
   }
 }
 

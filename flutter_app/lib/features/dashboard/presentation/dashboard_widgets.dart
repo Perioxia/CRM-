@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/features/activity/presentation/sales_widgets.dart';
@@ -115,7 +116,14 @@ class PriorityTaskRow extends StatelessWidget {
                 children: [
                   Text(task.title),
                   MutedText(
-                    context.t(task.overdue ? 'Overdue' : 'Due today'),
+                    [
+                      context.t(task.overdue ? 'Overdue' : 'Due today'),
+                      task.dueDate == null
+                          ? context.t('No due date')
+                          : context.t('Due {date}', {
+                              'date': formatDate(task.dueDate),
+                            }),
+                    ].join(' · '),
                     color: color,
                   ),
                 ],

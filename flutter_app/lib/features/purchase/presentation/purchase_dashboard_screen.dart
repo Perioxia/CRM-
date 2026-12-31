@@ -98,6 +98,7 @@ class PurchaseDashboardScreen extends ConsumerWidget {
         SectionCard(
           title: 'Invoice health',
           children: [
+            InfoRow('Total invoices', '$total'),
             for (final (:label, :count) in dashboard.health)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
