@@ -1,0 +1,1 @@
+{"items":[{"id":2,"name":"Outreach QA tpl","language":"en","provider_template_id":"outreach-qa-1","body":null,"variable_keys":["name","company"],"created_at":"2026-12-31T18:03:00.845456"},{"id":1,"name":"inbox_qa_followup","language":"en","provider_template_id":"inbox-qa-1","body":"Hello {{1}}","variable_keys":["name"],"created_at":"2026-12-31T10:46:35.192922"}],"total":2}

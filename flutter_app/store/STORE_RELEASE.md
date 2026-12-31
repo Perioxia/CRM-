@@ -38,7 +38,9 @@ is still the Flutter default.
 
 ## Privacy / data safety
 
-- Permissions expected: `INTERNET` only. Attachments go through the system file picker.
+- Permissions expected: `INTERNET`, and for in-app calling `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` and `POST_NOTIFICATIONS`. Attachments go through the system file picker.
+- Play Console asks for a declaration (with a short video) for the microphone foreground service: it runs only while a call is on.
+- App Store: `Info.plist` declares the microphone and the `audio` background mode, both for calls.
 - Accounts: email + password / email OTP; optional TOTP 2FA.
 - Privacy policy URL to paste in Play Console / App Store Connect: `https://crm.perioxia.com/privacy` (public page shipped in 7.3, `frontend/app/privacy/page.jsx`; also in `store/metadata/privacy_url.txt`). Ship the frontend so it is live **before** submitting the listing.
 - Data collected: see [`metadata/data_safety.md`](./metadata/data_safety.md). No advertising SDK.

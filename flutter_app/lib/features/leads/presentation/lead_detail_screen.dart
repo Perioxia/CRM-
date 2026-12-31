@@ -18,6 +18,7 @@ import 'package:perioxia_crm/features/leads/presentation/assign_dialog.dart';
 import 'package:perioxia_crm/features/leads/presentation/lead_detail_sections.dart';
 import 'package:perioxia_crm/features/leads/presentation/lead_edit_sheet.dart';
 import 'package:perioxia_crm/features/leads/providers/leads_provider.dart';
+import 'package:perioxia_crm/features/softphone/softphone_call_button.dart';
 import 'package:perioxia_crm/shared/sheets/add_note_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/create_task_sheet.dart';
 import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
@@ -202,11 +203,9 @@ class _LeadBody extends ConsumerWidget {
     final lead = rules.lead;
     final parent = ActivityParent.lead(lead.id);
     final score = lead.score;
+    final container = ProviderScope.containerOf(context, listen: false);
     return RefreshIndicator(
-      onRefresh: () async => reloadLead(
-        ProviderScope.containerOf(context, listen: false),
-        lead.id,
-      ),
+      onRefresh: () async => reloadLead(container, lead.id),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
@@ -282,6 +281,12 @@ class _LeadBody extends ConsumerWidget {
           if (rules.canWork) LeadTagsSection(lead: lead),
           LeadScoreSection(leadId: lead.id),
           if (rules.canWork) ...[
+            SoftphoneCallButton(
+              leadId: lead.id,
+              toPhone: lead.phone,
+              label: lead.name,
+              onPlaced: () => reloadLead(container, lead.id),
+            ),
             CallsPanel(parent: parent, canLog: true),
             MeetingsPanel(parent: parent, canSchedule: true),
             EmailPanel(parent: parent),

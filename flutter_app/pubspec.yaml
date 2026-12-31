@@ -35,6 +35,9 @@ dependencies:
   path_provider: ^2.1.7
   share_plus: ^13.3.1
   file_picker: ^13.6.3
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+  webview_flutter_wkwebview: ^3.27.2
 
 dev_dependencies:
   flutter_test:
@@ -48,6 +51,7 @@ flutter:
     - assets/images/
     - assets/fonts/OFL-SourceSans3.txt
     - assets/fonts/OFL-Outfit.txt
+    - assets/softphone/
 
   fonts:
     - family: Source Sans 3
