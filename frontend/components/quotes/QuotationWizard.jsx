@@ -33,7 +33,7 @@ export default function QuotationWizard({
   const [fee, setFee] = useState('');
   const [feeInclusive, setFeeInclusive] = useState(true);
   const [billingInterval, setBillingInterval] = useState('monthly');
-  const [validityDays, setValidityDays] = useState('5');
+  const [validityDays, setValidityDays] = useState('');
   const [executiveSummary, setExecutiveSummary] = useState('');
   const [scopeText, setScopeText] = useState('');
 
@@ -43,18 +43,16 @@ export default function QuotationWizard({
       setLoading(true);
       setError('');
       try {
-        const [clientsRes, plansRes, settingsRes] = await Promise.all([
+        const [clientsRes, plansRes, defaultsRes] = await Promise.all([
           api.get('/clients', { params: { limit: 200 } }),
           api.get('/quote-plans', { params: { active_only: true } }),
-          api.get('/admin/settings').catch(() => null),
+          api.get('/quotes/defaults'),
         ]);
         if (cancelled) return;
         const clientItems = clientsRes.data?.items || clientsRes.data || [];
         setClients(Array.isArray(clientItems) ? clientItems : []);
         setPlans(Array.isArray(plansRes.data?.items) ? plansRes.data.items : []);
-        if (settingsRes?.data?.quote_validity_days) {
-          setValidityDays(String(settingsRes.data.quote_validity_days));
-        }
+        setValidityDays(String(defaultsRes.data.quote_validity_days));
       } catch (err) {
         if (!cancelled) setError(apiDetail(err, 'Could not load quotation form.'));
       } finally {
@@ -109,7 +107,7 @@ export default function QuotationWizard({
         fee: String(Number(fee)),
         fee_inclusive: feeInclusive,
         billing_interval: billingInterval,
-        validity_days: Number(validityDays) || 5,
+        validity_days: Number(validityDays) || null,
         executive_summary: executiveSummary.trim() || null,
         scope_text: scopeText.trim() || null,
         title: planName.trim() || null,

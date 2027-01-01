@@ -36,3 +36,9 @@ test("making a quote share link refreshes the quotes only, so the card keeps the
   const deal = read("components/deals/DealDetailPage.jsx");
   assert.match(deal, /shareActive=\{q\.share_active\}\s+onChange=\{refreshQuotes\}/);
 });
+
+test("the quote form reads the company validity from the endpoint every role may call", () => {
+  const form = read("components/quotes/QuotationWizard.jsx");
+  assert.match(form, /api\.get\('\/quotes\/defaults'\)/);
+  assert.doesNotMatch(form, /admin\/settings/);
+});
