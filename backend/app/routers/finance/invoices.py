@@ -569,10 +569,8 @@ def create_payment_link(
     invoice_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    active_team_id: Optional[int] = Depends(get_active_team_id),
 ):
-    invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == invoice_id).first()
-    if invoice is None:
-        raise HTTPException(status_code=404, detail="Invoice not found")
-    ensure_company_access(invoice, current_user)
-    url = ensure_payment_url(db, invoice, require_payable=False)
+    invoice = _get_invoice_scoped(db, current_user, invoice_id, active_team_id)
+    url = ensure_payment_url(db, invoice)
     return {"payment_url": url, "invoice_id": invoice.id}

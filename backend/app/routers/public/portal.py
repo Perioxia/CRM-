@@ -70,7 +70,7 @@ def public_reject_quote(token: str, request: Request, db: Session = Depends(get_
 def public_pay_invoice(token: str, request: Request, db: Session = Depends(get_db)):
     portal_limiter.check(request, "portal", max_attempts=30, window_seconds=60)
     invoice = _portal_invoice(db, token)
-    url = ensure_payment_url(db, invoice, require_payable=True)
+    url = ensure_payment_url(db, invoice)
     return {"payment_url": url}
 
 

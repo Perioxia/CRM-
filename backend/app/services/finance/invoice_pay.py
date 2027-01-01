@@ -28,8 +28,8 @@ def razorpay_keys_configured() -> bool:
     return bool((settings.RAZORPAY_KEY_ID or "").strip() and (settings.RAZORPAY_KEY_SECRET or "").strip())
 
 
-def ensure_payment_url(db: Session, invoice: Invoice, *, require_payable: bool = False) -> str:
-    if require_payable and not invoice_is_payable(invoice):
+def ensure_payment_url(db: Session, invoice: Invoice) -> str:
+    if not invoice_is_payable(invoice):
         raise HTTPException(status_code=400, detail="Invoice is not payable")
     if invoice.payment_url:
         return invoice.payment_url
@@ -111,6 +111,8 @@ def complete_stub_pay(db: Session, pay_token: str) -> Invoice:
     invoice = db.query(Invoice).filter(Invoice.payment_reference == pay_token).first()
     if invoice is None or not str(invoice.payment_url or "").startswith("/p/pay/"):
         raise HTTPException(status_code=404, detail="not found")
+    if _status(invoice) == InvoiceStatus.CANCELLED.value:
+        raise HTTPException(status_code=400, detail="Invoice is not payable")
     invoice = mark_invoice_paid(db, invoice, method="stub", reference=pay_token)
     db.commit()
     db.refresh(invoice)
