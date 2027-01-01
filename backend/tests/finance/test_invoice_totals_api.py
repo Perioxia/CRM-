@@ -1,8 +1,12 @@
 """What an invoice or quote comes to, on every path that makes one."""
+from decimal import Decimal
+
 import pytest
 
 from app.models.core.company_settings import CompanySettings
-from app.models.finance.invoice import Invoice
+from app.models.finance.invoice import Invoice, InvoiceItem
+from app.models.sales.product import Product
+from app.services.finance.invoice_totals import apportion_discount
 from app.utils.rate_limit import auth_limiter
 from tests.helpers.auth import create_active_user, login_user
 from tests.helpers.factories import create_client, create_company
@@ -104,3 +108,60 @@ def test_the_form_defaults_are_the_company_settings_for_every_role(client, db, s
     stranger = create_active_user(db, email="x@ott.co", role="sales", company_id=other.id)
     login_user(client, stranger.email)
     assert client.get("/api/quotes/defaults").json() == {"tax_rate": 18, "quote_validity_days": 5}
+
+
+# CGST Act s.15(3)(a): a discount on the invoice reduces the taxable value.
+def _mixed_rate_lines(db, shop):
+    products = []
+    for price, rate in ((900, 18), (100, 0), (750, 28)):
+        product = Product(company_id=shop["settings"].company_id, name=f"At {rate}", unit_price=price,
+                          tax_rate=rate, kind="service")
+        db.add(product)
+        db.commit()
+        products.append(product)
+    return [{"description": p.name, "quantity": 1, "unit_price": float(p.unit_price), "product_id": p.id}
+            for p in products]
+
+
+@pytest.mark.parametrize("path", ["sales", "purchase"])
+def test_a_discount_comes_off_each_line_before_tax(client, db, shop, path):
+    response = _create(client, shop, path, _mixed_rate_lines(db, shop), discount=100)
+    assert response.status_code in (200, 201), response.text
+    invoice = db.query(Invoice).one()
+    assert (float(invoice.subtotal), float(invoice.tax), float(invoice.total)) == (1750, 350.74, 2000.74)
+    assert sorted(float(item.tax) for item in invoice.items) == [0.0, 152.74, 198.0]
+    pdf = client.get(f"/api/invoices/{invoice.id}/pdf").content
+    assert b"Taxable value INR 1650.00" in pdf
+    assert pdf.index(b"Discount INR 100.00") < pdf.index(b"Taxable value")
+
+
+def test_the_public_api_takes_the_discount_off_before_tax(client, db, shop):
+    response = _create(client, shop, "v1", [_line(600), _line(400)], discount=100)
+    assert response.status_code == 201, response.text
+    invoice = db.query(Invoice).one()
+    assert (float(invoice.tax), float(invoice.total)) == (162.0, 1062.0)
+    assert sorted(float(item.tax) for item in invoice.items) == [64.8, 97.2]
+
+
+def test_an_invoice_taxed_before_its_discount_keeps_its_figures(client, db, shop):
+    """Stored documents are not rewritten, and their PDF claims no taxable value they were not taxed on."""
+    invoice = Invoice(company_id=shop["settings"].company_id, invoice_number="INV-OLD", client_id=shop["client_id"],
+                      subtotal=1000, tax=180, discount=100, total=1080, status="Pending")
+    invoice.items.append(InvoiceItem(company_id=invoice.company_id, description="Line", quantity=1,
+                                     unit_price=1000, total=1000, tax_rate=18, tax=180))
+    db.add(invoice)
+    db.commit()
+    pdf = client.get(f"/api/invoices/{invoice.id}/pdf").content
+    assert b"Taxable value" not in pdf and b"Total INR 1080.00" in pdf
+    assert pdf.index(b"Tax INR 180.00") < pdf.index(b"Discount INR 100.00")
+
+
+@pytest.mark.parametrize("amounts, discount", [
+    (["0.01", "0.01", "0.01"], "0.02"), (["900", "100", "750"], "100"), (["33.33", "33.33", "33.34"], "100"),
+    (["10", "0", "5"], "0.05"), (["0"], "0"),
+])
+def test_the_shares_of_a_discount_add_up_and_never_exceed_their_line(amounts, discount):
+    amounts = [Decimal(a) for a in amounts]
+    shares = apportion_discount(amounts, Decimal(discount))
+    assert sum(shares) == Decimal(discount)
+    assert all(0 <= share <= amount for share, amount in zip(shares, amounts))

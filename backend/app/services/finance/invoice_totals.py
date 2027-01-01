@@ -5,6 +5,7 @@ from fastapi import HTTPException
 
 from app.models.core.company_settings import CompanySettings
 from app.models.finance.invoice import Invoice
+from app.services.finance.gst import line_tax
 
 _PAISA = Decimal("0.01")
 DEFAULT_TAX_RATE = 18.0
@@ -29,6 +30,41 @@ def check_discount(discount, subtotal) -> Decimal:
     if value > to_paise(subtotal):
         raise HTTPException(status_code=400, detail="Discount cannot be more than the subtotal")
     return value
+
+
+def apportion_discount(amounts: list, discount) -> list[Decimal]:
+    """Each line's share of an invoice discount, pro rata to its amount. The shares add up exactly."""
+    amounts = [to_paise(a) for a in amounts]
+    discount = to_paise(discount)
+    whole = sum(amounts, Decimal("0"))
+    if not discount or not whole:
+        return [Decimal("0.00")] * len(amounts)
+    shares, running, given = [], Decimal("0"), Decimal("0")
+    for amount in amounts:
+        running += amount
+        due = to_paise(discount * running / whole)
+        shares.append(due - given)
+        given = due
+    return shares
+
+
+def discounted_line_taxes(lines: list[tuple], discount) -> list[float]:
+    """Tax on each (amount, rate) line once its share of the discount is off."""
+    shares = apportion_discount([amount for amount, _ in lines], discount)
+    return [line_tax(to_paise(amount) - share, rate) for (amount, rate), share in zip(lines, shares)]
+
+
+def stored_discount_shares(invoice: Invoice, items: list) -> list[Decimal] | None:
+    """The shares a saved invoice was taxed on. None where its tax was worked out before the
+    discount, as invoices made before discounts came off first were."""
+    shares = apportion_discount([item.total for item in items], invoice.discount)
+    if not invoice.discount:
+        return shares
+    taxed = discounted_line_taxes([(item.total, item.tax_rate or 0) for item in items], invoice.discount)
+    matches = all(item.tax_rate is not None for item in items) and all(
+        to_paise(item.tax) == to_paise(tax) for item, tax in zip(items, taxed)
+    )
+    return shares if items and matches else None
 
 
 def ensure_not_negative(invoice: Invoice) -> None:

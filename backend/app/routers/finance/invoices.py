@@ -21,7 +21,7 @@ from app.models.finance.accounting import AccountingSyncItem
 from app.services.accounting.service import AccountingNotConnected, sync_invoice
 from app.services.finance.gst import compute_gst
 from app.services.finance.invoice_pay import ensure_payment_url, online_payment_mode
-from app.services.finance.invoice_totals import check_discount, company_tax_rate
+from app.services.finance.invoice_totals import check_discount, company_tax_rate, discounted_line_taxes
 from app.services.finance.invoice_pdf import build_invoice_pdf
 from app.services.finance.einvoice import einvoice_mode, generate_irn, irn_fields
 from app.services.portal.share_links import apply_share, revoke_share
@@ -167,7 +167,9 @@ def create_invoice(
         raise HTTPException(status_code=400, detail=str(exc))
 
     subtotal = float(sum((line.line_amount for line in lines), Decimal("0")))
-    header_tax = body.tax if body.tax is not None else sum(line.tax for line in lines)
+    discount_val = float(check_discount(body.discount, subtotal))
+    line_taxes = discounted_line_taxes([(line.line_amount, line.tax_rate) for line in lines], discount_val)
+    header_tax = body.tax if body.tax is not None else sum(line_taxes)
 
     # Use frontend-provided tax/discount if present, else sum of per-line taxes
     try:
@@ -181,7 +183,6 @@ def create_invoice(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     tax = gst.tax
-    discount_val = float(check_discount(body.discount, subtotal))
     total = subtotal + tax - discount_val
 
     # Handle due_days -> due_date
@@ -215,7 +216,7 @@ def create_invoice(
     db.add(invoice)
     db.flush()
 
-    for line in lines:
+    for line, line_tax_amount in zip(lines, line_taxes):
         db.add(InvoiceItem(
             company_id=company_id,
             invoice_id=invoice.id,
@@ -227,7 +228,7 @@ def create_invoice(
             product_id=line.product_id,
             stock_item_id=line.deduct_stock_item_id,
             tax_rate=line.tax_rate,
-            tax=line.tax,
+            tax=line_tax_amount,
         ))
 
     low_stock_alert_ids = deduct_stock(db, current_user, lines, order_number=invoice.invoice_number, invoice_id=invoice.id)

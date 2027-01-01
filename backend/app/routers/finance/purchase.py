@@ -20,7 +20,12 @@ from app.models.finance.ledger import LedgerEntry
 from app.utils.notify import send_notification, notify_role_users
 from app.services.finance.gst import compute_gst
 from app.services.finance.invoice_pay import online_payment_mode
-from app.services.finance.invoice_totals import check_discount, company_tax_rate, ensure_not_negative
+from app.services.finance.invoice_totals import (
+    check_discount,
+    company_tax_rate,
+    discounted_line_taxes,
+    ensure_not_negative,
+)
 from app.services.finance.invoice_email import email_invoice
 from app.services.sales.price_books import validate_price_book_id
 from app.services.sales.product_lines import rename_stock_out, resolve_sale_lines, return_stock
@@ -430,17 +435,18 @@ def create_invoice(
             price_book_id=body.price_book_id,
         )
         subtotal = sum((line.line_amount for line in lines), Decimal("0"))
+        discount_amount = check_discount(body.discount, subtotal)
+        line_taxes = discounted_line_taxes([(line.line_amount, line.tax_rate) for line in lines], discount_amount)
         gst = compute_gst(
             subtotal=subtotal,
             rate_percent=tax_rate,
             seller_gstin=getattr(settings, "gst_number", None) if settings else None,
             buyer_gstin=getattr(client, "gstin", None),
-            tax_override=body.tax if body.tax is not None else sum(line.tax for line in lines),
+            tax_override=body.tax if body.tax is not None else sum(line_taxes),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     tax_amount = Decimal(str(gst.tax))
-    discount_amount = check_discount(body.discount, subtotal)
     total = subtotal + tax_amount - discount_amount
     
     today = datetime.now(timezone.utc).date()
@@ -471,7 +477,7 @@ def create_invoice(
     db.flush()
     
     # Add line items
-    for line in lines:
+    for line, line_tax_amount in zip(lines, line_taxes):
         db.add(InvoiceItem(
             company_id=current_user.company_id,
             invoice_id=invoice.id,
@@ -482,7 +488,7 @@ def create_invoice(
             hsn=line.hsn,
             product_id=line.product_id,
             tax_rate=line.tax_rate,
-            tax=line.tax,
+            tax=line_tax_amount,
         ))
     
     db.commit()

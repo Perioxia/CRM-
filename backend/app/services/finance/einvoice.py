@@ -12,6 +12,7 @@ from app.models.core.company_settings import CompanySettings
 from app.models.finance.invoice import Invoice, InvoiceItem
 from app.services.finance.einvoice_settings import decrypt_creds, live_configured
 from app.services.finance.einvoice_transport import EinvoicePushError, auth_token, generate_live_irn
+from app.services.finance.invoice_totals import stored_discount_shares
 
 
 def _money(value) -> float:
@@ -20,6 +21,9 @@ def _money(value) -> float:
 
 def irp_payload(invoice: Invoice, items: list[InvoiceItem]) -> dict:
     issued = invoice.issued_date.isoformat() if invoice.issued_date else datetime.now(timezone.utc).date().isoformat()
+    # An invoice taxed before its discount carries the discount in ValDtls instead of on its lines.
+    shares = stored_discount_shares(invoice, items)
+    line_shares = shares if shares is not None else [Decimal("0")] * len(items)
     return {
         "Version": "1.1",
         "TranDtls": {"TaxSch": "GST", "SupTyp": "B2B"},
@@ -34,11 +38,14 @@ def irp_payload(invoice: Invoice, items: list[InvoiceItem]) -> dict:
                 "Qty": int(item.quantity or 0),
                 "UnitPrice": _money(item.unit_price),
                 "TotAmt": _money(item.total),
+                "Discount": _money(share),
+                "AssAmt": _money(Decimal(str(item.total or 0)) - share),
             }
-            for i, item in enumerate(items, start=1)
+            for i, (item, share) in enumerate(zip(items, line_shares), start=1)
         ],
         "ValDtls": {
-            "AssVal": _money(invoice.subtotal),
+            "AssVal": _money(Decimal(str(invoice.subtotal or 0)) - sum(line_shares)),
+            "Discount": _money(invoice.discount if shares is None else 0),
             "CgstVal": _money(invoice.cgst),
             "SgstVal": _money(invoice.sgst),
             "IgstVal": _money(invoice.igst),

@@ -7,6 +7,7 @@ from app.models.core.company_settings import CompanySettings
 from app.models.finance.invoice import Invoice, InvoiceItem
 from app.models.sales.client import Client
 from app.services.finance.einvoice import is_test_irn, visible_irn
+from app.services.finance.invoice_totals import stored_discount_shares
 from app.services.sales.quote_pdf import multi_page_pdf, wrap_line
 
 
@@ -39,14 +40,18 @@ def build_invoice_pdf(db: Session, invoice: Invoice) -> bytes:
     ]
     for item in items:
         lines.extend(wrap_line(f"{item.description} HSN {item.hsn or '-'} x{item.quantity} {_money(item.total)}"))
+    shares = stored_discount_shares(invoice, items)
+    discount = [f"Discount {_money(invoice.discount)}"] if invoice.discount else []
+    before_tax = discount and shares is not None
+    lines.extend(["", f"Subtotal {_money(invoice.subtotal)}"])
+    if before_tax:
+        lines.extend([*discount, f"Taxable value {_money(invoice.subtotal - sum(shares))}"])
     lines.extend([
-        "",
-        f"Subtotal {_money(invoice.subtotal)}",
         f"CGST {_money(invoice.cgst)}",
         f"SGST {_money(invoice.sgst)}",
         f"IGST {_money(invoice.igst)}",
         f"Tax {_money(invoice.tax)}",
-        *([f"Discount {_money(invoice.discount)}"] if invoice.discount else []),
+        *([] if before_tax else discount),
         f"Total {_money(invoice.total)}",
     ])
     if visible_irn(invoice):
