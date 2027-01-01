@@ -44,6 +44,8 @@ from app.models.core.enums import TransferRequestStatus, UserStatus
 router = APIRouter()
 logger = logging.getLogger("uvicorn.error")
 
+LAST_ADMIN_DETAIL = "Your company needs an active admin. Make someone else an admin first."
+
 
 # ===============================
 # Helper: Create Audit Log Entry
@@ -265,6 +267,10 @@ def update_user(
         except ValueError:
             raise HTTPException(status_code=400, detail="Status must be active, pending or disabled")
     
+    leaves_admin = target_role != "admin" or new_status not in (None, UserStatus.ACTIVE)
+    if leaves_admin and account_deletion.is_only_active_admin(db, user):
+        raise HTTPException(status_code=400, detail=LAST_ADMIN_DETAIL)
+
     # 1-Manager-Per-Team Constraint
     validate_manager_constraints_for_user(db, user, target_role, target_team)
     if joining_team and target_role == "manager":
@@ -349,6 +355,9 @@ def disable_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
+    if account_deletion.is_only_active_admin(db, user):
+        raise HTTPException(status_code=400, detail=LAST_ADMIN_DETAIL)
+
     # Check for open tasks that need reassignment (company-scoped)
     task_q = apply_company_scope(db.query(Task), Task, current_user)
     open_tasks = task_q.filter(
@@ -763,6 +772,9 @@ def reject_user(
     if user.status != "pending":
         raise HTTPException(status_code=400, detail="User is not pending approval")
     
+    if account_deletion.is_last_admin(db, user):
+        raise HTTPException(status_code=400, detail=LAST_ADMIN_DETAIL)
+
     user_name = user.full_name
     user_email = user.email
     

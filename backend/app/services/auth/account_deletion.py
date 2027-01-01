@@ -8,7 +8,9 @@ import secrets
 
 from sqlalchemy.orm import Session
 
+from app.models.core.company import Company
 from app.models.core.enums import TransferRequestStatus, UserRole, UserStatus
+from app.models.core.invite import Invite, InviteStatus
 from app.models.core.mfa_recovery_code import MfaRecoveryCode
 from app.models.core.oauth_identity import OAuthIdentity
 from app.models.core.otp import OTPCode
@@ -36,21 +38,46 @@ def not_deleted():
     return ~User.email.like(DELETED_EMAIL.format("%"))
 
 
-def is_last_admin(db: Session, user: User) -> bool:
-    """True when deleting `user` would leave colleagues with nobody to administer the company."""
-    if user.role != UserRole.ADMIN:
-        return False
-    colleagues = db.query(User).filter(
+def _has_other_active_admin(db: Session, user: User) -> bool:
+    """Locks the company row, so two admins cannot remove each other at the same moment."""
+    if user.company_id is not None:
+        db.query(Company.id).filter(Company.id == user.company_id).with_for_update(key_share=True).one()
+    return db.query(User.id).filter(
         User.company_id == user.company_id,
         User.id != user.id,
+        User.role == UserRole.ADMIN,
         User.status == UserStatus.ACTIVE,
-    )
-    return colleagues.count() > 0 and colleagues.filter(User.role == UserRole.ADMIN).count() == 0
+    ).first() is not None
+
+
+def _has_other_accounts(db: Session, user: User) -> bool:
+    return db.query(User.id).filter(
+        User.company_id == user.company_id, User.id != user.id, not_deleted()
+    ).first() is not None
+
+
+def is_only_active_admin(db: Session, user: User) -> bool:
+    """True when taking away `user`'s admin role or active status would leave the company with none."""
+    if user.role != UserRole.ADMIN or user.status != UserStatus.ACTIVE:
+        return False
+    return not _has_other_active_admin(db, user)
+
+
+def is_last_admin(db: Session, user: User) -> bool:
+    """True when deleting `user` would leave other accounts with nobody to administer the company."""
+    if user.role != UserRole.ADMIN:
+        return False
+    return not _has_other_active_admin(db, user) and _has_other_accounts(db, user)
 
 
 def delete_account(db: Session, user: User, deleted_by: User | None = None) -> None:
     """`deleted_by` is the admin doing it; leave it out when people delete themselves."""
     by_admin = deleted_by is not None and deleted_by.id != user.id
+    if not _has_other_accounts(db, user):
+        # Nobody is left to manage the company, so no invitation may bring someone into it.
+        db.query(Invite).filter(
+            Invite.company_id == user.company_id, Invite.status == InviteStatus.PENDING
+        ).update({"status": InviteStatus.CANCELLED}, synchronize_session=False)
     db.query(OTPCode).filter(OTPCode.email == user.email.lower()).delete(synchronize_session=False)
     for model in (
         RefreshToken,
