@@ -56,6 +56,7 @@ class CatalogServer implements HttpClientAdapter {
     '/api/products/1': 'product',
     '/api/inventory': 'inventory',
     '/api/clients': 'clients',
+    '/api/quotes/defaults': 'order_defaults',
     '/api/price-books': 'price_books',
     '/api/price-books/1': 'price_book',
     '/api/invoices': 'invoices',

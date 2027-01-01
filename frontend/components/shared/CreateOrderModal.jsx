@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
 import { useT } from '../../contexts/LocaleContext';
+import { formatRupees, orderTotals, parseQuantity } from '../../lib/invoiceTotals.cjs';
 import {
     X,
     Trash2,
@@ -29,6 +30,14 @@ export default function CreateOrderModal({ isOpen, onClose, onCreated, clientId,
     const [dueDays, setDueDays] = useState(30);
     const [notes, setNotes] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [companyRate, setCompanyRate] = useState(null);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        api.get('/quotes/defaults')
+            .then((res) => setCompanyRate(Number(res.data.tax_rate)))
+            .catch(() => setCompanyRate(null));
+    }, [isOpen]);
 
     useEffect(() => {
         if (!isOpen || clientId) return;
@@ -187,19 +196,20 @@ export default function CreateOrderModal({ isOpen, onClose, onCreated, clientId,
 
     if (!isOpen) return null;
 
-    const subtotal = items.reduce((sum, item) => sum + ((parseFloat(item.unit_price) || 0) * (parseInt(item.quantity, 10) || 0)), 0);
-    const lineTaxSum = items.reduce((s, i) => {
-        const qty = parseInt(i.quantity, 10) || 0;
-        const price = parseFloat(i.unit_price) || 0;
-        return s + (qty * price * Number(i.tax_rate ?? 18) / 100);
-    }, 0);
-    const displayedTax = taxTouched ? tax : lineTaxSum;
-    const total = subtotal + displayedTax - discount;
+    const { subtotal, tax: computedTax, total } = orderTotals({
+        lines: items.map(i => ({ quantity: i.quantity, unitPrice: i.unit_price, taxRate: i.tax_rate })),
+        discount,
+        taxOverride: taxTouched ? tax : null,
+        companyRate,
+    });
+    const shown = (value) => (value === null ? '—' : formatRupees(value));
 
     const handleSubmit = async () => {
         const targetClientId = clientId || selectedClientId;
         if (!targetClientId) { alert(t('Please select a client')); return; }
         if (items.some(i => !i.description.trim())) { alert(t('All items need a description')); return; }
+        if (items.some(i => parseQuantity(i.quantity) === null)) { alert(t('Quantity must be a whole number above 0')); return; }
+        if (discount > subtotal) { alert(t('Discount cannot be more than the subtotal')); return; }
 
         const stockError = validateStockLimits();
         if (stockError) { alert(stockError); return; }
@@ -211,13 +221,13 @@ export default function CreateOrderModal({ isOpen, onClose, onCreated, clientId,
                 ...(priceBookId ? { price_book_id: parseInt(priceBookId, 10) } : {}),
                 items: items.map(i => ({
                     description: i.description,
-                    quantity: parseInt(i.quantity, 10) || 1,
+                    quantity: parseQuantity(i.quantity),
                     unit_price: parseFloat(i.unit_price) || 0,
                     stock_item_id: i.stock_item_id || null,
                     product_id: i.product_id || null,
                     hsn: (i.hsn || '').trim() || null,
                 })),
-                ...(taxTouched ? { tax: displayedTax } : {}),
+                ...(taxTouched ? { tax } : {}),
                 discount,
                 due_days: dueDays,
                 notes: notes || null
@@ -376,6 +386,7 @@ export default function CreateOrderModal({ isOpen, onClose, onCreated, clientId,
                                             placeholder={t('Qty')}
                                             className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-center"
                                             min={1}
+                                            step={1}
                                         />
                                     </div>
 
@@ -424,7 +435,7 @@ export default function CreateOrderModal({ isOpen, onClose, onCreated, clientId,
                             <input
                                 id="order-tax"
                                 type="number"
-                                value={displayedTax || ''}
+                                value={(taxTouched ? tax : computedTax) || ''}
                                 onChange={(e) => {
                                     setTaxTouched(true);
                                     setTax(parseFloat(e.target.value) || 0);
@@ -468,19 +479,19 @@ export default function CreateOrderModal({ isOpen, onClose, onCreated, clientId,
                     <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-2.5">
                         <div className="flex justify-between text-xs text-slate-400 font-medium">
                             <span>{t('Subtotal')}</span>
-                            <span className="text-slate-300 font-mono">₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                        </div>
-                        <div className="flex justify-between text-xs text-slate-400 font-medium">
-                            <span>{t('Admin/Tax (+)')}</span>
-                            <span className="text-emerald-500 font-mono">+₹{displayedTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                            <span className="text-slate-300 font-mono">{formatRupees(subtotal)}</span>
                         </div>
                         <div className="flex justify-between text-xs text-slate-400 font-medium">
                             <span>{t('Incentive/Disc (-)')}</span>
-                            <span className="text-red-400 font-mono">-₹{discount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                            <span className="text-red-400 font-mono">-{formatRupees(discount)}</span>
+                        </div>
+                        <div className="flex justify-between text-xs text-slate-400 font-medium">
+                            <span>{t('Admin/Tax (+)')}</span>
+                            <span className="text-emerald-500 font-mono">+{shown(computedTax)}</span>
                         </div>
                         <div className="flex justify-between font-bold text-white pt-2.5 border-t border-slate-800">
                             <span className="text-sm uppercase tracking-wider">{t('Final Order Value')}</span>
-                            <span className="text-lg font-mono">₹{total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                            <span className="text-lg font-mono">{shown(total)}</span>
                         </div>
                     </div>
                 </div>

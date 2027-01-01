@@ -69,6 +69,12 @@ class InvoiceRepository {
     return jsonField<int>(jsonObject(response.data), 'id');
   }
 
+  /// The rate a line with no product of its own is taxed at.
+  Future<num> orderTaxRate() async {
+    final response = await _api.get('/api/quotes/defaults');
+    return jsonField<num>(jsonObject(response.data), 'tax_rate');
+  }
+
   /// The download needs the auth header, so it goes through the API client.
   Future<Uint8List> pdf(int id) async {
     try {

@@ -423,6 +423,8 @@ const hi = {
   "Generate IRN": "IRN बनाएँ",
   "Generate test IRN": "टेस्ट IRN बनाएँ",
   "Test IRN (not registered)": "टेस्ट IRN (पंजीकृत नहीं)",
+  "Quantity must be a whole number above 0": "मात्रा 0 से बड़ी पूर्ण संख्या होनी चाहिए",
+  "Discount cannot be more than the subtotal": "छूट उप-योग से अधिक नहीं हो सकती",
 };
 
 module.exports = hi;
