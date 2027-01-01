@@ -22,6 +22,7 @@ from app.models.sales.audit import AuditLog
 from app.models.core.invite import Invite, InviteStatus
 from app.models.core.company_settings import CompanySettings
 from app.models.core.company import Company
+from app.services.finance.invoice_totals import company_tax_rate
 from app.services.auth import account_deletion
 from app.services.company import team_deletion
 from app.utils.email_service import send_invite_email
@@ -910,7 +911,7 @@ def get_settings(
         "address": settings.address,
         "gst_number": settings.gst_number,
         "invoice_prefix": settings.invoice_prefix,
-        "tax_rate": settings.tax_rate,
+        "tax_rate": company_tax_rate(settings),
         "payment_terms": settings.payment_terms,
         "lead_stages": lead_stages,
         "lost_reasons": lost_reasons,

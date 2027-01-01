@@ -20,7 +20,7 @@ from app.models.finance.ledger import LedgerEntry
 from app.utils.notify import send_notification, notify_role_users
 from app.services.finance.gst import compute_gst
 from app.services.finance.invoice_pay import online_payment_mode
-from app.services.finance.invoice_totals import check_discount, ensure_not_negative
+from app.services.finance.invoice_totals import check_discount, company_tax_rate, ensure_not_negative
 from app.services.finance.invoice_email import email_invoice
 from app.services.sales.price_books import validate_price_book_id
 from app.services.sales.product_lines import rename_stock_out, resolve_sale_lines, return_stock
@@ -417,7 +417,7 @@ def create_invoice(
     inv_number = f"DRAFT-{uuid.uuid4().hex[:8].upper()}"
     
     settings = db.query(CompanySettings).filter(CompanySettings.company_id == current_user.company_id).first()
-    tax_rate = (getattr(settings, "tax_rate", None) if settings else None) or 18.0
+    tax_rate = company_tax_rate(settings)
 
     # Purchase invoices take nothing out of stock, so a line never records a stock item.
     try:

@@ -25,7 +25,7 @@ from app.services.sales.approvals import (
 )
 from app.services.sales.pipeline_seed import ensure_default_pipeline
 from app.services.finance.gst import compute_gst, normalize_gstin
-from app.services.finance.invoice_totals import check_discount
+from app.services.finance.invoice_totals import check_discount, company_tax_rate
 from app.services.sales.lead_fields import clean_lead_fields
 from app.services.sales.product_lines import record_stock_out
 from app.utils.helpers import normalize_email, normalize_phone
@@ -566,9 +566,7 @@ def create_invoice(
         _fk_in_company(db, StockItem, principal.company_id, item.stock_item_id, "stock_item_id")
 
     settings = db.query(CompanySettings).filter(CompanySettings.company_id == principal.company_id).first()
-    tax_rate = 18.0
-    if settings:
-        tax_rate = getattr(settings, "tax_rate", 18.0) or 18.0
+    tax_rate = company_tax_rate(settings)
 
     if body.invoice_number:
         invoice_number = body.invoice_number.strip()

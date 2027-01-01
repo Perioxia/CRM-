@@ -3,9 +3,18 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import HTTPException
 
+from app.models.core.company_settings import CompanySettings
 from app.models.finance.invoice import Invoice
 
 _PAISA = Decimal("0.01")
+DEFAULT_TAX_RATE = 18.0
+
+
+def company_tax_rate(settings: CompanySettings | None) -> float:
+    """A configured 0 means no tax; the default is only for a company that has set nothing."""
+    if settings is None or settings.tax_rate is None:
+        return DEFAULT_TAX_RATE
+    return float(settings.tax_rate)
 
 
 def to_paise(value) -> Decimal:

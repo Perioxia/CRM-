@@ -21,7 +21,7 @@ from app.models.finance.accounting import AccountingSyncItem
 from app.services.accounting.service import AccountingNotConnected, sync_invoice
 from app.services.finance.gst import compute_gst
 from app.services.finance.invoice_pay import ensure_payment_url, online_payment_mode
-from app.services.finance.invoice_totals import check_discount
+from app.services.finance.invoice_totals import check_discount, company_tax_rate
 from app.services.finance.invoice_pdf import build_invoice_pdf
 from app.services.finance.einvoice import einvoice_mode, generate_irn, irn_fields
 from app.services.portal.share_links import apply_share, revoke_share
@@ -136,12 +136,7 @@ def create_invoice(
     company_id = current_user.company_id
     settings = db.query(CompanySettings).filter(CompanySettings.company_id == company_id).first()
     
-    # Use defaults if settings don't exist
-    prefix = "INV"
-    tax_rate = 18.0
-    if settings:
-        prefix = (settings.invoice_prefix or "INV").strip() or "INV"
-        tax_rate = getattr(settings, "tax_rate", 18.0) or 18.0
+    tax_rate = company_tax_rate(settings)
 
     if body.invoice_number:
         invoice_number = body.invoice_number.strip()

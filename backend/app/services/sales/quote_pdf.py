@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.models.core.company_settings import CompanySettings
 from app.models.sales.client import Client
 from app.models.sales.quote import Quote, QuoteItem
+from app.services.finance.invoice_totals import company_tax_rate
 
 
 def _money(value) -> str:
@@ -129,7 +130,7 @@ def build_quote_pdf(db: Session, quote: Quote) -> bytes:
         f"Plan                    {plan} — {interval}",
         f"Quotation Validity      {validity} days",
         f"Currency                {currency}",
-        f"GST                     {getattr(settings, 'tax_rate', 18) or 18}% applicable",
+        f"GST                     {company_tax_rate(settings):g}% applicable",
         "",
         "1. Executive Commercial Proposal",
     ])

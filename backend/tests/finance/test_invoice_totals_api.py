@@ -67,3 +67,40 @@ def test_a_negative_invoice_already_on_file_goes_no_further(client, db, shop, ac
     assert "negative" in response.json()["detail"]
     db.expire_all()
     assert db.query(Invoice).one().status.value == status
+
+
+@pytest.mark.parametrize("path", PATHS)
+def test_a_company_rate_of_zero_charges_no_tax(client, db, shop, path):
+    shop["settings"].tax_rate = 0
+    db.commit()
+    response = _create(client, shop, path, [_line(1000)])
+    assert response.status_code in (200, 201), response.text
+    assert float(response.json()["total"]) == 1000
+
+
+@pytest.mark.parametrize("extra", [{"items": [{"description": "Line", "quantity": 1, "unit_price": 1000}]},
+                                   {"fee": 1000, "plan_name": "Plan", "fee_inclusive": False}])
+def test_a_quote_at_a_company_rate_of_zero_has_no_tax(client, db, shop, extra):
+    shop["settings"].tax_rate = 0
+    db.commit()
+    response = client.post("/api/quotes", json={"client_id": shop["client_id"], **extra})
+    assert response.status_code == 201, response.text
+    assert response.json()["tax"] == "0.00" and response.json()["total"] == "1000.00"
+    pdf = client.get(f"/api/quotes/{response.json()['id']}/pdf").content
+    assert b"0% applicable" in pdf or b"GST                     0.0% applicable" in pdf
+
+
+def test_the_form_defaults_are_the_company_settings_for_every_role(client, db, shop):
+    shop["settings"].tax_rate = 0
+    shop["settings"].quote_validity_days = 15
+    db.commit()
+    for role in ("sales", "manager", "purchase", "md", "admin"):
+        user = create_active_user(db, email=f"{role}@defaults.co", role=role, company_id=shop["settings"].company_id)
+        login_user(client, user.email)
+        response = client.get("/api/quotes/defaults")
+        assert response.status_code == 200, response.text
+        assert response.json() == {"tax_rate": 0, "quote_validity_days": 15}
+    other = create_company(db, name="Other Totals", company_code="OTT")
+    stranger = create_active_user(db, email="x@ott.co", role="sales", company_id=other.id)
+    login_user(client, stranger.email)
+    assert client.get("/api/quotes/defaults").json() == {"tax_rate": 18, "quote_validity_days": 5}
