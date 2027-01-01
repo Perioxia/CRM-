@@ -304,6 +304,8 @@ def update_company_status(
     company = db.query(Company).filter(Company.id == company_id).first()
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
+    if company.status == "pending" and new_status == "active":
+        db.query(User).filter(User.company_id == company_id, User.status == "pending").update({"status": "active", "is_active": True})
     company.status = new_status
     company.updated_at = datetime.now(timezone.utc)
     db.commit()

@@ -8,9 +8,9 @@ def test_rejecting_a_pending_user_who_has_signed_in(db, client):
     company = create_company(db, name="Rej Co", company_code="REJ", status="active")
     admin = create_active_user(db, email="admin@rej.com", role="admin", company_id=company.id)
     rep = create_active_user(db, email="rep@rej.com", role="sales", company_id=company.id)
+    login_user(client, "rep@rej.com")
     rep.status = "pending"
     db.commit()
-    login_user(client, "rep@rej.com")
     login_user(client, "admin@rej.com")
 
     resp = client.post(f"/api/admin/approvals/{rep.id}/reject", json={"reason": "Not ours"})
