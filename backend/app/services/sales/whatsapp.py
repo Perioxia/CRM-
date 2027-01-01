@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -11,6 +12,8 @@ from app.models.sales.lead import Lead
 from app.services.sales.lead_activity import mark_lead_responded
 from app.models.sales.whatsapp import WhatsAppMessage, WhatsAppTemplate
 from app.utils.helpers import normalize_phone
+
+logger = logging.getLogger("app")
 
 GUPSHUP_TEMPLATE_URL = "https://api.gupshup.io/wa/api/v1/template/msg"
 GUPSHUP_MSG_URL = "https://api.gupshup.io/wa/api/v1/msg"
@@ -306,5 +309,9 @@ def send_cadence_whatsapp(db: Session, follow_up) -> bool:
             client_id=None,
         )
     except ValueError:
+        return False
+    except httpx.HTTPError as exc:
+        # Not retried: after a timeout the message may already be on its way.
+        logger.warning("WhatsApp cadence send failed company_id=%s: %s", follow_up.company_id, exc)
         return False
     return True

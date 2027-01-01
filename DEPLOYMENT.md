@@ -40,6 +40,29 @@ cd migrate/backend && ln -s /home/ubuntu/CRM-/backend/.env .env
 /home/ubuntu/CRM-/backend/venv/bin/pip install 'name==version'
 ```
 
+## Scheduled jobs (one-time server step)
+
+The backend has no scheduler. Reminders, daily digests, Google Sheet pulls, scheduled report emails, webhook retries, score refreshes and prediction training run only when `backend/scripts/run_scheduled_jobs.py` is started, which two systemd timers in `deploy/systemd/` do:
+
+| Timer | Runs | When |
+|---|---|---|
+| `crm-jobs.timer` | `reminders reports webhooks` | every 15 minutes |
+| `crm-jobs-daily.timer` | `scoring predictions` | 20:30 UTC (02:00 IST) |
+
+The units assume the same user, checkout and venv as the deploy scripts, and read `backend/.env`. First check `systemctl cat crm-backend`: if it has `Environment=` or `EnvironmentFile=` lines, add the same lines to both `.service` files. Then, on the server, once this code is live:
+
+```bash
+sudo cp /home/ubuntu/CRM-/deploy/systemd/crm-jobs* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start crm-jobs.service   # first run now; it sends whatever is already due
+journalctl -u crm-jobs -n 50            # ends with "jobs=reminders,reports,webhooks companies=N failures=0"
+sudo systemctl enable --now crm-jobs.timer crm-jobs-daily.timer
+```
+
+The first run sends everything overdue and not yet sent, in one batch: task and follow-up emails, and WhatsApp cadence messages to leads for companies that set a cadence template. Before starting it, count what is waiting (`tasks` and `follow_ups` rows with `reminded_at IS NULL` and a past date) and clear or mark anything too old to send.
+
+A failed job leaves the unit in `failed` state (`systemctl --failed`) and the reason in the journal; the next timer run tries again. A scheduled report that cannot be emailed counts as a failure. Only active and in-trial companies are processed, not sandboxes. Deploys do not install or change these units: after editing one, copy it again and run `daemon-reload`.
+
 ## Check-only run
 
 Actions → Deploy → *Run workflow* on `main`, then approve. It builds and test-runs the latest `main`; nothing live changes.

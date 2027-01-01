@@ -11,9 +11,9 @@ from app.models.core.user import User
 from app.models.sales.saved_report import SavedReport
 from app.services.sales.report_schedule import (
     apply_report_schedule_update,
-    run_scheduled_reports,
     serialize_report_schedule,
 )
+from app.services.scheduled_jobs import run_now
 from app.utils.dependencies import apply_company_scope, get_current_user, require_admin_or_md
 
 router = APIRouter()
@@ -88,4 +88,4 @@ def run_report_schedule(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin_or_md),
 ):
-    return run_scheduled_reports(db)
+    return run_now(db, "reports", current_user.company_id)

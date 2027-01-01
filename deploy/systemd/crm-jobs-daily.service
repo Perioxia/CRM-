@@ -1,0 +1,12 @@
+[Unit]
+Description=Perioxia CRM: score refresh and prediction training
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/CRM-/backend
+ExecStart=/home/ubuntu/CRM-/backend/venv/bin/python scripts/run_scheduled_jobs.py scoring predictions
+TimeoutStartSec=2h
+Nice=10

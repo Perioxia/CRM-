@@ -148,5 +148,5 @@ def retry_due_deliveries(db: Session, company_id: int | None = None) -> int:
             row.next_retry_at = None
         else:
             row.next_retry_at = now + timedelta(seconds=60 * row.attempts)
-    db.commit()
+        db.commit()
     return retried
