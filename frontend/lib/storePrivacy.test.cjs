@@ -90,3 +90,21 @@ test("store listing metadata respects platform length limits", () => {
     "privacy_url.txt must end in /privacy"
   );
 });
+
+test("privacy page discloses chat files, the AI provider and voice calls, in English and Hindi", () => {
+  const sections = read("components", "PrivacyDataSections.jsx");
+  const hi = require("./i18n/hi.cjs");
+  for (const word of ["documents", "OpenAI", "Gemini", "Cloudflare", "not end-to-end"]) {
+    assert.ok(sections.includes(word), `privacy sections do not mention ${word}`);
+  }
+  assert.ok(PRIVACY.includes("<PrivacyDataSections />"), "the page does not show the sections");
+  assert.ok(PRIVACY.includes("OpenAI or Google (Gemini)"), "AI provider missing from sub-processors");
+  const strings = [...sections.matchAll(/t\(("(?:[^"\\]|\\.)*")\)/g)].map((m) => JSON.parse(m[1]));
+  assert.ok(strings.length >= 7);
+  for (const s of strings) assert.ok(hi[s], `no Hindi for: ${s}`);
+  // The Flutter screen carries the same wording.
+  const app = read("..", "flutter_app", "lib", "features", "public", "public_info_screens.dart");
+  for (const s of strings) {
+    assert.ok(app.includes(s.replace(/'/g, "\\'")) || app.includes(s), `the app does not show: ${s}`);
+  }
+});

@@ -65,13 +65,16 @@ def _enum_val(value):
     return value.value if hasattr(value, "value") else value
 
 
-def run_scheduled_reports(db: Session, now: datetime | None = None) -> dict:
+def run_scheduled_reports(db: Session, now: datetime | None = None, company_id: int | None = None) -> dict:
     now = now or datetime.utcnow()
     sent = 0
     skipped = 0
     errors = 0
 
-    settings_rows = db.query(CompanySettings).filter(CompanySettings.report_schedule_enabled == 1).all()
+    query = db.query(CompanySettings).filter(CompanySettings.report_schedule_enabled == 1)
+    if company_id is not None:
+        query = query.filter(CompanySettings.company_id == company_id)
+    settings_rows = query.all()
     for settings in settings_rows:
         if not _is_due(settings, now):
             skipped += 1
@@ -115,6 +118,7 @@ def run_scheduled_reports(db: Session, now: datetime | None = None) -> dict:
             delivered = delivered or ok
         if delivered:
             settings.report_schedule_last_sent_at = now
+            db.commit()
             sent += 1
         else:
             errors += 1

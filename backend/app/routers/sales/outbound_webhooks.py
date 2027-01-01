@@ -11,9 +11,9 @@ from app.services.sales.outbound_webhooks import (
     MAX_ENDPOINTS,
     generate_secret,
     normalize_events,
-    retry_due_deliveries,
     validate_url,
 )
+from app.services.scheduled_jobs import run_now
 from app.utils.dependencies import apply_company_scope, ensure_company_access, require_admin_or_md
 from app.utils.totp_crypto import encrypt_secret
 
@@ -125,5 +125,4 @@ def retry_webhooks(
 ):
     if current_user.company_id is None:
         raise HTTPException(status_code=403, detail="User must belong to a company")
-    retried = retry_due_deliveries(db, company_id=current_user.company_id)
-    return {"retried": retried}
+    return run_now(db, "webhooks", current_user.company_id)

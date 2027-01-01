@@ -173,28 +173,34 @@ def _actor_for_company(db: Session, company_id: int) -> User | None:
     )
 
 
-def sync_due_sheets(db: Session) -> int:
-    """Pull every connected sheet. Failures stay on that company and do not stop the rest."""
+def sync_due_sheets(db: Session, company_id: int | None = None) -> tuple[int, int]:
+    """Pull every connected sheet, committing each. Returns (rows added, sheets that failed unexpectedly)."""
     from app.routers.ops.imports import _team_for_import
 
-    rows = (
-        db.query(CompanySettings)
-        .filter(CompanySettings.lead_sheet_url.isnot(None), CompanySettings.lead_sheet_url != "")
-        .all()
+    query = db.query(CompanySettings.company_id).filter(
+        CompanySettings.lead_sheet_url.isnot(None), CompanySettings.lead_sheet_url != ""
     )
+    if company_id is not None:
+        query = query.filter(CompanySettings.company_id == company_id)
     created_total = 0
-    for row in rows:
-        actor = _actor_for_company(db, row.company_id)
+    failed = 0
+    for (sheet_company_id,) in query.all():
+        actor = _actor_for_company(db, sheet_company_id)
         if actor is None:
-            _stamp(row, "No admin or director to import the sheet as.")
+            _stamp(_settings(db, sheet_company_id), "No admin or director to import the sheet as.")
+            db.commit()
             continue
+        created = 0
         try:
             team_id = _team_for_import(db, actor, None)
-            result = sync_sheet(db, user=actor, team_id=team_id)
-            created_total += result["created"]
+            created = sync_sheet(db, user=actor, team_id=team_id)["created"]
         except ValueError as exc:
-            logger.info("Lead sheet sync skipped company_id=%s: %s", row.company_id, exc)
+            logger.info("Lead sheet sync skipped company_id=%s: %s", sheet_company_id, exc)
         except Exception:
-            logger.exception("Lead sheet sync failed company_id=%s", row.company_id)
-            _stamp(row, "Sync failed")
-    return created_total
+            logger.exception("Lead sheet sync failed company_id=%s", sheet_company_id)
+            db.rollback()
+            _stamp(_settings(db, sheet_company_id), "Sync failed")
+            failed += 1
+        db.commit()
+        created_total += created
+    return created_total, failed

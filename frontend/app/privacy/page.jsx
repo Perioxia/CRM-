@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import PrivacyDataSections from '../../components/PrivacyDataSections';
 
 export const metadata = {
   title: 'Privacy Policy — Perioxia CRM',
@@ -10,7 +11,7 @@ export default function PrivacyPolicyPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-12 text-gray-800">
       <h1 className="text-3xl font-semibold text-gray-900">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-gray-500">Last updated: 26 August 2026</p>
+      <p className="mt-2 text-sm text-gray-500">Last updated: 1 January 2027</p>
 
       <section className="mt-8 space-y-3">
         <h2 className="text-xl font-semibold text-gray-900">Who we are</h2>
@@ -41,6 +42,8 @@ export default function PrivacyPolicyPage() {
         </ul>
       </section>
 
+      <PrivacyDataSections />
+
       <section className="mt-8 space-y-3">
         <h2 className="text-xl font-semibold text-gray-900">What we do not do</h2>
         <ul className="list-disc space-y-1 pl-6">
@@ -54,14 +57,16 @@ export default function PrivacyPolicyPage() {
       <section className="mt-8 space-y-3">
         <h2 className="text-xl font-semibold text-gray-900">Sub-processors</h2>
         <p>
-          We use these services only for features your company chooses to enable,
-          and only on the backend — the mobile app talks only to the Perioxia API
-          over HTTPS:
+          We use these services only for the features that need them. Our servers
+          contact them, and apart from voice calls the mobile app talks only to
+          the Perioxia API over HTTPS:
         </p>
         <ul className="list-disc space-y-1 pl-6">
           <li>Razorpay — payments.</li>
           <li>Gupshup — WhatsApp messaging.</li>
           <li>Google and Microsoft — optional mailbox and calendar connections you authorise.</li>
+          <li>OpenAI or Google (Gemini) — the AI assistant, when you use it.</li>
+          <li>Cloudflare and Google — connection setup for voice calls.</li>
         </ul>
       </section>
 

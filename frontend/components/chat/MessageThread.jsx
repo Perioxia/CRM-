@@ -6,7 +6,7 @@ import { useT } from '../../contexts/LocaleContext';
 import { useChat } from '../../contexts/ChatContext';
 import { useCall } from '../../contexts/CallContext';
 import { chatApi, apiErrorMessage, newClientMsgId, uploadChatFile } from '../../services/chat';
-import { dayLabel, groupMessages, mergeMessages, roleLabel, timeLabel } from '../../lib/chatFormat.cjs';
+import { dayLabel, groupMessages, mergeMessages, roleLabel, syncAfterSend, timeLabel } from '../../lib/chatFormat.cjs';
 import { applyLinks, expiringAttachmentIds, fileCategory } from '../../lib/chatMedia.cjs';
 import { callEntryLabel } from '../../lib/chatCalls.cjs';
 import Attachment from './Attachment';
@@ -58,6 +58,8 @@ export default function MessageThread({ conversation, onlineIds, maxChars, files
     const nearBottomRef = useRef(true);
     const preserveRef = useRef(null);
     const fetchingNewRef = useRef(false);
+    const fetchAgainRef = useRef(false);
+    const syncedSeqRef = useRef(0);
     const messagesRef = useRef(messages);
     const readSentRef = useRef(conversation.last_read_seq || 0);
     const uploadsRef = useRef(new Map());
@@ -128,10 +130,12 @@ export default function MessageThread({ conversation, onlineIds, maxChars, files
         setLoadError(null);
         setOtherLastRead(conversation.other_last_read_seq || 0);
         readSentRef.current = conversation.last_read_seq || 0;
+        syncedSeqRef.current = 0;
         chatApi.messages(conversationId, { limit: PAGE })
             .then((data) => {
                 if (cancelled) return;
                 setMessages(data.items);
+                syncedSeqRef.current = lastConfirmedSeq(data.items);
                 setHasMoreBefore(Boolean(data.has_more_before));
                 setLoadState('ready');
                 nearBottomRef.current = true;
@@ -149,23 +153,38 @@ export default function MessageThread({ conversation, onlineIds, maxChars, files
     }, [conversationId, retry, t]);
 
     const fetchNew = useCallback(async () => {
-        if (fetchingNewRef.current || loadState !== 'ready') return;
+        if (loadState !== 'ready') return;
+        if (fetchingNewRef.current) {
+            fetchAgainRef.current = true;
+            return;
+        }
         fetchingNewRef.current = true;
         try {
-            let after = lastConfirmedSeq(messagesRef.current);
-            for (let page = 0; page < 20; page += 1) {
-                const data = await chatApi.messages(conversationId, { after_seq: after, limit: PAGE });
-                if (!data.items.length) break;
-                setMessages((prev) => mergeMessages(prev, data.items));
-                after = data.items[data.items.length - 1].seq;
-                if (data.items.length < PAGE) break;
-            }
+            do {
+                fetchAgainRef.current = false;
+                for (let page = 0; page < 20; page += 1) {
+                    const data = await chatApi.messages(conversationId, { after_seq: syncedSeqRef.current, limit: PAGE });
+                    if (!data.items.length) break;
+                    setMessages((prev) => mergeMessages(prev, data.items));
+                    syncedSeqRef.current = data.items[data.items.length - 1].seq;
+                    if (data.items.length < PAGE) break;
+                }
+            } while (fetchAgainRef.current);
         } catch {
             // The next event, poll or reconcile retries.
         } finally {
             fetchingNewRef.current = false;
         }
     }, [conversationId, loadState]);
+
+    const confirmOwnSend = useCallback((saved) => {
+        // Sending advances my read position on the server; don't re-send it.
+        readSentRef.current = Math.max(readSentRef.current, saved.seq);
+        const next = syncAfterSend(syncedSeqRef.current, saved.seq);
+        syncedSeqRef.current = next.synced;
+        setMessages((prev) => mergeMessages(prev, [saved]));
+        if (next.missed) fetchNew();
+    }, [fetchNew]);
 
     useEffect(() => subscribe((event) => {
         if (event.type === 'message.new' && event.conversation_id === conversationId) {
@@ -174,7 +193,7 @@ export default function MessageThread({ conversation, onlineIds, maxChars, files
             setOtherLastRead((prev) => Math.max(prev, event.last_read_seq || 0));
         } else if (event.type === 'reconcile') {
             const entry = event.state?.conversations?.find((c) => c.id === conversationId);
-            if (entry && entry.last_seq > lastConfirmedSeq(messagesRef.current)) fetchNew();
+            if (entry && entry.last_seq > syncedSeqRef.current) fetchNew();
         }
     }), [subscribe, conversationId, fetchNew, myId]);
 
@@ -268,9 +287,7 @@ export default function MessageThread({ conversation, onlineIds, maxChars, files
         setMessages((prev) => mergeMessages(prev.filter((m) => m.client_msg_id !== clientMsgId || Number.isInteger(m.seq)), [pending]));
         try {
             const saved = await chatApi.send(conversationId, text, clientMsgId);
-            // Sending advances my read position on the server; don't re-send it.
-            readSentRef.current = Math.max(readSentRef.current, saved.seq);
-            setMessages((prev) => mergeMessages(prev, [saved]));
+            confirmOwnSend(saved);
             onActivity?.();
         } catch (err) {
             const error = apiErrorMessage(err, t('Not sent'));
@@ -278,7 +295,7 @@ export default function MessageThread({ conversation, onlineIds, maxChars, files
                 m.client_msg_id === clientMsgId && !Number.isInteger(m.seq) ? { ...m, status: 'failed', error } : m
             )));
         }
-    }, [conversationId, myId, onActivity, t]);
+    }, [confirmOwnSend, conversationId, myId, onActivity, t]);
 
     const sendFile = useCallback(async (file, caption, existingClientId) => {
         const clientMsgId = existingClientId || newClientMsgId();
@@ -313,8 +330,7 @@ export default function MessageThread({ conversation, onlineIds, maxChars, files
                 signal: controller.signal,
                 onProgress: (fraction) => update({ progress: fraction }),
             });
-            readSentRef.current = Math.max(readSentRef.current, saved.seq);
-            setMessages((prev) => mergeMessages(prev, [saved]));
+            confirmOwnSend(saved);
             dropPreview(clientMsgId);
             onActivity?.();
         } catch (err) {
@@ -327,7 +343,7 @@ export default function MessageThread({ conversation, onlineIds, maxChars, files
         } finally {
             uploadsRef.current.delete(clientMsgId);
         }
-    }, [conversationId, dropPreview, myId, onActivity, t]);
+    }, [confirmOwnSend, conversationId, dropPreview, myId, onActivity, t]);
 
     const cancelUpload = useCallback((clientMsgId) => {
         uploadsRef.current.get(clientMsgId)?.abort();

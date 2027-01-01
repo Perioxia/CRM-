@@ -7,6 +7,7 @@ const {
   groupMessages,
   reconnectDelay,
   roleLabel,
+  syncAfterSend,
 } = require("./chatFormat.cjs");
 
 test("initials use first and last word", () => {
@@ -70,4 +71,12 @@ test("reconnectDelay backs off exponentially and caps at 30s", () => {
 test("roleLabel maps known roles", () => {
   assert.equal(roleLabel("md"), "MD");
   assert.equal(roleLabel("unknown"), "unknown");
+});
+
+test("my own send does not move the fetch cursor past a message I have not seen", () => {
+  // Synced through 9; the other side posted 10, then my send was confirmed as 11.
+  assert.deepEqual(syncAfterSend(9, 11), { synced: 9, missed: true });
+  assert.deepEqual(syncAfterSend(9, 10), { synced: 10, missed: false });
+  // A retried send answers with a number already covered.
+  assert.deepEqual(syncAfterSend(12, 10), { synced: 12, missed: false });
 });

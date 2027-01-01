@@ -184,20 +184,19 @@ def _count_overdue_meetings(db: Session, user: User, now: datetime) -> int | Non
     return query.count()
 
 
-def run_daily_digests(db: Session, now: datetime | None = None) -> int:
+def run_daily_digests(db: Session, now: datetime | None = None, company_id: int | None = None) -> int:
     now = now or datetime.utcnow()
     utc_day = now.date()
     inserted = 0
 
-    users = (
-        db.query(User)
-        .filter(
-            User.is_active == True,
-            User.company_id.isnot(None),
-            User.role.in_(tuple(_DIGEST_ROLES)),
-        )
-        .all()
+    query = db.query(User).filter(
+        User.is_active == True,
+        User.company_id.isnot(None),
+        User.role.in_(tuple(_DIGEST_ROLES)),
     )
+    if company_id is not None:
+        query = query.filter(User.company_id == company_id)
+    users = query.all()
 
     for user in users:
         role = _role_str(user)

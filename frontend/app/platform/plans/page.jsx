@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { CreditCard } from 'lucide-react';
+import { formatMoney } from '../../../lib/money.cjs';
 
 const PLATFORM_API = '/api/platform';
 
@@ -65,7 +66,7 @@ export default function PlansPage() {
                             <h3 className="text-lg font-semibold text-primary mb-1">{plan.name}</h3>
                             <p className="mb-5">
                                 <span className="text-3xl font-semibold text-accent tabular-nums tracking-tight">
-                                    ${plan.price_monthly}
+                                    {formatMoney(plan.price_monthly, plan.currency)}
                                 </span>
                                 <span className="text-[14px] text-muted font-normal">/mo</span>
                             </p>
