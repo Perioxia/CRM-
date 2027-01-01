@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
 from app.database import get_db
+from app.utils.money import ensure_money_fits
 from app.utils.dependencies import get_current_user, apply_company_scope, ensure_company_access, get_active_team_id, require_admin_or_md, require_company_user
 from app.utils.audit import log_activity
 from app.models.core.user import User
@@ -204,6 +205,7 @@ def create_deal(payload: DealCreate, db: Session = Depends(get_db),
                 active_team_id: Optional[int] = Depends(get_active_team_id)):
     if payload.amount is not None and payload.amount < 0:
         raise HTTPException(status_code=400, detail="amount must be >= 0")
+    ensure_money_fits(payload.amount, "amount")
     if payload.probability is not None and not (0 <= payload.probability <= 100):
         raise HTTPException(status_code=400, detail="probability must be between 0 and 100")
     _validate_ownership_refs(
@@ -356,6 +358,7 @@ def update_deal(deal_id: int, payload: DealUpdate, db: Session = Depends(get_db)
     custom_fields = data.pop("custom_fields", None)
     if "amount" in data and data["amount"] is not None and data["amount"] < 0:
         raise HTTPException(status_code=400, detail="amount must be >= 0")
+    ensure_money_fits(data.get("amount"), "amount")
     if "probability" in data and data["probability"] is not None and not (0 <= data["probability"] <= 100):
         raise HTTPException(status_code=400, detail="probability must be between 0 and 100")
     _validate_ownership_refs(

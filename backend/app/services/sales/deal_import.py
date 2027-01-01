@@ -7,6 +7,7 @@ from app.models.sales.client import Client
 from app.models.sales.deal import Deal
 from app.services.sales.csv_import import cell, parse_mapping, read_csv, suggest_mapping
 from app.utils.helpers import normalize_email
+from app.utils.money import MAX_MONEY
 
 DEAL_FIELDS = ("title", "amount", "client_email", "client_name", "expected_close", "source")
 
@@ -31,7 +32,7 @@ def _parse_amount(raw: str) -> Optional[Decimal]:
         value = Decimal(str(raw).replace(",", "").strip())
     except (InvalidOperation, ValueError):
         return None
-    if value < 0:
+    if value < 0 or value > MAX_MONEY:
         return None
     return value
 

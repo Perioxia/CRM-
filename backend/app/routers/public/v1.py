@@ -22,6 +22,7 @@ from app.services.finance.gst import compute_gst, normalize_gstin
 from app.services.sales.lead_fields import clean_lead_fields
 from app.services.sales.product_lines import record_stock_out
 from app.utils.helpers import normalize_email, normalize_phone
+from app.utils.money import ensure_money_fits
 from app.utils.api_principal import get_api_principal, require_api_write
 
 router = APIRouter()
@@ -442,6 +443,7 @@ def get_deal(deal_id: int, db: Session = Depends(get_db), principal: ApiPrincipa
 def create_deal(body: DealWrite, db: Session = Depends(get_db), principal: ApiPrincipal = Depends(require_api_write)):
     if body.amount is not None and body.amount < 0:
         raise HTTPException(status_code=400, detail="amount must be >= 0")
+    ensure_money_fits(body.amount, "amount")
     if body.probability is not None and not (0 <= body.probability <= 100):
         raise HTTPException(status_code=400, detail="probability must be between 0 and 100")
     _fk_in_company(db, Lead, principal.company_id, body.lead_id, "lead_id")
@@ -476,6 +478,7 @@ def patch_deal(
     data = body.model_dump(exclude_unset=True)
     if "amount" in data and data["amount"] is not None and data["amount"] < 0:
         raise HTTPException(status_code=400, detail="amount must be >= 0")
+    ensure_money_fits(data.get("amount"), "amount")
     if "probability" in data and data["probability"] is not None and not (0 <= data["probability"] <= 100):
         raise HTTPException(status_code=400, detail="probability must be between 0 and 100")
     _fk_in_company(db, Lead, principal.company_id, data.get("lead_id"), "lead_id")
