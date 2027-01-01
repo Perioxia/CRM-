@@ -200,7 +200,6 @@ def reject_quote(db: Session, quote: Quote, approver: User) -> Quote:
 
 
 def _notify_pending(db: Session, company_id: int, kind: str, label: str, entity_id: int) -> None:
-    link = f"/admin/approvals?tab={kind}s"
     title = f"Approval needed: {kind} {label}"
     message = f"A {kind} is waiting for admin/MD approval."
     for role in ("admin", "md"):
@@ -211,7 +210,7 @@ def _notify_pending(db: Session, company_id: int, kind: str, label: str, entity_
             title=title,
             message=message,
             type="warning",
-            link=link,
+            link=f"/{role}/approvals?tab={kind}s",
             category="approvals",
             dedupe_window_seconds=3600,
             dedupe_match_message=False,
