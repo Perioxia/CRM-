@@ -8,6 +8,7 @@ designated developer address.
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 from sqlalchemy.orm import Session
 from typing import Optional, List
+from html import escape
 import logging
 
 from app.database import get_db
@@ -62,33 +63,40 @@ def submit_bug_report(
     except Exception:
         company_name = ""
 
+    reporter = escape(current_user.full_name or "")
+    reporter_email = escape(current_user.email or "")
+    role = escape((current_user.role or "").title())
+    company_label = escape(company_name or "Platform Admin")
+    category_label = escape(category)
+    description = escape(message)
+
     html_body = f"""\
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px;">
         <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 24px;">
             <h2 style="color: #dc2626; margin: 0 0 16px;">
-                🐛 Bug Report — {category}
+                🐛 Bug Report — {category_label}
             </h2>
 
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                 <tr>
                     <td style="padding: 6px 12px; color: #64748b; font-size: 13px; font-weight: 600; width: 120px;">Reporter</td>
-                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{current_user.full_name}</td>
+                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{reporter}</td>
                 </tr>
                 <tr>
                     <td style="padding: 6px 12px; color: #64748b; font-size: 13px; font-weight: 600;">Email</td>
-                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{current_user.email}</td>
+                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{reporter_email}</td>
                 </tr>
                 <tr>
                     <td style="padding: 6px 12px; color: #64748b; font-size: 13px; font-weight: 600;">Role</td>
-                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{current_user.role.title()}</td>
+                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{role}</td>
                 </tr>
                 <tr>
                     <td style="padding: 6px 12px; color: #64748b; font-size: 13px; font-weight: 600;">Company</td>
-                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{company_name or 'Platform Admin'}</td>
+                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{company_label}</td>
                 </tr>
                 <tr>
                     <td style="padding: 6px 12px; color: #64748b; font-size: 13px; font-weight: 600;">Category</td>
-                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{category}</td>
+                    <td style="padding: 6px 12px; color: #1e293b; font-size: 14px;">{category_label}</td>
                 </tr>
                 <tr>
                     <td style="padding: 6px 12px; color: #64748b; font-size: 13px; font-weight: 600;">Attachments</td>
@@ -98,7 +106,7 @@ def submit_bug_report(
 
             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
                 <p style="color: #475569; font-size: 13px; font-weight: 600; margin: 0 0 8px;">Description:</p>
-                <p style="color: #1e293b; font-size: 14px; margin: 0; white-space: pre-wrap; line-height: 1.6;">{message}</p>
+                <p style="color: #1e293b; font-size: 14px; margin: 0; white-space: pre-wrap; line-height: 1.6;">{description}</p>
             </div>
         </div>
     </div>
