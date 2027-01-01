@@ -1,0 +1,22 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { formatMoney } = require("./money.cjs");
+
+const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+
+test("money is shown in the record's own currency, rupees by default", () => {
+  assert.equal(formatMoney(29, "INR"), "₹29");
+  assert.equal(formatMoney(125000), "₹1,25,000");
+  assert.equal(formatMoney(1180, "INR", 2), "₹1,180.00");
+  assert.equal(formatMoney(29, "USD"), "$29");
+});
+
+test("platform plans and client invoices use it, not a dollar sign", () => {
+  const plans = read("app/platform/plans/page.jsx");
+  assert.match(plans, /formatMoney\(plan\.price_monthly, plan\.currency\)/);
+  const client = read("components/clients/ClientDetailPage.jsx");
+  assert.match(client, /formatMoney\(inv\.total, 'INR', 2\)/);
+  assert.doesNotMatch(client, /\$\{inv\.total/);
+});

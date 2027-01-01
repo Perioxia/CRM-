@@ -34,6 +34,7 @@ import ClientCasesPanel from './ClientCasesPanel';
 import { clientsHomePath, invoicesHomePath } from '../../lib/leadsPaths';
 import { useAuth } from '../../contexts/AuthContext';
 import ChurnBadge from '../ChurnBadge';
+import { formatMoney } from '../../lib/money.cjs';
 
 export default function ClientDetailPage() {
     const params = useParams();
@@ -419,7 +420,7 @@ export default function ClientDetailPage() {
                                             <div className="flex items-center gap-8">
                                                 <div className="text-right">
                                                     <p className="text-sm font-bold text-slate-900 dark:text-white">
-                                                        ${inv.total?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                        {formatMoney(inv.total, 'INR', 2)}
                                                     </p>
                                                     <p className={`text-[10px] font-black uppercase tracking-tighter ${
                                                         inv.status === 'Paid' ? 'text-emerald-500' : 
