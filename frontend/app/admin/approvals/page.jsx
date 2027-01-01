@@ -64,8 +64,8 @@ export default function AdminApprovalsPage() {
 
     const handleApprove = (user) => {
         setSelectedUser(user);
-        setAssignedRole(user.requestedRole);
-        setAssignedTeam(user.requestedTeam || '');
+        setAssignedRole(user.role);
+        setAssignedTeam('');
         setAssignedManager('');
         setShowApproveModal(true);
     };
@@ -80,18 +80,10 @@ export default function AdminApprovalsPage() {
         if (isSubmitting) return;
         try {
             setIsSubmitting(true);
-            const roleMap = {
-                'Sales Executive': 'sales',
-                'Manager': 'manager',
-                'MD': 'md',
-                'Purchase': 'purchase',
-                'Admin': 'admin'
-            };
-
             await api.post(`/admin/approvals/${selectedUser.id}/approve`);
             // Also update role and team since the approve endpoint just sets status to active
             await api.put(`/admin/users/${selectedUser.id}`, {
-                role: roleMap[assignedRole] || assignedRole.toLowerCase(),
+                role: assignedRole,
                 team_id: assignedTeam || undefined
             });
 
@@ -345,10 +337,11 @@ export default function AdminApprovalsPage() {
                                     className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-[14px] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 >
                                     <option value="">Select role...</option>
-                                    <option value="Sales Executive">Sales Executive</option>
-                                    <option value="Manager">Manager</option>
-                                    <option value="MD">Managing Director</option>
-                                    <option value="Purchase">Purchase</option>
+                                    <option value="sales">Sales Executive</option>
+                                    <option value="manager">Manager</option>
+                                    <option value="md">Managing Director</option>
+                                    <option value="purchase">Purchase</option>
+                                    {selectedUser.role === 'admin' && <option value="admin">Admin</option>}
                                 </select>
                             </div>
                             <div>
@@ -364,7 +357,7 @@ export default function AdminApprovalsPage() {
                                     ))}
                                 </select>
                             </div>
-                            {assignedRole === 'Sales Executive' && (
+                            {assignedRole === 'sales' && (
                                 <div>
                                     <label className="block text-[12px] font-medium text-slate-600 dark:text-slate-400 mb-1">Reporting Manager</label>
                                     <select
