@@ -26,3 +26,16 @@ def test_bug_report_html_is_escaped(send, client, db):
     assert "&lt;a href=&quot;https://evil.test&quot;&gt;reset your password&lt;/a&gt;" in body
     assert "&lt;img src=x" in body
     assert "&lt;b&gt;Bug&lt;/b&gt;" in body
+
+
+@patch("app.routers.ops.bug_report.send_email_with_attachments", return_value=False)
+def test_a_report_that_cannot_be_emailed_is_not_called_recorded(send, client, db):
+    auth_limiter._buckets.clear()
+    company = create_company(db, name="Bug Co", company_code="BUG")
+    user = create_active_user(db, email="rep@bug.co", role="sales", company_id=company.id)
+    login_user(client, user.email)
+
+    response = client.post("/api/bug-report", data={"message": "The list does not load"})
+
+    assert response.status_code == 503, response.text
+    assert "was not saved" in response.json()["detail"]

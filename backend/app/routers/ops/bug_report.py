@@ -121,9 +121,11 @@ def submit_bug_report(
         attachments=attachments if attachments else None,
     )
 
-    if success:
-        logger.info("[BUG REPORT] Sent by %s (%s)", current_user.email, category)
-        return {"message": "Bug report submitted successfully. Our team will investigate."}
-    else:
-        logger.warning("[BUG REPORT] Email failed for %s — saving report anyway", current_user.email)
-        return {"message": "Bug report recorded. Email notification could not be sent, but our team will review it."}
+    if not success:
+        logger.warning("[BUG REPORT] Email failed for %s", current_user.email)
+        raise HTTPException(
+            status_code=503,
+            detail="Your report could not be emailed, and it was not saved. Please try again later.",
+        )
+    logger.info("[BUG REPORT] Sent by %s (%s)", current_user.email, category)
+    return {"message": "Bug report submitted successfully. Our team will investigate."}
