@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { createRenewer, shouldRenew } from '../lib/authRefresh.cjs';
+import { isCustomerPath } from '../lib/publicPaths.cjs';
 
 // Always same-origin `/api` so Next.js rewrites (next.config.mjs → BACKEND_URL) handle the hop.
 // The browser never calls AWS directly → no CORS. Do not set NEXT_PUBLIC_API_URL to another host
@@ -56,7 +57,7 @@ api.interceptors.response.use(
         // Do not force redirect if we are already on a public auth page
         const publicPaths = ['/login', '/signup', '/accept-invite', '/forgot-password', '/reset-password', '/platform/login', '/settings/security', '/privacy'];
         const path = window.location.pathname;
-        const isPublicPath = path === '/' || path === '/f' || path.startsWith('/f/') || path === '/w' || path.startsWith('/w/') || path === '/p' || path.startsWith('/p/') || publicPaths.some(p => path.startsWith(p));
+        const isPublicPath = path === '/' || isCustomerPath(path) || publicPaths.some(p => path.startsWith(p));
 
         if (!isPublicPath) {
           window.location.href = '/login';

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
+import { isCustomerPath } from '../lib/publicPaths.cjs';
 
 /**
  * Role-to-route mapping.
@@ -29,11 +30,7 @@ const PUBLIC_PATHS = ['/', '/login', '/signup', '/platform', '/accept-invite', '
 const SHARED_PATHS = ['/profile', '/settings', '/finance', '/financial-ledgers', '/report-bug', '/reports', '/campaigns', '/modules', '/cases', '/mass-email', '/chat'];
 
 function isPublicPath(pathname) {
-    if (pathname === '/f' || pathname.startsWith('/f/')) return true;
-    if (pathname === '/w' || pathname.startsWith('/w/')) return true;
-    if (pathname === '/p' || pathname.startsWith('/p/')) return true;
-    if (pathname === '/c' || pathname.startsWith('/c/')) return true;
-    if (pathname === '/book' || pathname.startsWith('/book/')) return true;
+    if (isCustomerPath(pathname)) return true;
     return PUBLIC_PATHS.some(p =>
         p === '/' ? pathname === '/' : pathname.startsWith(p)
     );
