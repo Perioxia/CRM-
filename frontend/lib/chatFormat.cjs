@@ -70,6 +70,15 @@ function mergeMessages(existing, incoming) {
 }
 
 /**
+ * `synced` is the number up to which the thread has everything; newer ones are fetched after it.
+ * Numbers are gap free per conversation, so my own send landing further ahead means someone
+ * else posted in between and it still has to be fetched.
+ */
+function syncAfterSend(synced, seq) {
+  return { synced: seq === synced + 1 ? seq : synced, missed: seq > synced + 1 };
+}
+
+/**
  * Split an ordered message list into day sections, each holding runs of consecutive
  * messages from one sender sent within GROUP_WINDOW_MS of each other.
  */
@@ -120,6 +129,7 @@ module.exports = {
   timeLabel,
   listTimeLabel,
   mergeMessages,
+  syncAfterSend,
   groupMessages,
   reconnectDelay,
   roleLabel,
