@@ -25,6 +25,7 @@ from app.models.sales.ai_conversation import AIConversation
 from app.models.sales.lead import Lead
 from app.models.sales.client import Client
 from app.models.sales.task import Task
+from app.services.company import team_deletion
 from app.models.finance.invoice import Invoice
 from app.models.finance.ledger import LedgerEntry
 from app.routers.finance.ledgers import ALL_LEDGERS, get_ledger_columns
@@ -786,14 +787,11 @@ def _delete_team(db: Session, current_user: User, team_id: int) -> dict:
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
 
-    member_count = apply_company_scope(db.query(TeamMembership), TeamMembership, current_user).filter(TeamMembership.team_id == team_id).count()
-    apply_company_scope(db.query(TeamMembership), TeamMembership, current_user).filter(TeamMembership.team_id == team_id).delete(synchronize_session="fetch")
-    apply_company_scope(db.query(User), User, current_user).filter(User.team_id == team_id).update({"team_id": None}, synchronize_session="fetch")
-
-    _audit(db, current_user, "ai_team_deleted", "team", str(team.id), team.name, {"member_count": member_count}, None)
-    db.delete(team)
+    name = team.name
+    removed = team_deletion.delete_team(db, current_user, team)
+    _audit(db, current_user, "ai_team_deleted", "team", str(team_id), name, removed, None)
     db.commit()
-    return {"id": team_id, "name": team.name, "member_count": member_count}
+    return {"id": team_id, "name": name, "member_count": removed["member_count"]}
 
 
 def _add_member(db: Session, current_user: User, team_id: int, user_id: int) -> dict:
