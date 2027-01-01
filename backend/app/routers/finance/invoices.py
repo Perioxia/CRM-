@@ -21,6 +21,7 @@ from app.models.finance.accounting import AccountingSyncItem
 from app.services.accounting.service import AccountingNotConnected, sync_invoice
 from app.services.finance.gst import compute_gst
 from app.services.finance.invoice_pay import ensure_payment_url, online_payment_mode
+from app.services.finance.invoice_totals import check_discount
 from app.services.finance.invoice_pdf import build_invoice_pdf
 from app.services.finance.einvoice import einvoice_mode, generate_irn, irn_fields
 from app.services.portal.share_links import apply_share, revoke_share
@@ -185,7 +186,7 @@ def create_invoice(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     tax = gst.tax
-    discount_val = round(body.discount, 2) if body.discount else 0.0
+    discount_val = float(check_discount(body.discount, subtotal))
     total = subtotal + tax - discount_val
 
     # Handle due_days -> due_date

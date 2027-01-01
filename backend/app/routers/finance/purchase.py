@@ -20,6 +20,7 @@ from app.models.finance.ledger import LedgerEntry
 from app.utils.notify import send_notification, notify_role_users
 from app.services.finance.gst import compute_gst
 from app.services.finance.invoice_pay import online_payment_mode
+from app.services.finance.invoice_totals import check_discount, ensure_not_negative
 from app.services.finance.invoice_email import email_invoice
 from app.services.sales.price_books import validate_price_book_id
 from app.services.sales.product_lines import rename_stock_out, resolve_sale_lines, return_stock
@@ -260,7 +261,8 @@ def approve_sale(
     """Approve a sale/invoice"""
     invoice = _locked_invoice(db, current_user, sale_id, "Sale not found")
     _ensure_waiting_for_approval(invoice)
-    
+    ensure_not_negative(invoice)
+
     _assign_final_number(db, invoice)
 
     invoice.status = InvoiceStatus.PENDING  # Move from Draft to Pending (sent to client)
@@ -438,7 +440,7 @@ def create_invoice(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     tax_amount = Decimal(str(gst.tax))
-    discount_amount = Decimal(str(body.discount))
+    discount_amount = check_discount(body.discount, subtotal)
     total = subtotal + tax_amount - discount_amount
     
     today = datetime.now(timezone.utc).date()
@@ -557,6 +559,7 @@ def send_invoice(
     """Email the invoice to the client. A draft is numbered and moves to Pending only if the email goes."""
     invoice = _locked_invoice(db, current_user, invoice_id)
     _ensure_open(invoice)
+    ensure_not_negative(invoice)
     client = apply_company_scope(db.query(Client), Client, current_user).filter(Client.id == invoice.client_id).first()
 
     try:
@@ -588,6 +591,7 @@ def mark_invoice_paid(
     _ensure_open(invoice)
     if _status(invoice) == InvoiceStatus.DRAFT.value:
         raise HTTPException(status_code=400, detail="This invoice is still a draft. Approve or send it first.")
+    ensure_not_negative(invoice)
 
     # Update invoice status
     invoice.status = InvoiceStatus.PAID

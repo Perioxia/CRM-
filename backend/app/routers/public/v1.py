@@ -25,6 +25,7 @@ from app.services.sales.approvals import (
 )
 from app.services.sales.pipeline_seed import ensure_default_pipeline
 from app.services.finance.gst import compute_gst, normalize_gstin
+from app.services.finance.invoice_totals import check_discount
 from app.services.sales.lead_fields import clean_lead_fields
 from app.services.sales.product_lines import record_stock_out
 from app.utils.helpers import normalize_email, normalize_phone
@@ -594,7 +595,7 @@ def create_invoice(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     tax = gst.tax
-    discount_val = round(body.discount, 2) if body.discount else 0.0
+    discount_val = float(check_discount(body.discount, subtotal))
     total = subtotal + tax - discount_val
     issued = body.issued_date or datetime.now(timezone.utc).date()
     due = body.due_date
