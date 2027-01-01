@@ -53,12 +53,9 @@ export default function MDSalesPage() {
                     teamComparison: apiData.team_performance?.map(t => ({
                         team: t.team,
                         sales: t.leads,
-                        revenue: t.won * 10000,
+                        revenue: t.revenue,
                         conversion: t.win_rate
                     })) || [],
-                    salesSummary: [
-                        { id: 1, period: 'Current Month', sales: apiData.summary?.total_deals || 0, revenue: `₹${(apiData.summary?.won || 0) * 10}k`, conversion: `${apiData.summary?.win_rate || 0}%`, notes: 'Steady growth' }
-                    ],
                     aiInsights: apiData.aiInsights || []
                 };
 
@@ -198,7 +195,7 @@ export default function MDSalesPage() {
                                     <tr key={i} className="hover:bg-surface-elevated/30 transition-colors">
                                         <td className="py-2.5 text-[13px] font-bold text-primary">{team.team}</td>
                                         <td className="py-2.5 text-right font-mono text-[11px] font-bold text-muted uppercase tracking-tight">C: {team.sales}</td>
-                                        <td className="py-2.5 text-right font-mono text-[12px] font-black text-primary">${team.revenue.toLocaleString()}</td>
+                                        <td className="py-2.5 text-right font-mono text-[12px] font-black text-primary">₹{team.revenue.toLocaleString('en-IN')}</td>
                                         <td className="py-2.5 text-right font-mono text-[12px] font-bold text-accent">{team.conversion}%</td>
                                     </tr>
                                 ))}

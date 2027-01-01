@@ -330,8 +330,15 @@ def get_company_sales(
     for team in teams:
         team_leads = lead_q.filter(Lead.team_id == team.id, Lead.company_id == current_user.company_id).count()
         team_won = lead_q.filter(Lead.team_id == team.id, Lead.status == "Converted", Lead.company_id == current_user.company_id).count()
+        team_revenue = (
+            apply_company_scope(db.query(func.sum(Invoice.total)), Invoice, current_user)
+            .join(Client, Client.id == Invoice.client_id)
+            .filter(Invoice.status == "Paid", Client.team_id == team.id, Client.company_id == Invoice.company_id)
+            .scalar()
+        ) or 0
         team_performance.append({
             "team": team.name,
+            "revenue": float(team_revenue),
             "leads": team_leads,
             "won": team_won,
             "win_rate": int((team_won / team_leads * 100)) if team_leads > 0 else 0

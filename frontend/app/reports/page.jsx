@@ -666,7 +666,7 @@ export default function SavedReportsPage() {
               <section className="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-4">
                 <h2 className="text-xs font-black text-slate-500 uppercase tracking-widest">Scheduled email</h2>
                 <p className="text-xs text-slate-500">
-                  Email the CSV export to all admin and MD users. Point a daily cron at POST /api/settings/report-schedule/run.
+                  Email the CSV export to all admin and MD users. The server sends it automatically once your administrator has turned on scheduled jobs.
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <label className="flex items-center gap-2 text-sm">
