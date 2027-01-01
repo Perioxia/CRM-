@@ -1,5 +1,7 @@
 'use client';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
+const compact = (v) => new Intl.NumberFormat('en-IN', { notation: 'compact' }).format(v);
 
 export default function MomentumChart({ data }) {
     if (!data || !Array.isArray(data) || data.length === 0) {
@@ -14,12 +16,11 @@ export default function MomentumChart({ data }) {
     }
 
     return (
-        <div className="w-full overflow-x-auto">
-            {/* Fixed viewBox size avoids ResponsiveContainer measuring 0×0 in flex/Playwright; parent scrolls on small screens. */}
-            <LineChart width={720} height={220} data={data} margin={{ top: 5, right: 20, left: -20, bottom: 0 }}>
+        <ResponsiveContainer width="100%" height={220} initialDimension={{ width: 480, height: 220 }}>
+            <LineChart data={data} margin={{ top: 5, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="2 2" vertical={false} stroke="var(--color-border)" opacity={0.3} />
                 <XAxis dataKey="date" stroke="var(--color-text-muted)" fontSize={10} tickLine={false} axisLine={false} dy={10} />
-                <YAxis stroke="var(--color-text-muted)" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--color-text-muted)" fontSize={10} tickLine={false} axisLine={false} width={48} tickFormatter={compact} />
                 <Tooltip
                     contentStyle={{ backgroundColor: 'var(--color-surface-elevated)', border: '1px solid var(--color-border)', borderRadius: '4px', fontSize: '11px' }}
                     cursor={{ stroke: 'var(--color-accent)', strokeWidth: 1 }}
@@ -33,6 +34,6 @@ export default function MomentumChart({ data }) {
                     dot={false}
                 />
             </LineChart>
-        </div>
+        </ResponsiveContainer>
     );
 }

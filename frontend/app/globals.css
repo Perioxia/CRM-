@@ -83,6 +83,20 @@
     --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 10px 28px -14px rgba(0, 0, 0, 0.55);
   }
 
+  /* Short names the charts and the reporting API use. */
+  :root,
+  .dark {
+    --accent: var(--color-accent);
+    --success: var(--color-success);
+    --warning: var(--color-warning);
+    --error: var(--color-error);
+    --primary: var(--color-text-primary);
+    --secondary: var(--color-text-secondary);
+    --muted: var(--color-text-muted);
+    --surface: var(--color-surface);
+    --border: var(--color-border);
+  }
+
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
