@@ -369,9 +369,11 @@ def update_deal(deal_id: int, payload: DealUpdate, db: Session = Depends(get_db)
         ensure_can_link(db, current_user, active_team_id, client_id=data.get("client_id"))
     if "assigned_to_id" in data or "team_id" in data:
         _ensure_owner_and_team_change(db, current_user, deal, data)
+    previous_amount = deal.amount
     for field, value in data.items():
         setattr(deal, field, value)
-    if "amount" in data:
+    decided = deal.approval_status in (ApprovalStatus.APPROVED.value, ApprovalStatus.REJECTED.value)
+    if "amount" in data and not (decided and deal.amount == previous_amount):
         refresh_deal_approval(db, deal=deal, amount=deal.amount, actor=current_user)
     if "expected_close" in data:
         deal.due_reminded_at = None
