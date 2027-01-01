@@ -1,4 +1,4 @@
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -29,6 +29,7 @@ from app.services.sales.lead_access import ensure_can_work_lead_id
 from app.services.sales.recycle import hide_deleted_lead_rows
 from app.utils.audit import log_activity
 from app.utils.datetime_json import isoformat_utc
+from app.utils.india_time import india_day
 from app.utils.dependencies import (
     apply_company_scope,
     ensure_company_access,
@@ -41,7 +42,6 @@ router = APIRouter()
 
 _VALID_STATUSES = {s.value for s in MeetingStatus}
 _VALID_BUCKETS = {"today", "upcoming", "overdue", "completed", "cancelled"}
-_IST_OFFSET = timedelta(hours=5, minutes=30)
 _EMPTY_SUMMARY = {
     "today": 0,
     "upcoming": 0,
@@ -70,12 +70,6 @@ def _naive_utc(dt: Optional[datetime]) -> Optional[datetime]:
     if getattr(dt, "tzinfo", None) is not None:
         return dt.astimezone(timezone.utc).replace(tzinfo=None)
     return dt
-
-
-def _india_day(now: datetime) -> tuple[datetime, datetime]:
-    """Start and end of the Indian calendar day holding `now`, both naive UTC like starts_at."""
-    start = datetime.combine((now + _IST_OFFSET).date(), time.min) - _IST_OFFSET
-    return start, start + timedelta(days=1)
 
 
 def _scoped_meetings_query(db: Session, current_user: User, active_team_id: Optional[int]):
@@ -122,7 +116,7 @@ def _normalize_bucket(raw: Optional[str]) -> Optional[str]:
 
 def _apply_bucket_filter(query, bucket: str):
     now = naive_utc_now()
-    day_start, day_end = _india_day(now)
+    day_start, day_end = india_day(now)
     scheduled = Meeting.status == MeetingStatus.SCHEDULED.value
     if bucket == "today":
         return query.filter(scheduled, Meeting.starts_at >= day_start, Meeting.starts_at < day_end)
@@ -140,7 +134,7 @@ def _apply_bucket_filter(query, bucket: str):
 def _summarize_meetings(meetings) -> dict:
     now = naive_utc_now()
     week_ago = now - timedelta(days=7)
-    day_start, day_end = _india_day(now)
+    day_start, day_end = india_day(now)
     counts = dict(_EMPTY_SUMMARY)
     for meeting in meetings:
         status = _status_value(meeting)

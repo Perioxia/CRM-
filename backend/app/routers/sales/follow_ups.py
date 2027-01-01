@@ -6,6 +6,8 @@ from typing import Optional, List
 from datetime import datetime, date, timedelta, timezone
 
 from app.database import get_db
+from app.utils.india_time import india_date
+from app.services.sales.activity_parents import naive_utc_now
 from app.services.sales.lead_access import ensure_can_work_lead
 from app.services.sales.lead_activity import refresh_next_follow_up
 from app.services.sales.recycle import hide_deleted_lead_rows
@@ -143,7 +145,7 @@ def get_todays_follow_ups(
     active_team_id: Optional[int] = Depends(get_active_team_id),
 ):
     """Get follow-ups scheduled for today"""
-    today = datetime.now(timezone.utc).date()
+    today = india_date(naive_utc_now())
     fu_query = apply_company_scope(db.query(FollowUp), FollowUp, current_user)
     fu_query = _apply_follow_up_role_scope(fu_query, db, current_user, active_team_id)
     follow_ups = fu_query.filter(
@@ -181,7 +183,7 @@ def get_overdue_follow_ups(
     active_team_id: Optional[int] = Depends(get_active_team_id),
 ):
     """Get overdue follow-ups"""
-    today = datetime.now(timezone.utc).date()
+    today = india_date(naive_utc_now())
     fu_query = apply_company_scope(db.query(FollowUp), FollowUp, current_user)
     fu_query = _apply_follow_up_role_scope(fu_query, db, current_user, active_team_id)
     follow_ups = fu_query.filter(

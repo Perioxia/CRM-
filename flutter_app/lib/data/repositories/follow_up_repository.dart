@@ -15,8 +15,8 @@ class FollowUpRepository {
 
   static const pageSize = 500;
 
-  /// Every follow-up in scope. `/today` and `/overdue` use the server's UTC
-  /// day, so the screen groups this list itself.
+  /// Every follow-up in scope. The screen groups them by the phone's day rather
+  /// than calling `/today` and `/overdue`.
   Future<List<FollowUp>> getAll() async {
     final rows = <FollowUp>[];
     while (true) {
