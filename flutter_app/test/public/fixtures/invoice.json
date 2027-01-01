@@ -11,6 +11,7 @@
     "tax_mode": "legacy",
     "subtotal": 250.0,
     "tax": 45.0,
+    "discount": 0.0,
     "cgst": 0.0,
     "sgst": 0.0,
     "igst": 0.0,

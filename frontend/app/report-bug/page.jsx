@@ -15,12 +15,14 @@ import {
     FileText,
     Loader2
 } from 'lucide-react';
+import { useT } from '../../contexts/LocaleContext';
 
 const CATEGORIES = ['Bug', 'UI Issue', 'Feature Request', 'Performance', 'Other'];
 const MAX_FILES = 5;
 const MAX_FILE_SIZE_MB = 10;
 
 export default function ReportBugPage() {
+    const t = useT();
     const { user } = useAuth();
     const fileInputRef = useRef(null);
     const [message, setMessage] = useState('');
@@ -81,8 +83,8 @@ export default function ReportBugPage() {
             setCategory('Bug');
             setFiles([]);
         } catch (err) {
-            const detail = err.response?.data?.detail || 'Failed to submit report. Please try again.';
-            setResult({ type: 'error', message: detail });
+            const detail = err.response?.data?.detail;
+            setResult({ type: 'error', message: t(typeof detail === 'string' ? detail : 'Failed to submit report. Please try again.') });
         } finally {
             setSubmitting(false);
         }

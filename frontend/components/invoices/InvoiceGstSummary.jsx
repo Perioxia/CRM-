@@ -1,4 +1,7 @@
+import { useT } from '../../contexts/LocaleContext';
+
 export default function InvoiceGstSummary({ invoice }) {
+    const t = useT();
     const mode = invoice.taxMode;
     const rows =
         mode === 'intra'
@@ -9,6 +12,7 @@ export default function InvoiceGstSummary({ invoice }) {
             : mode === 'inter'
                 ? [{ label: 'IGST', value: invoice.igst }]
                 : [{ label: 'Tax', value: invoice.tax }];
+    if (invoice.discount) rows.push({ label: t('Discount'), value: `-${invoice.discount}` });
 
     return (
         <>

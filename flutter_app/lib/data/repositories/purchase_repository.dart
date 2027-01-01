@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:perioxia_crm/core/constants/api_endpoints.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
@@ -88,25 +89,43 @@ class PurchaseRepository {
   }
 
   /// The three writes below answer `{message}`, which is shown as it is.
-  Future<String> _message(String path, [Map<String, dynamic>? query]) async {
-    final response = await _api.post(path, queryParameters: query);
+  Future<String> _message(
+    String path, {
+    Map<String, dynamic>? query,
+    Options? options,
+  }) async {
+    final response = await _api.post(
+      path,
+      queryParameters: query,
+      options: options,
+    );
     return jsonField<String>(jsonObject(response.data), 'message');
   }
 
+  /// The server answers once the mail server has, which can take a while.
+  static final _emailOptions = Options(
+    receiveTimeout: const Duration(seconds: 60),
+  );
+
   Future<String> sendInvoice(int id) =>
-      _message(ApiEndpoints.purchaseInvoiceSend(id));
+      _message(ApiEndpoints.purchaseInvoiceSend(id), options: _emailOptions);
 
   Future<String> markPaid(
     int id, {
     required String paymentDate,
     required String paymentMethod,
     String reference = '',
-  }) => _message(ApiEndpoints.purchaseInvoiceMarkPaid(id), {
-    'payment_date': paymentDate,
-    'payment_method': paymentMethod,
-    if (reference.isNotEmpty) 'reference': reference,
-  });
+  }) => _message(
+    ApiEndpoints.purchaseInvoiceMarkPaid(id),
+    query: {
+      'payment_date': paymentDate,
+      'payment_method': paymentMethod,
+      if (reference.isNotEmpty) 'reference': reference,
+    },
+  );
 
-  Future<String> sendReminder(int id) =>
-      _message(ApiEndpoints.purchaseInvoiceReminder(id));
+  Future<String> sendReminder(int id) => _message(
+    ApiEndpoints.purchaseInvoiceReminder(id),
+    options: _emailOptions,
+  );
 }

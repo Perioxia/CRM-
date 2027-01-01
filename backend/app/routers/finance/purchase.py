@@ -11,6 +11,7 @@ from app.utils.dependencies import get_current_user, apply_company_scope, ensure
 from app.models.core.user import User
 from app.models.sales.client import Client
 from app.models.finance.invoice import Invoice, InvoiceItem
+from app.models.core.company import Company
 from app.models.core.company_settings import CompanySettings
 from app.models.sales.lead import Lead
 from app.schemas.admin import MessageResponse
@@ -18,7 +19,9 @@ from app.models.core.enums import InvoiceStatus
 from app.models.finance.ledger import LedgerEntry
 from app.utils.notify import send_notification, notify_role_users
 from app.services.finance.gst import compute_gst
-from app.services.sales.product_lines import rename_stock_out, return_stock
+from app.services.finance.invoice_email import email_invoice
+from app.services.sales.price_books import validate_price_book_id
+from app.services.sales.product_lines import rename_stock_out, resolve_sale_lines, return_stock
 
 router = APIRouter()
 
@@ -32,12 +35,14 @@ PURCHASE_ROLES = {"purchase", "md", "admin"}
 class InvoiceItemCreate(BaseModel):
     description: str
     quantity: int = 1
-    unit_price: float = 0
+    unit_price: Optional[float] = None  # left out, a product line takes the product's price
     hsn: Optional[str] = None
+    product_id: Optional[int] = None
 
 class InvoiceCreate(BaseModel):
     client_id: int
     items: List[InvoiceItemCreate]
+    price_book_id: Optional[int] = None
     tax: Optional[float] = None
     discount: float = 0
     notes: Optional[str] = None
@@ -52,9 +57,56 @@ def require_purchase(current_user: User = Depends(get_current_user)) -> User:
     return current_user
 
 
+def _locked_invoice(db: Session, current_user: User, invoice_id: int, not_found: str = "Invoice not found") -> Invoice:
+    """The row stays locked until the request commits, so a status is checked and changed by one request at a time."""
+    invoice = (
+        apply_company_scope(db.query(Invoice), Invoice, current_user)
+        .filter(Invoice.id == invoice_id)
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail=not_found)
+    ensure_company_access(invoice, current_user)
+    return invoice
+
+
+def _status(invoice: Invoice) -> str:
+    return invoice.status.value if hasattr(invoice.status, "value") else str(invoice.status)
+
+
+def _ensure_open(invoice: Invoice) -> None:
+    status = _status(invoice)
+    if status == InvoiceStatus.PAID.value:
+        raise HTTPException(status_code=400, detail="This invoice is already paid")
+    if status == InvoiceStatus.CANCELLED.value:
+        raise HTTPException(status_code=400, detail="This invoice is cancelled")
+
+
+def _assign_final_number(db: Session, invoice: Invoice) -> None:
+    """Replace a DRAFT- number with the company's next one."""
+    if not (invoice.invoice_number or "").startswith("DRAFT-"):
+        return
+    # One company numbers one invoice at a time. NO KEY UPDATE leaves inserts that reference it free.
+    db.query(Company.id).filter(Company.id == invoice.company_id).with_for_update(key_share=True).one()
+    settings = db.query(CompanySettings).filter(CompanySettings.company_id == invoice.company_id).first()
+    prefix = ((settings.invoice_prefix if settings else None) or "").strip() or "INV"
+
+    invoices = db.query(Invoice).filter(Invoice.company_id == invoice.company_id)
+    count = invoices.filter(Invoice.invoice_number.not_ilike("DRAFT-%")).count()
+    new_number = f"{prefix}-{invoice.company_id:03d}-{count + 1:04d}"
+    while invoices.filter(Invoice.invoice_number == new_number).first():
+        count += 1
+        new_number = f"{prefix}-{invoice.company_id:03d}-{count + 1:04d}"
+
+    invoice.invoice_number = new_number
+    rename_stock_out(db, invoice.company_id, invoice.id, new_number)
+
+
 def _ensure_waiting_for_approval(invoice: Invoice) -> None:
     """Only a draft order waits for purchase. Approving or rejecting it twice, or a paid one, is refused."""
-    status = invoice.status.value if hasattr(invoice.status, "value") else str(invoice.status)
+    status = _status(invoice)
     if status != InvoiceStatus.DRAFT.value:
         raise HTTPException(status_code=400, detail=f"This order is already {status.lower()}")
 
@@ -205,27 +257,10 @@ def approve_sale(
     current_user: User = Depends(require_purchase)
 ):
     """Approve a sale/invoice"""
-    invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == sale_id).first()
-    if not invoice:
-        raise HTTPException(status_code=404, detail="Sale not found")
-    ensure_company_access(invoice, current_user)
+    invoice = _locked_invoice(db, current_user, sale_id, "Sale not found")
     _ensure_waiting_for_approval(invoice)
     
-    if invoice.invoice_number and invoice.invoice_number.startswith("DRAFT-"):
-        from app.models.core.company_settings import CompanySettings
-        settings = db.query(CompanySettings).filter(CompanySettings.company_id == current_user.company_id).first()
-        prefix = (settings.invoice_prefix or "INV").strip() if settings and settings.invoice_prefix else "INV"
-        prefix = prefix or "INV"
-        
-        count = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.invoice_number.not_ilike("DRAFT-%")).count()
-        new_number = f"{prefix}-{current_user.company_id:03d}-{count + 1:04d}"
-        
-        while apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.invoice_number == new_number).first():
-            count += 1
-            new_number = f"{prefix}-{current_user.company_id:03d}-{count + 1:04d}"
-            
-        invoice.invoice_number = new_number
-        rename_stock_out(db, invoice.company_id, invoice.id, new_number)
+    _assign_final_number(db, invoice)
 
     invoice.status = InvoiceStatus.PENDING  # Move from Draft to Pending (sent to client)
 
@@ -260,10 +295,7 @@ def reject_sale(
     current_user: User = Depends(require_purchase)
 ):
     """Reject a sale/invoice"""
-    invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == sale_id).first()
-    if not invoice:
-        raise HTTPException(status_code=404, detail="Sale not found")
-    ensure_company_access(invoice, current_user)
+    invoice = _locked_invoice(db, current_user, sale_id, "Sale not found")
     _ensure_waiting_for_approval(invoice)
     
     invoice.status = InvoiceStatus.CANCELLED  # Rejected invoices are marked as cancelled
@@ -370,7 +402,7 @@ def create_invoice(
     for item in body.items:
         if item.quantity <= 0:
             raise HTTPException(status_code=400, detail="Quantity must be greater than zero for all line items")
-        if item.unit_price < 0:
+        if (item.unit_price or 0) < 0:
             raise HTTPException(status_code=400, detail="Unit price cannot be negative")
     
     # Validate client
@@ -381,20 +413,26 @@ def create_invoice(
     import uuid
     inv_number = f"DRAFT-{uuid.uuid4().hex[:8].upper()}"
     
-    # Calculate totals
-    subtotal = Decimal(0)
-    for item in body.items:
-        subtotal += Decimal(str(item.unit_price)) * item.quantity
-    
     settings = db.query(CompanySettings).filter(CompanySettings.company_id == current_user.company_id).first()
-    tax_rate = getattr(settings, "tax_rate", 18.0) if settings else 18.0
+    tax_rate = (getattr(settings, "tax_rate", None) if settings else None) or 18.0
+
+    # Purchase invoices take nothing out of stock, so a line never records a stock item.
     try:
+        validate_price_book_id(db, current_user.company_id, body.price_book_id)
+        lines = resolve_sale_lines(
+            db,
+            company_id=current_user.company_id,
+            items=body.items,
+            company_tax_rate=tax_rate,
+            price_book_id=body.price_book_id,
+        )
+        subtotal = sum((line.line_amount for line in lines), Decimal("0"))
         gst = compute_gst(
             subtotal=subtotal,
-            rate_percent=tax_rate or 18.0,
+            rate_percent=tax_rate,
             seller_gstin=getattr(settings, "gst_number", None) if settings else None,
             buyer_gstin=getattr(client, "gstin", None),
-            tax_override=body.tax,
+            tax_override=body.tax if body.tax is not None else sum(line.tax for line in lines),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -430,17 +468,19 @@ def create_invoice(
     db.flush()
     
     # Add line items
-    for item in body.items:
-        line = InvoiceItem(
+    for line in lines:
+        db.add(InvoiceItem(
             company_id=current_user.company_id,
             invoice_id=invoice.id,
-            description=item.description,
-            quantity=item.quantity,
-            unit_price=Decimal(str(item.unit_price)),
-            total=Decimal(str(item.unit_price)) * item.quantity,
-            hsn=(item.hsn or "").strip() or None,
-        )
-        db.add(line)
+            description=line.description,
+            quantity=line.quantity,
+            unit_price=line.unit_price,
+            total=line.line_amount,
+            hsn=line.hsn,
+            product_id=line.product_id,
+            tax_rate=line.tax_rate,
+            tax=line.tax,
+        ))
     
     db.commit()
     db.refresh(invoice)
@@ -489,6 +529,7 @@ def get_invoice_detail(
         ],
         "subtotal": invoice.subtotal,
         "tax": invoice.tax,
+        "discount": invoice.discount,
         "cgst": invoice.cgst,
         "sgst": invoice.sgst,
         "igst": invoice.igst,
@@ -511,17 +552,24 @@ def send_invoice(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_purchase)
 ):
-    """Send invoice to client"""
-    invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == invoice_id).first()
-    if not invoice:
-        raise HTTPException(status_code=404, detail="Invoice not found")
-    ensure_company_access(invoice, current_user)
-    
-    invoice.status = InvoiceStatus.PENDING
-    invoice.issued_date = datetime.now(timezone.utc).date()
+    """Email the invoice to the client. A draft is numbered and moves to Pending only if the email goes."""
+    invoice = _locked_invoice(db, current_user, invoice_id)
+    _ensure_open(invoice)
+    client = apply_company_scope(db.query(Client), Client, current_user).filter(Client.id == invoice.client_id).first()
+
+    try:
+        if _status(invoice) == InvoiceStatus.DRAFT.value:
+            _assign_final_number(db, invoice)
+            invoice.status = InvoiceStatus.PENDING
+            invoice.issued_date = datetime.now(timezone.utc).date()
+        address = email_invoice(db, invoice, client)
+    except HTTPException:
+        db.rollback()
+        raise
+    number = invoice.invoice_number
     db.commit()
-    
-    return {"message": f"Invoice {invoice_id} sent to client"}
+
+    return {"message": f"Invoice {number} emailed to {address}"}
 
 
 @router.post("/invoices/{invoice_id}/mark-paid", response_model=MessageResponse)
@@ -534,11 +582,11 @@ def mark_invoice_paid(
     current_user: User = Depends(require_purchase)
 ):
     """Mark invoice as paid and auto-record in payments_received ledger"""
-    invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == invoice_id).first()
-    if not invoice:
-        raise HTTPException(status_code=404, detail="Invoice not found")
-    ensure_company_access(invoice, current_user)
-    
+    invoice = _locked_invoice(db, current_user, invoice_id)
+    _ensure_open(invoice)
+    if _status(invoice) == InvoiceStatus.DRAFT.value:
+        raise HTTPException(status_code=400, detail="This invoice is still a draft. Approve or send it first.")
+
     # Update invoice status
     invoice.status = InvoiceStatus.PAID
     invoice.paid_date = datetime.strptime(payment_date, "%Y-%m-%d").date()
@@ -557,7 +605,7 @@ def mark_invoice_paid(
     }
     
     ledger_entry = LedgerEntry(
-        company_id=current_user.company_id,
+        company_id=invoice.company_id,
         ledger_slug="payments_received",
         data={
             "date": payment_date,
@@ -584,13 +632,19 @@ def send_payment_reminder(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_purchase)
 ):
-    """Send payment reminder for invoice"""
+    """Email the client a reminder for an unpaid invoice."""
     invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == invoice_id).first()
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
     ensure_company_access(invoice, current_user)
-    
-    return {"message": f"Payment reminder sent for invoice {invoice_id}"}
+    _ensure_open(invoice)
+    if _status(invoice) == InvoiceStatus.DRAFT.value:
+        raise HTTPException(status_code=400, detail="This invoice has not been sent yet")
+
+    client = apply_company_scope(db.query(Client), Client, current_user).filter(Client.id == invoice.client_id).first()
+    address = email_invoice(db, invoice, client, reminder=True)
+
+    return {"message": f"Payment reminder emailed to {address}"}
 
 
 # ===============================
