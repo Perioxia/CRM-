@@ -146,9 +146,9 @@ def build_quote_pdf(db: Session, quote: Quote) -> bytes:
     lines.extend(["", "2. Investment Summary"])
     for item in items:
         period = " / month" if (quote.billing_interval or "").lower() == "monthly" else ""
-        fee = item.unit_price
+        fee = Decimal(str(item.total or 0))
         tax = item.tax
-        total = Decimal(str(item.total or 0)) + Decimal(str(tax or 0))
+        total = fee + Decimal(str(tax or 0))
         if inclusive:
             lines.append(f"{item.description} — {_money(total)}{period} (incl. GST)")
             lines.append(f"  Professional fee {_money(fee)}{period} + GST {_money(tax)}{period}")
