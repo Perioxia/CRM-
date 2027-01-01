@@ -773,8 +773,7 @@ def reject_user(
         after_value={"status": "rejected", "reason": body.reason}
     )
     
-    db.delete(user)
-    db.commit()
+    account_deletion.delete_account(db, user, deleted_by=current_user)
     
     return {"message": f"User {user_name} rejected"}
 
