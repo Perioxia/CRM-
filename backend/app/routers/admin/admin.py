@@ -41,7 +41,7 @@ from app.schemas.admin import UserResponse, UserCreate, UserUpdate, MessageRespo
 from app.schemas.management import TransferRequestResponse, TransferRequestUpdate, TransferRequestList
 from app.models.hr.transfer_request import TeamTransferRequest
 from app.utils.notify import send_notification, notify_role_users
-from app.models.core.enums import TransferRequestStatus
+from app.models.core.enums import TransferRequestStatus, UserStatus
 
 router = APIRouter()
 logger = logging.getLogger("uvicorn.error")
@@ -249,17 +249,38 @@ def update_user(
     
     target_role = body.role if body.role is not None else user.role
     target_team = body.team_id if body.team_id is not None else user.team_id
-    target_team = target_team if target_team > 0 else None
+    if target_team is not None and target_team <= 0:
+        target_team = None
+
+    joining_team = False
+    if body.team_id is not None and target_team:
+        if not apply_company_scope(db.query(Team), Team, current_user).filter(Team.id == target_team).first():
+            raise HTTPException(status_code=404, detail="Team not found")
+        joining_team = not db.query(TeamMembership).filter(
+            TeamMembership.user_id == user.id, TeamMembership.team_id == target_team
+        ).first()
+
+    new_status = None
+    if body.status is not None:
+        try:
+            new_status = UserStatus(body.status.lower())
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Status must be active, pending or disabled")
     
     # 1-Manager-Per-Team Constraint
     validate_manager_constraints_for_user(db, user, target_role, target_team)
+    if joining_team and target_role == "manager":
+        ensure_one_manager_per_team(db, target_team, exclude_user_id=user.id)
     
     if body.role is not None:
         user.role = body.role
     if body.team_id is not None:
-        user.team_id = body.team_id if body.team_id > 0 else None
-    if body.status is not None:
-        user.status = body.status
+        user.team_id = target_team
+    if joining_team:
+        db.add(TeamMembership(company_id=user.company_id, team_id=target_team, user_id=user.id))
+    if new_status is not None:
+        user.status = new_status
+        user.is_active = new_status != UserStatus.DISABLED
     if body.twilio_phone_number is not None:
         from app.utils.helpers import normalize_phone
         user.twilio_phone_number = normalize_phone(body.twilio_phone_number)
