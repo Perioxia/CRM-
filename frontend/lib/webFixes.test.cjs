@@ -20,3 +20,8 @@ test("platform plans and client invoices use it, not a dollar sign", () => {
   assert.match(client, /formatMoney\(inv\.total, 'INR', 2\)/);
   assert.doesNotMatch(client, /\$\{inv\.total/);
 });
+
+test("clearing a GSTIN sends an empty string; the server ignores null", () => {
+  const field = read("components/clients/ClientGstinField.jsx");
+  assert.match(field, /\{ gstin: value\.trim\(\) \}/);
+});
