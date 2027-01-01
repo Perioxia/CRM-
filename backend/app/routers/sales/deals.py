@@ -36,6 +36,7 @@ from app.services.sales.approvals import (
     approve_deal,
     assert_deal_approved_for_close,
     refresh_deal_approval,
+    refresh_deal_approval_after_update,
     reject_deal,
 )
 from app.models.core.enums import ApprovalStatus
@@ -375,9 +376,8 @@ def update_deal(deal_id: int, payload: DealUpdate, db: Session = Depends(get_db)
     previous_amount = deal.amount
     for field, value in data.items():
         setattr(deal, field, value)
-    decided = deal.approval_status in (ApprovalStatus.APPROVED.value, ApprovalStatus.REJECTED.value)
-    if "amount" in data and not (decided and deal.amount == previous_amount):
-        refresh_deal_approval(db, deal=deal, amount=deal.amount, actor=current_user)
+    if "amount" in data:
+        refresh_deal_approval_after_update(db, deal=deal, previous_amount=previous_amount, actor=current_user)
     if "expected_close" in data:
         deal.due_reminded_at = None
     audit_after = {**data, "amount": str(data["amount"])} if data.get("amount") is not None else data

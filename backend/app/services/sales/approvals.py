@@ -65,10 +65,11 @@ def refresh_deal_approval(
     *,
     deal: Deal,
     amount,
-    actor: User,
+    actor: Optional[User],
     notify: bool = True,
 ) -> None:
-    if is_approver(actor):
+    """`actor` is None for an API key, which never approves."""
+    if actor is not None and is_approver(actor):
         return
     amount_threshold, _ = thresholds(db, deal.company_id)
     if not deal_amount_requires_approval(amount, amount_threshold):
@@ -85,6 +86,16 @@ def refresh_deal_approval(
         deal.approval_status = ApprovalStatus.PENDING.value
         if notify:
             _notify_pending(db, deal.company_id, "deal", deal.title, deal.id)
+
+
+def refresh_deal_approval_after_update(
+    db: Session, *, deal: Deal, previous_amount, actor: Optional[User]
+) -> None:
+    """A decided deal asks again only when its amount actually changed."""
+    decided = deal.approval_status in (ApprovalStatus.APPROVED.value, ApprovalStatus.REJECTED.value)
+    if decided and deal.amount == previous_amount:
+        return
+    refresh_deal_approval(db, deal=deal, amount=deal.amount, actor=actor)
 
 
 def max_line_discount_percent(

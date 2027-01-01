@@ -17,6 +17,12 @@ from app.models.sales.deal import Deal
 from app.models.sales.lead import Lead
 from app.models.sales.pipeline import Pipeline, PipelineStage
 from app.services.sales.api_keys import ApiPrincipal
+from app.services.sales.approvals import (
+    ApprovalRequired,
+    assert_deal_approved_for_close,
+    refresh_deal_approval,
+    refresh_deal_approval_after_update,
+)
 from app.services.sales.pipeline_seed import ensure_default_pipeline
 from app.services.finance.gst import compute_gst, normalize_gstin
 from app.services.sales.lead_fields import clean_lead_fields
@@ -462,6 +468,8 @@ def create_deal(body: DealWrite, db: Session = Depends(get_db), principal: ApiPr
         client_id=body.client_id,
     )
     db.add(deal)
+    db.flush()
+    refresh_deal_approval(db, deal=deal, amount=deal.amount, actor=None)
     db.commit()
     db.refresh(deal)
     return _deal_json(deal, stage)
@@ -493,8 +501,17 @@ def patch_deal(
         if stage_row is None:
             raise HTTPException(status_code=400, detail="stage does not belong to pipeline")
         stage = stage_row
+    previous_amount, previous_stage_id = deal.amount, deal.stage_id
     for field, value in data.items():
         setattr(deal, field, value)
+    if "amount" in data:
+        refresh_deal_approval_after_update(db, deal=deal, previous_amount=previous_amount, actor=None)
+    if deal.stage_id != previous_stage_id:
+        try:
+            assert_deal_approved_for_close(deal, stage)
+        except ApprovalRequired as err:
+            db.rollback()
+            raise HTTPException(status_code=400, detail=str(err))
     db.commit()
     db.refresh(deal)
     return _deal_json(deal, stage)
