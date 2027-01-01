@@ -65,8 +65,8 @@ def test_a_team_named_by_other_transfer_requests_is_deleted(db, client):
     log = db.query(AuditLog).filter(AuditLog.action == "team_deleted").one()
     [removed] = json.loads(log.before_value)["removed_transfer_requests"]
     assert (removed["id"], removed["user_id"], removed["status"]) == (finished_id, rep.id, "approved")
-    listed = client.get("/api/admin/transfer-requests")
-    assert listed.status_code == 200, listed.text
+    [listed] = client.get("/api/admin/transfer-requests").json()["requests"]
+    assert (listed["target_user"]["full_name"], listed["target_user"]["role"]) == ("Rep", "sales")
 
 
 def test_a_team_named_by_deals_invites_and_lead_forms_is_deleted(db, client):

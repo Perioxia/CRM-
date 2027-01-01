@@ -34,18 +34,21 @@ export default function AdminApprovalsPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const [teams, setTeams] = useState([]);
+    const [managers, setManagers] = useState([]);
 
     const fetchApprovals = async () => {
         try {
             setLoading(true);
-            const [approvalsRes, transfersRes, teamsRes] = await Promise.all([
+            const [approvalsRes, transfersRes, teamsRes, managersRes] = await Promise.all([
                 api.get('/admin/approvals'),
                 api.get('/admin/transfer-requests?status=pending'),
-                api.get('/admin/teams')
+                api.get('/admin/teams'),
+                api.get('/admin/users?role=manager&status=active&limit=500')
             ]);
             setApprovals(approvalsRes.data.approvals || []);
             setTransferRequests(transfersRes.data.requests || []);
             setTeams(teamsRes.data.teams || []);
+            setManagers(managersRes.data.users.map(u => ({ id: u.user_id, name: u.name })));
         } catch (err) {
             console.error('Failed to fetch approvals', err);
         } finally {
@@ -61,6 +64,11 @@ export default function AdminApprovalsPage() {
         a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         a.email.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    // A team accepts only its own manager.
+    const managerOptions = assignedTeam
+        ? teams.filter(t => String(t.id) === assignedTeam && t.manager).map(t => t.manager)
+        : managers;
 
     const handleApprove = (user) => {
         setSelectedUser(user);
@@ -84,7 +92,8 @@ export default function AdminApprovalsPage() {
             // Also update role and team since the approve endpoint just sets status to active
             await api.put(`/admin/users/${selectedUser.id}`, {
                 role: assignedRole,
-                team_id: assignedTeam || undefined
+                team_id: assignedTeam || undefined,
+                manager_id: assignedRole === 'sales' && assignedManager ? Number(assignedManager) : undefined
             });
 
             fetchApprovals();
@@ -126,6 +135,7 @@ export default function AdminApprovalsPage() {
             setIsSubmitting(true);
             const endpoint = isApproval ? 'approve' : 'reject';
             await api.post(`/admin/transfer-requests/${selectedTransfer.id}/${endpoint}`, {
+                status: isApproval ? 'approved' : 'rejected',
                 admin_comment: adminComment
             });
             fetchApprovals();
@@ -267,8 +277,8 @@ export default function AdminApprovalsPage() {
                                 {transferRequests.map((req) => (
                                     <tr key={req.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                                         <td className="px-5 py-3.5">
-                                            <div className="font-medium text-slate-800 dark:text-slate-200">{req.user?.full_name}</div>
-                                            <div className="text-[11px] text-slate-500 uppercase font-bold">{req.user?.role}</div>
+                                            <div className="font-medium text-slate-800 dark:text-slate-200">{req.target_user?.full_name}</div>
+                                            <div className="text-[11px] text-slate-500 uppercase font-bold">{req.target_user?.role}</div>
                                         </td>
                                         <td className="px-5 py-3.5">
                                             <div className="flex items-center gap-2">
@@ -348,7 +358,10 @@ export default function AdminApprovalsPage() {
                                 <label className="block text-[12px] font-medium text-slate-600 dark:text-slate-400 mb-1">Team</label>
                                 <select
                                     value={assignedTeam}
-                                    onChange={(e) => setAssignedTeam(e.target.value)}
+                                    onChange={(e) => {
+                                        setAssignedTeam(e.target.value);
+                                        setAssignedManager('');
+                                    }}
                                     className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-[14px] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 >
                                     <option value="">No team</option>
@@ -366,9 +379,9 @@ export default function AdminApprovalsPage() {
                                         className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-[14px] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                     >
                                         <option value="">Select manager...</option>
-                                        <option value="mgr1">James Wilson</option>
-                                        <option value="mgr2">Sarah Thompson</option>
-                                        <option value="mgr3">Michael Brown</option>
+                                        {managerOptions.map(m => (
+                                            <option key={m.id} value={m.id}>{m.name}</option>
+                                        ))}
                                     </select>
                                 </div>
                             )}
@@ -446,8 +459,8 @@ export default function AdminApprovalsPage() {
                         </div>
                         <p className="text-[14px] text-slate-600 dark:text-slate-400 mb-4">
                             {showTransferModal === 'approve' 
-                                ? `Confirming transfer for ${selectedTransfer.user?.full_name} to ${selectedTransfer.target_team?.name}.`
-                                : `Rejecting transfer request for ${selectedTransfer.user?.full_name}.`
+                                ? `Confirming transfer for ${selectedTransfer.target_user?.full_name} to ${selectedTransfer.target_team?.name}.`
+                                : `Rejecting transfer request for ${selectedTransfer.target_user?.full_name}.`
                             }
                         </p>
 
