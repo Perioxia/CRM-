@@ -22,6 +22,9 @@ from app.models.sales.audit import AuditLog
 from app.models.core.invite import Invite, InviteStatus
 from app.models.core.company_settings import CompanySettings
 from app.models.core.company import Company
+from app.models.sales.deal import Deal
+from app.models.sales.lead_form import LeadForm
+from app.models.sales.territory import Territory
 from app.services.auth import account_deletion
 from app.utils.email_service import send_invite_email
 from app.schemas.admin import (
@@ -551,6 +554,25 @@ def delete_team(
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
     
+    transfers = apply_company_scope(db.query(TeamTransferRequest), TeamTransferRequest, current_user)
+    incoming = transfers.filter(TeamTransferRequest.target_team_id == team_id)
+    pending = incoming.filter(TeamTransferRequest.status == TransferRequestStatus.PENDING).count()
+    if pending:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot delete: approve or reject the {pending} pending transfer request(s) into this team first.",
+        )
+    territories = (
+        apply_company_scope(db.query(Territory), Territory, current_user)
+        .filter(Territory.team_id == team_id)
+        .count()
+    )
+    if territories:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot delete: {territories} territories use this team. Move or delete them first.",
+        )
+
     team_name = team.name
     member_count = (
         apply_company_scope(db.query(TeamMembership), TeamMembership, current_user)
@@ -568,16 +590,41 @@ def delete_team(
         {"team_id": None}, synchronize_session="fetch"
     )
     
+    # A decided request cannot outlive its target team, so the audit entry keeps what it said.
+    removed_transfers = [
+        {
+            "id": t.id,
+            "user_id": t.user_id,
+            "requested_by_id": t.requested_by_id,
+            "status": t.status.value,
+            "reason": t.reason,
+            "admin_comment": t.admin_comment,
+            "created_at": t.created_at.isoformat() if t.created_at else None,
+        }
+        for t in incoming.all()
+    ]
+    incoming.delete(synchronize_session="fetch")
+    transfers.filter(TeamTransferRequest.current_team_id == team_id).update(
+        {"current_team_id": None}, synchronize_session="fetch"
+    )
+
     create_audit_log(
         db, current_user, "team_deleted", "team",
         entity_id=str(team_id), entity_name=team_name,
-        before_value={"name": team_name, "member_count": member_count},
+        before_value={
+            "name": team_name,
+            "member_count": member_count,
+            "removed_transfer_requests": removed_transfers,
+        },
         after_value=None
     )
     
     # Safe Nullification of orphaned records
     apply_company_scope(db.query(Lead), Lead, current_user).filter(Lead.team_id == team_id).update({"team_id": None}, synchronize_session="fetch")
     apply_company_scope(db.query(Client), Client, current_user).filter(Client.team_id == team_id).update({"team_id": None}, synchronize_session="fetch")
+    apply_company_scope(db.query(Deal), Deal, current_user).filter(Deal.team_id == team_id).update({"team_id": None}, synchronize_session="fetch")
+    apply_company_scope(db.query(Invite), Invite, current_user).filter(Invite.team_id == team_id).update({"team_id": None}, synchronize_session="fetch")
+    apply_company_scope(db.query(LeadForm), LeadForm, current_user).filter(LeadForm.default_team_id == team_id).update({"default_team_id": None}, synchronize_session="fetch")
     
     db.delete(team)
     db.commit()
