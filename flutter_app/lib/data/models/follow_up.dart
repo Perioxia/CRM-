@@ -45,7 +45,7 @@ class FollowUp {
     id: json['id'] as int,
     leadId: json['lead_id'] as int,
     status: json['status'] as String,
-    // A lead without a company arrives as "Name - None".
+    // Servers before the fix sent a lead without a company as "Name - None".
     leadName: (json['lead_name'] as String?)?.replaceFirst(
       RegExp(r' - (None)?$'),
       '',

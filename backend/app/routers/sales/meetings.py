@@ -24,10 +24,12 @@ from app.services.sales.booking import (
     set_booking_config,
 )
 from app.services.sales.calendar_sync import sync_meeting_outbound
+from app.services.sales.record_access import ensure_can_link
 from app.services.sales.lead_access import ensure_can_work_lead_id
 from app.services.sales.recycle import hide_deleted_lead_rows
 from app.utils.audit import log_activity
 from app.utils.datetime_json import isoformat_utc
+from app.utils.india_time import india_day
 from app.utils.dependencies import (
     apply_company_scope,
     ensure_company_access,
@@ -114,9 +116,7 @@ def _normalize_bucket(raw: Optional[str]) -> Optional[str]:
 
 def _apply_bucket_filter(query, bucket: str):
     now = naive_utc_now()
-    today = now.date()
-    day_start = datetime(today.year, today.month, today.day)
-    day_end = day_start + timedelta(days=1)
+    day_start, day_end = india_day(now)
     scheduled = Meeting.status == MeetingStatus.SCHEDULED.value
     if bucket == "today":
         return query.filter(scheduled, Meeting.starts_at >= day_start, Meeting.starts_at < day_end)
@@ -134,7 +134,7 @@ def _apply_bucket_filter(query, bucket: str):
 def _summarize_meetings(meetings) -> dict:
     now = naive_utc_now()
     week_ago = now - timedelta(days=7)
-    today = now.date()
+    day_start, day_end = india_day(now)
     counts = dict(_EMPTY_SUMMARY)
     for meeting in meetings:
         status = _status_value(meeting)
@@ -143,7 +143,7 @@ def _summarize_meetings(meetings) -> dict:
         if status == "scheduled":
             counts["total_scheduled"] += 1
             if starts is not None:
-                if starts.date() == today:
+                if day_start <= starts < day_end:
                     counts["today"] += 1
                 if starts > now:
                     counts["upcoming"] += 1
@@ -287,6 +287,7 @@ def create_meeting(
         lead_id=payload.lead_id, client_id=payload.client_id, deal_id=payload.deal_id,
     )
     ensure_can_work_lead_id(db, current_user, active_team_id, payload.lead_id)
+    ensure_can_link(db, current_user, active_team_id, client_id=payload.client_id, deal_id=payload.deal_id)
     starts_at = parse_iso_datetime(payload.starts_at, "starts_at")
     if starts_at is None:
         raise HTTPException(status_code=400, detail="starts_at is required")
@@ -402,6 +403,8 @@ def update_meeting(
         )
         if data.get("lead_id") != meeting.lead_id:
             ensure_can_work_lead_id(db, current_user, active_team_id, data.get("lead_id"))
+        changed = {key: data.get(key) for key in ("client_id", "deal_id") if data.get(key) != getattr(meeting, key)}
+        ensure_can_link(db, current_user, active_team_id, **changed)
     if "starts_at" in data:
         parsed = parse_iso_datetime(data["starts_at"], "starts_at")
         if parsed is None:

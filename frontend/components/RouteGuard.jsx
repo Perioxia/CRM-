@@ -68,8 +68,10 @@ export default function RouteGuard({ children }) {
         const rolePrefix = ROLE_ROUTES[user.role];
         if (rolePrefix && !pathname.startsWith(rolePrefix)) {
             // User is trying to access a section they don't belong to
+            // Approval notifications sent to an MD before /md/approvals existed link to the admin page.
+            const moved = user.role === 'md' && pathname === '/admin/approvals';
             const correctDashboard = ROLE_DASHBOARDS[user.role] || '/login';
-            router.replace(correctDashboard);
+            router.replace(moved ? `/md/approvals${window.location.search}` : correctDashboard);
         }
     }, [user, loading, pathname, router]);
 

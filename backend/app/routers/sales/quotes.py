@@ -31,10 +31,18 @@ from app.services.sales.approvals import (
     reject_quote as reject_quote_approval,
 )
 from app.models.core.enums import ApprovalStatus
-from app.services.sales.record_access import ensure_can_view_client, ensure_can_view_client_record, scope_client_records
+from app.services.sales.record_access import (
+    ensure_can_view_client,
+    ensure_can_view_client_record,
+    ensure_can_view_deal,
+    scope_client_records,
+)
 from app.utils.dependencies import apply_company_scope, ensure_company_access, get_active_team_id, get_current_user, require_admin_or_md
+from app.utils.money import ensure_money_fits
 
 router = APIRouter()
+
+_MAX_QUANTITY = 2**31 - 1
 
 
 class QuoteItemIn(BaseModel):
@@ -163,6 +171,9 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
         deal = apply_company_scope(db.query(Deal), Deal, current_user).filter(Deal.id == payload.deal_id).first()
         if deal is None:
             raise HTTPException(status_code=400, detail="deal_id not found in your company")
+        ensure_can_view_deal(deal, current_user, active_team_id)
+        if deal.client_id is not None and deal.client_id != client.id:
+            raise HTTPException(status_code=400, detail="This deal belongs to a different client")
 
     settings = (
         db.query(CompanySettings)
@@ -193,6 +204,7 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
             raise HTTPException(status_code=400, detail="fee is required when creating from a plan")
         if fee_input < 0:
             raise HTTPException(status_code=400, detail="fee must be >= 0")
+        ensure_money_fits(fee_input, "fee")
         fee_inclusive = (
             bool(payload.fee_inclusive)
             if payload.fee_inclusive is not None
@@ -227,6 +239,9 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
                 raise HTTPException(status_code=400, detail="quantity must be > 0")
             if item.unit_price is not None and item.unit_price < 0:
                 raise HTTPException(status_code=400, detail="unit_price must be >= 0")
+            if item.quantity > _MAX_QUANTITY:
+                raise HTTPException(status_code=400, detail="quantity is too large")
+            ensure_money_fits(item.unit_price, "unit_price")
             if item.product_id is None and item.unit_price is None:
                 raise HTTPException(status_code=400, detail="unit_price is required when product_id is not set")
 
@@ -260,6 +275,8 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+    ensure_money_fits(subtotal + Decimal(str(gst.tax)), "Quote total")
 
     plan_name = (payload.plan_name or (plan.name if plan else None) or payload.title or None)
     billing_interval = (

@@ -13,9 +13,8 @@ from app.models.core.user import User
 from app.models.sales.audit import AuditLog
 from app.services.sales.activity_timeline import build_activity_feed, require_timeline_parent
 from app.models.finance.invoice import Invoice
-from app.routers.sales.deals import _ensure_deal_row_access
 from app.services.sales.lead_access import ensure_can_view_lead, user_role
-from app.services.sales.record_access import ensure_can_view_client, ensure_can_view_client_record
+from app.services.sales.record_access import ensure_can_view_client, ensure_can_view_client_record, ensure_can_view_deal
 from app.utils.datetime_json import isoformat_utc
 
 router = APIRouter()
@@ -44,7 +43,7 @@ def get_timeline(
         ensure_can_view_client(client, current_user, active_team_id)
     elif entity_type == "deal":
         deal = require_timeline_parent(db, current_user, "deal", entity_id)
-        _ensure_deal_row_access(deal, current_user, active_team_id)
+        ensure_can_view_deal(deal, current_user, active_team_id)
     elif entity_type == "invoice":
         invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == entity_id).first()
         if invoice is None:

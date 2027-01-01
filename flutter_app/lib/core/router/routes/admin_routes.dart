@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:perioxia_crm/core/router/route_names.dart';
 import 'package:perioxia_crm/core/router/route_params.dart';
+import 'package:perioxia_crm/features/approvals/presentation/sales_approvals_screen.dart';
 import 'package:perioxia_crm/features/auth/presentation/two_factor_settings_screen.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_approvals_screen.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_audit_log_screen.dart';
@@ -153,7 +154,14 @@ List<RouteBase> get adminRoutes => [
   GoRoute(
     path: '/admin-approvals',
     name: RouteNames.adminApprovalsRoute,
-    builder: (_, _) => const AdminApprovalsScreen(),
+    builder: (_, state) =>
+        AdminApprovalsScreen(tab: state.uri.queryParameters['tab']),
+  ),
+  GoRoute(
+    path: '/sales-approvals',
+    name: RouteNames.salesApprovals,
+    builder: (_, state) =>
+        SalesApprovalsScreen(tab: state.uri.queryParameters['tab']),
   ),
   GoRoute(
     path: '/admin-hierarchy',

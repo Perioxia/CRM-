@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
 from app.database import get_db
+from app.utils.money import ensure_money_fits
 from app.utils.dependencies import get_current_user, apply_company_scope, ensure_company_access, get_active_team_id, require_admin_or_md, require_company_user
 from app.utils.audit import log_activity
 from app.models.core.user import User
@@ -23,6 +24,7 @@ from app.services.sales.pipeline_seed import attach_default_stages, ensure_defau
 from app.services.sales.custom_fields import get_values_map, set_values
 from app.services.sales.lead_access import ensure_can_work_lead_id
 from app.services.sales.lead_ownership import user_on_team
+from app.services.sales.record_access import ensure_can_link, ensure_can_view_deal
 from app.services.sales.deal_views import apply_deal_view
 from app.services.sales.deal_next_activity import (
     NextActivityRequired,
@@ -34,6 +36,7 @@ from app.services.sales.approvals import (
     approve_deal,
     assert_deal_approved_for_close,
     refresh_deal_approval,
+    refresh_deal_approval_after_update,
     reject_deal,
 )
 from app.models.core.enums import ApprovalStatus
@@ -157,20 +160,6 @@ def _ensure_owner_and_team_change(db: Session, current_user: User, deal: Deal, d
             raise HTTPException(status_code=403, detail="Cannot assign a deal outside its team")
 
 
-def _ensure_deal_row_access(deal: Deal, current_user: User, active_team_id: Optional[int]) -> None:
-    """Mirror leads.py get_lead's role check on by-id access."""
-    role = _role(current_user)
-    if role == "sales":
-        own_or_open = (deal.assigned_to_id == current_user.id) or (
-            deal.assigned_to_id is None and deal.team_id == active_team_id
-        )
-        if not own_or_open:
-            raise HTTPException(status_code=403, detail="You do not have access to this deal")
-    elif role == "manager":
-        if active_team_id is None or deal.team_id != active_team_id:
-            raise HTTPException(status_code=403, detail="You do not have access to this team's deal")
-
-
 def _get_stage(db: Session, current_user: User, stage_id: int) -> Optional[PipelineStage]:
     return apply_company_scope(db.query(PipelineStage), PipelineStage, current_user).filter(
         PipelineStage.id == stage_id
@@ -217,6 +206,7 @@ def create_deal(payload: DealCreate, db: Session = Depends(get_db),
                 active_team_id: Optional[int] = Depends(get_active_team_id)):
     if payload.amount is not None and payload.amount < 0:
         raise HTTPException(status_code=400, detail="amount must be >= 0")
+    ensure_money_fits(payload.amount, "amount")
     if payload.probability is not None and not (0 <= payload.probability <= 100):
         raise HTTPException(status_code=400, detail="probability must be between 0 and 100")
     _validate_ownership_refs(
@@ -225,6 +215,7 @@ def create_deal(payload: DealCreate, db: Session = Depends(get_db),
         lead_id=payload.lead_id, client_id=payload.client_id,
     )
     ensure_can_work_lead_id(db, current_user, active_team_id, payload.lead_id)
+    ensure_can_link(db, current_user, active_team_id, client_id=payload.client_id)
     assigned_to_id, team_id = _owner_and_team_for_new_deal(db, current_user, payload, active_team_id)
 
     pipeline_id = payload.pipeline_id
@@ -321,18 +312,20 @@ def get_deal(deal_id: int, db: Session = Depends(get_db),
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
-    _ensure_deal_row_access(deal, current_user, active_team_id)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     stage = _get_stage(db, current_user, deal.stage_id)
     return _serialize_deal(deal, stage, db)
 
 
 @router.get("/{deal_id:int}/score")
 def get_deal_score(deal_id: int, db: Session = Depends(get_db),
-                   current_user: User = Depends(get_current_user)):
+                   current_user: User = Depends(get_current_user),
+                   active_team_id: Optional[int] = Depends(get_active_team_id)):
     deal = apply_company_scope(db.query(Deal), Deal, current_user).filter(Deal.id == deal_id).first()
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     result = score_entity(deal, active_rules(db, deal.company_id, "deal"))
     return {
         "score": result["total"],
@@ -343,11 +336,13 @@ def get_deal_score(deal_id: int, db: Session = Depends(get_db),
 
 @router.get("/{deal_id:int}/prediction")
 def get_deal_prediction(deal_id: int, db: Session = Depends(get_db),
-                        current_user: User = Depends(get_current_user)):
+                        current_user: User = Depends(get_current_user),
+                        active_team_id: Optional[int] = Depends(get_active_team_id)):
     deal = apply_company_scope(db.query(Deal), Deal, current_user).filter(Deal.id == deal_id).first()
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     return predict_deal(db, deal)
 
 
@@ -359,11 +354,12 @@ def update_deal(deal_id: int, payload: DealUpdate, db: Session = Depends(get_db)
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
-    _ensure_deal_row_access(deal, current_user, active_team_id)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     data = payload.model_dump(exclude_unset=True)
     custom_fields = data.pop("custom_fields", None)
     if "amount" in data and data["amount"] is not None and data["amount"] < 0:
         raise HTTPException(status_code=400, detail="amount must be >= 0")
+    ensure_money_fits(data.get("amount"), "amount")
     if "probability" in data and data["probability"] is not None and not (0 <= data["probability"] <= 100):
         raise HTTPException(status_code=400, detail="probability must be between 0 and 100")
     _validate_ownership_refs(
@@ -373,12 +369,15 @@ def update_deal(deal_id: int, payload: DealUpdate, db: Session = Depends(get_db)
     )
     if data.get("lead_id") != deal.lead_id:
         ensure_can_work_lead_id(db, current_user, active_team_id, data.get("lead_id"))
+    if data.get("client_id") != deal.client_id:
+        ensure_can_link(db, current_user, active_team_id, client_id=data.get("client_id"))
     if "assigned_to_id" in data or "team_id" in data:
         _ensure_owner_and_team_change(db, current_user, deal, data)
+    previous_amount = deal.amount
     for field, value in data.items():
         setattr(deal, field, value)
     if "amount" in data:
-        refresh_deal_approval(db, deal=deal, amount=deal.amount, actor=current_user)
+        refresh_deal_approval_after_update(db, deal=deal, previous_amount=previous_amount, actor=current_user)
     if "expected_close" in data:
         deal.due_reminded_at = None
     audit_after = {**data, "amount": str(data["amount"])} if data.get("amount") is not None else data
@@ -401,7 +400,7 @@ def delete_deal(deal_id: int, db: Session = Depends(get_db),
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
-    _ensure_deal_row_access(deal, current_user, active_team_id)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     log_activity(db, user=current_user, action="deleted", entity_type="deal",
                  entity_id=deal.id, entity_name=deal.title)
     db.delete(deal)
@@ -417,7 +416,7 @@ def move_deal_stage(deal_id: int, payload: DealStageUpdate, db: Session = Depend
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
-    _ensure_deal_row_access(deal, current_user, active_team_id)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     stage = _get_stage(db, current_user, payload.stage_id)
     if stage is None or stage.pipeline_id != deal.pipeline_id:
         raise HTTPException(status_code=400, detail="stage does not belong to deal's pipeline")

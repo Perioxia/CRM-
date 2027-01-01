@@ -1,7 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import api from '@/services/api';
+import { useT } from '@/contexts/LocaleContext';
+import { SalesApprovalList, usePendingSalesApprovals } from '@/components/approvals/SalesApprovals';
 import {
     UserCheck,
     UserX,
@@ -13,7 +16,10 @@ import {
     MessageSquare
 } from 'lucide-react';
 
-export default function AdminApprovalsPage() {
+function AdminApprovals() {
+    const t = useT();
+    const requestedTab = useSearchParams().get('tab');
+    const salesQueue = usePendingSalesApprovals();
     const [loading, setLoading] = useState(true);
     const [approvals, setApprovals] = useState([]);
     const [transferRequests, setTransferRequests] = useState([]);
@@ -23,7 +29,7 @@ export default function AdminApprovalsPage() {
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [showTransferModal, setShowTransferModal] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [activeTab, setActiveTab] = useState('registrations'); // registrations | transfers
+    const [activeTab, setActiveTab] = useState('registrations'); // registrations | transfers | quotes | deals
 
     // Form state for approval
     const [assignedRole, setAssignedRole] = useState('');
@@ -34,6 +40,11 @@ export default function AdminApprovalsPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const [teams, setTeams] = useState([]);
+    const isSalesTab = activeTab === 'quotes' || activeTab === 'deals';
+
+    useEffect(() => {
+        if (requestedTab) setActiveTab(requestedTab);
+    }, [requestedTab]);
 
     const fetchApprovals = async () => {
         try {
@@ -155,11 +166,11 @@ export default function AdminApprovalsPage() {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-[28px] font-semibold tracking-tight text-slate-900 dark:text-white leading-tight">User Approvals</h1>
-                    <p className="text-[15px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Approve or reject new member registrations.</p>
+                    <h1 className="text-[28px] font-semibold tracking-tight text-slate-900 dark:text-white leading-tight">{t('Approvals')}</h1>
+                    <p className="text-[15px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">{t('Approve or reject registrations, transfers, quotes and deals.')}</p>
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
-                    <span className="text-[13px] font-semibold text-amber-700 dark:text-amber-400">{approvals.length + transferRequests.length} Pending Actions</span>
+                    <span className="text-[13px] font-semibold text-amber-700 dark:text-amber-400">{approvals.length + transferRequests.length + (salesQueue.data ? salesQueue.data.quotes_total + salesQueue.data.deals_total : 0)} Pending Actions</span>
                 </div>
             </div>
 
@@ -177,19 +188,32 @@ export default function AdminApprovalsPage() {
                 >
                     Team Transfers ({transferRequests.length})
                 </button>
+                {[['quotes', 'Quotes'], ['deals', 'Deals']].map(([id, label]) => (
+                    <button
+                        key={id}
+                        onClick={() => setActiveTab(id)}
+                        className={`px-6 py-3 text-[14px] font-bold transition-all border-b-2 ${activeTab === id ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+                    >
+                        {t(label)}{salesQueue.data ? ` (${salesQueue.data[`${id}_total`]})` : ''}
+                    </button>
+                ))}
             </div>
 
             {/* Search */}
-            <div className="relative max-w-md">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search by name or email..."
-                    className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[13px] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-            </div>
+            {!isSalesTab && (
+                <div className="relative max-w-md">
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search by name or email..."
+                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[13px] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                </div>
+            )}
+
+            {isSalesTab && <SalesApprovalList kind={activeTab} queue={salesQueue} />}
 
             {/* Registrations View */}
             {activeTab === 'registrations' && (
@@ -501,5 +525,13 @@ function ApprovalsSkeleton() {
             <div className="h-10 w-96 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
             <div className="h-[400px] bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
         </div>
+    );
+}
+
+export default function AdminApprovalsPage() {
+    return (
+        <Suspense fallback={<ApprovalsSkeleton />}>
+            <AdminApprovals />
+        </Suspense>
     );
 }

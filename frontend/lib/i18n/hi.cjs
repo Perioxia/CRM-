@@ -357,6 +357,23 @@ const hi = {
   MD: "एमडी",
   Admin: "एडमिन",
   Purchase: "खरीद",
+  // --- Quote and deal approvals ---
+  Approvals: "अनुमोदन",
+  Approve: "स्वीकृत करें",
+  Reject: "अस्वीकार करें",
+  "Open deal": "सौदा खोलें",
+  "Quote approved": "कोटेशन स्वीकृत हुआ",
+  "Quote rejected": "कोटेशन अस्वीकृत हुआ",
+  "Deal approved": "सौदा स्वीकृत हुआ",
+  "Deal rejected": "सौदा अस्वीकृत हुआ",
+  "Could not load approvals.": "स्वीकृतियाँ लोड नहीं हो सकीं।",
+  "Could not save the decision.": "निर्णय सहेजा नहीं जा सका।",
+  "Could not download PDF.": "PDF डाउनलोड नहीं हो सका।",
+  "No quotes waiting for approval.": "स्वीकृति के लिए कोई कोटेशन बाकी नहीं।",
+  "No deals waiting for approval.": "स्वीकृति के लिए कोई सौदा बाकी नहीं।",
+  "Approve or reject the quotes and deals waiting for you.": "आपकी प्रतीक्षा कर रहे कोटेशन और सौदों को स्वीकृत या अस्वीकार करें।",
+  "Approve or reject registrations, transfers, quotes and deals.": "पंजीकरण, ट्रांसफ़र, कोटेशन और सौदों को स्वीकृत या अस्वीकार करें।",
+
 };
 
 module.exports = hi;
