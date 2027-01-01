@@ -18,7 +18,7 @@ def _escape(text: str) -> str:
     return raw.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
-def _wrap(text: str, width: int = 92) -> list[str]:
+def wrap_line(text: str, width: int = 92) -> list[str]:
     words = (text or "").replace("\r", "").split()
     if not words:
         return [""]
@@ -35,7 +35,7 @@ def _wrap(text: str, width: int = 92) -> list[str]:
     return lines
 
 
-def _multi_page_pdf(lines: list[str], *, lines_per_page: int = 48) -> bytes:
+def multi_page_pdf(lines: list[str], *, lines_per_page: int = 48) -> bytes:
     pages = [lines[i : i + lines_per_page] for i in range(0, max(len(lines), 1), lines_per_page)]
     if not pages:
         pages = [[""]]
@@ -136,9 +136,9 @@ def build_quote_pdf(db: Session, quote: Quote) -> bytes:
     summary = (quote.executive_summary or "").strip()
     if summary:
         for part in summary.split("\n"):
-            lines.extend(_wrap(part))
+            lines.extend(wrap_line(part))
     else:
-        lines.extend(_wrap(
+        lines.extend(wrap_line(
             f"{seller} proposes a {interval.lower()} engagement for {client_name} "
             f"under the {plan} commercial terms stated in this quotation."
         ))
@@ -172,14 +172,14 @@ def build_quote_pdf(db: Session, quote: Quote) -> bytes:
                 continue
             if not bullet.startswith("•") and not bullet.startswith("-"):
                 bullet = f"• {bullet}"
-            lines.extend(_wrap(bullet))
+            lines.extend(wrap_line(bullet))
     else:
         lines.append("• Scope as agreed during discovery / kickoff.")
 
     if quote.notes:
         lines.extend(["", "Notes"])
         for part in quote.notes.split("\n"):
-            lines.extend(_wrap(part))
+            lines.extend(wrap_line(part))
 
     lines.extend([
         "",
@@ -198,7 +198,7 @@ def build_quote_pdf(db: Session, quote: Quote) -> bytes:
     ])
     if settings:
         if settings.address:
-            for part in _wrap(f"Address               {settings.address}"):
+            for part in wrap_line(f"Address               {settings.address}"):
                 lines.append(part)
         if settings.gst_number:
             lines.append(f"GSTIN/UIN             {settings.gst_number}")
@@ -223,4 +223,4 @@ def build_quote_pdf(db: Session, quote: Quote) -> bytes:
         if settings.bank_ifsc:
             lines.append(f"IFSC                  {settings.bank_ifsc}")
 
-    return _multi_page_pdf(lines)
+    return multi_page_pdf(lines)
