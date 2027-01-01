@@ -82,6 +82,7 @@ const routeAccess = <String, Set<AppRole>>{
   '/md-invoices': _md,
   '/md-points': _md,
   '/md-reports': _md,
+  '/sales-approvals': _md,
   '/purchase-sales': _purchaseOrMd,
   '/purchase-monitoring': _purchaseOrMd,
   '/purchase-invoices': _purchase,

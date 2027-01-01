@@ -29,7 +29,12 @@ String? appPathForWebLink(String? link, AppRole? role) {
     'leaves' => '/settings/leave',
     'settings' when parts.length > 1 && parts[1] == 'leave' =>
       '/settings/leave',
-    'approvals' => '/admin-approvals',
+    'approvals' => Uri(
+      path: role == AppRole.md ? '/sales-approvals' : '/admin-approvals',
+      queryParameters: Uri.parse(link).queryParameters['tab'] == null
+          ? null
+          : {'tab': Uri.parse(link).queryParameters['tab']},
+    ).toString(),
     'requests' => '/platform-requests',
     'tasks' ||
     'follow-ups' ||

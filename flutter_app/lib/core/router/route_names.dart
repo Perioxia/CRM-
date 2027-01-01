@@ -52,6 +52,7 @@ class RouteNames {
   static const String adminTeamsRoute = 'adminTeamsRoute';
   static const String adminTeamDetail = 'adminTeamDetail';
   static const String adminApprovalsRoute = 'adminApprovalsRoute';
+  static const String salesApprovals = 'salesApprovals';
   static const String adminHierarchy = 'adminHierarchy';
   static const String adminAuditLog = 'adminAuditLog';
   static const String adminSettings = 'adminSettings';

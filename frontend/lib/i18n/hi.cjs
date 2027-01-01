@@ -358,7 +358,7 @@ const hi = {
   Admin: "एडमिन",
   Purchase: "खरीद",
   // --- Quote and deal approvals ---
-  Approvals: "स्वीकृतियाँ",
+  Approvals: "अनुमोदन",
   Approve: "स्वीकृत करें",
   Reject: "अस्वीकार करें",
   "Open deal": "सौदा खोलें",

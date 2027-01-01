@@ -16,6 +16,7 @@ List<AppMenuItem> adminMenu(AppRole role) => const [
     Icons.workspace_premium_outlined,
   ),
   AppMenuItem('/md-reports', 'Monthly performance', Icons.pie_chart_outline),
+  AppMenuItem('/sales-approvals', 'Approvals', Icons.fact_check_outlined),
   AppMenuItem('/admin-users', 'User Management', Icons.people_outline),
   AppMenuItem('/admin-teams', 'Team Management', Icons.groups_outlined),
   AppMenuItem('/admin-approvals', 'Approvals', Icons.how_to_reg_outlined),
