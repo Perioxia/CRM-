@@ -22,6 +22,7 @@ from app.models.sales.audit import AuditLog
 from app.models.core.invite import Invite, InviteStatus
 from app.models.core.company_settings import CompanySettings
 from app.models.core.company import Company
+from app.services.auth import account_deletion
 from app.utils.email_service import send_invite_email
 from app.schemas.admin import (
     DashboardResponse,
@@ -72,6 +73,11 @@ def create_audit_log(
     return log
 
 
+def _tenant_users(db: Session, current_user: User):
+    """The company's users, without deleted accounts."""
+    return apply_company_scope(db.query(User), User, current_user).filter(account_deletion.not_deleted())
+
+
 # ===============================
 # Dashboard
 # ===============================
@@ -82,7 +88,7 @@ def get_dashboard(
     current_user: User = Depends(require_admin)
 ):
     """Get admin dashboard with stats (company-scoped for company admin)"""
-    user_q = apply_company_scope(db.query(User), User, current_user)
+    user_q = _tenant_users(db, current_user)
     total_users = user_q.count()
     pending_users = user_q.filter(User.status == "pending").count()
     
@@ -132,7 +138,7 @@ def list_users(
     current_user: User = Depends(require_admin)
 ):
     """List all users with filters (company-scoped for company admin, paginated)."""
-    query = apply_company_scope(db.query(User), User, current_user)
+    query = _tenant_users(db, current_user)
     
     if status and status.lower() != "all":
         query = query.filter(User.status == status.lower())
@@ -196,7 +202,7 @@ def get_user(
     current_user: User = Depends(require_admin)
 ):
     """Get user details by ID"""
-    user = apply_company_scope(db.query(User), User, current_user).filter(User.id == user_id).first()
+    user = _tenant_users(db, current_user).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
@@ -232,7 +238,7 @@ def update_user(
     current_user: User = Depends(require_admin)
 ):
     """Update user role, team, or status"""
-    user = apply_company_scope(db.query(User), User, current_user).filter(User.id == user_id).first()
+    user = _tenant_users(db, current_user).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
@@ -291,7 +297,7 @@ def activate_user(
     current_user: User = Depends(require_admin)
 ):
     """Activate a user"""
-    user = apply_company_scope(db.query(User), User, current_user).filter(User.id == user_id).first()
+    user = _tenant_users(db, current_user).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
@@ -317,7 +323,7 @@ def disable_user(
     current_user: User = Depends(require_admin)
 ):
     """Disable a user"""
-    user = apply_company_scope(db.query(User), User, current_user).filter(User.id == user_id).first()
+    user = _tenant_users(db, current_user).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
@@ -361,8 +367,9 @@ def delete_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin)
 ):
-    """Delete a user (requires reassignment of tasks/leads first)"""
-    user = apply_company_scope(db.query(User), User, current_user).filter(User.id == user_id).first()
+    """Delete a user (requires reassignment of tasks/leads first). The row stays, stripped of
+    personal data, so the records naming it keep their history."""
+    user = _tenant_users(db, current_user).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
@@ -384,22 +391,11 @@ def delete_user(
             detail=f"Cannot delete: {open_tasks} open tasks and {assigned_leads} leads must be reassigned first. Use force=true to override."
         )
     
+    if account_deletion.is_last_admin(db, user):
+        raise HTTPException(status_code=400, detail="Make someone else an admin before deleting this account")
+
     user_name = user.full_name
-    
-    create_audit_log(
-        db, current_user, "user_deleted", "user",
-        entity_id=str(user.id), entity_name=user_name,
-        before_value={"email": user.email, "role": user.role},
-        after_value=None
-    )
-    
-    # Safe Nullification of orphaned records without cascade constraints
-    apply_company_scope(db.query(Task), Task, current_user).filter(Task.assigned_to_id == user_id).update({"assigned_to_id": None}, synchronize_session="fetch")
-    apply_company_scope(db.query(Lead), Lead, current_user).filter(Lead.assigned_to_id == user_id).update({"assigned_to_id": None}, synchronize_session="fetch")
-    apply_company_scope(db.query(Client), Client, current_user).filter(Client.assigned_to_id == user_id).update({"assigned_to_id": None}, synchronize_session="fetch")
-    
-    db.delete(user)
-    db.commit()
+    account_deletion.delete_account(db, user, deleted_by=current_user)
     
     return {"message": f"User {user_name} deleted"}
 
@@ -601,7 +597,7 @@ def add_team_member(
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
     
-    user = apply_company_scope(db.query(User), User, current_user).filter(User.id == body.user_id).first()
+    user = _tenant_users(db, current_user).filter(User.id == body.user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
@@ -647,7 +643,7 @@ def remove_team_member(
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
     
-    user = apply_company_scope(db.query(User), User, current_user).filter(User.id == user_id).first()
+    user = _tenant_users(db, current_user).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -722,7 +718,7 @@ def approve_user(
     current_user: User = Depends(require_admin)
 ):
     """Approve a pending user"""
-    user = apply_company_scope(db.query(User), User, current_user).filter(User.id == user_id).first()
+    user = _tenant_users(db, current_user).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
@@ -760,7 +756,7 @@ def reject_user(
     current_user: User = Depends(require_admin)
 ):
     """Reject a pending user"""
-    user = apply_company_scope(db.query(User), User, current_user).filter(User.id == user_id).first()
+    user = _tenant_users(db, current_user).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
