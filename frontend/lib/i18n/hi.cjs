@@ -357,6 +357,13 @@ const hi = {
   MD: "एमडी",
   Admin: "एडमिन",
   Purchase: "खरीद",
+
+  // --- Completing a follow-up ---
+  Complete: "पूरा करें",
+  Completed: "पूरा हुआ",
+  "Complete Follow-up": "फ़ॉलो-अप पूरा करें",
+  Outcome: "नतीजा",
+  "Could not complete the follow-up": "फ़ॉलो-अप पूरा नहीं हो सका",
 };
 
 module.exports = hi;

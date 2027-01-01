@@ -25,3 +25,9 @@ test("clearing a GSTIN sends an empty string; the server ignores null", () => {
   const field = read("components/clients/ClientGstinField.jsx");
   assert.match(field, /\{ gstin: value\.trim\(\) \}/);
 });
+
+test("ticking a follow-up completes it; PUT has no status field", () => {
+  const page = read("app/sales/follow-ups/page.jsx");
+  assert.match(page, /api\.post\(`\/follow-ups\/\$\{id\}\/complete`, \{ outcome \}\)/);
+  assert.doesNotMatch(page, /api\.put\(`\/follow-ups/);
+});

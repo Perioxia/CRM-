@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 import { format, isPast, isToday, parseISO, compareAsc, differenceInDays } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
 import { VARIANTS, TRANSITIONS } from '../../../lib/motion';
@@ -45,16 +46,12 @@ export default function FollowUps() {
     }
   };
 
-  const handleStatusChange = async (id, newStatus) => {
-    try {
-      setFollowUps(prev => prev.map(item =>
-        item.id === id ? { ...item, status: newStatus } : item
-      ));
-      await api.put(`/follow-ups/${id}`, { status: newStatus });
-    } catch (error) {
-      console.error('Failed to update follow-up:', error);
-      fetchFollowUps(); // Revert on failure
-    }
+  const handleComplete = async (id, outcome) => {
+    await api.post(`/follow-ups/${id}/complete`, { outcome });
+    // The today and overdue lists hold pending items only.
+    setFollowUps(prev => filter === 'today' || filter === 'overdue'
+      ? prev.filter(item => item.id !== id)
+      : prev.map(item => (item.id === id ? { ...item, status: 'Completed' } : item)));
   };
 
   // --- CLIENT-SIDE GROUPING & COUNTS ---
@@ -169,7 +166,7 @@ export default function FollowUps() {
                         key={item.id}
                         item={item}
                         type="overdue"
-                        onStatusChange={handleStatusChange}
+                        onComplete={handleComplete}
                       />
                     ))}
                   </div>
@@ -191,7 +188,7 @@ export default function FollowUps() {
                         key={item.id}
                         item={item}
                         type="today"
-                        onStatusChange={handleStatusChange}
+                        onComplete={handleComplete}
                       />
                     ))}
                   </div>
@@ -213,7 +210,7 @@ export default function FollowUps() {
                         key={item.id}
                         item={item}
                         type="upcoming"
-                        onStatusChange={handleStatusChange}
+                        onComplete={handleComplete}
                       />
                     ))}
                   </div>
@@ -231,7 +228,7 @@ export default function FollowUps() {
                       key={item.id}
                       item={item}
                       type="completed"
-                      onStatusChange={handleStatusChange}
+                      onComplete={handleComplete}
                     />
                   ))}
                 </div>
@@ -245,7 +242,12 @@ export default function FollowUps() {
   );
 }
 
-function FollowUpCard({ item, type, onStatusChange }) {
+function FollowUpCard({ item, type, onComplete }) {
+  const t = useT();
+  const [completing, setCompleting] = useState(false);
+  const [outcome, setOutcome] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const isCompleted = type === 'completed';
   const isOverdue = type === 'overdue';
   const isTodayDate = type === 'today';
@@ -261,6 +263,22 @@ function FollowUpCard({ item, type, onStatusChange }) {
     completed: "border-l-emerald-500 bg-surface opacity-60 grayscale"
   };
 
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!outcome.trim()) return;
+    setSaving(true);
+    setError('');
+    try {
+      await onComplete(item.id, outcome.trim());
+      setCompleting(false);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      setError(typeof detail === 'string' ? detail : t('Could not complete the follow-up'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <motion.div
       variants={VARIANTS.row}
@@ -271,7 +289,11 @@ function FollowUpCard({ item, type, onStatusChange }) {
       {/* 1. Checkbox Action */}
       <div className="flex-shrink-0">
         <button
-          onClick={() => onStatusChange(item.id, isCompleted ? 'Pending' : 'Completed')}
+          type="button"
+          onClick={() => setCompleting((open) => !open)}
+          disabled={isCompleted}
+          aria-label={t(isCompleted ? 'Completed' : 'Complete Follow-up')}
+          aria-expanded={completing}
           className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all
                ${isCompleted
               ? 'bg-emerald-500 border-emerald-500 text-white'
@@ -304,6 +326,27 @@ function FollowUpCard({ item, type, onStatusChange }) {
             {item.scheduled_time && ` @ ${item.scheduled_time}`}
           </span>
         </div>
+
+        {completing && !isCompleted && (
+          <form onSubmit={submit} className="flex flex-wrap items-center gap-2 mt-3">
+            <input
+              value={outcome}
+              onChange={(e) => setOutcome(e.target.value)}
+              aria-label={t('Outcome')}
+              placeholder={t('Outcome')}
+              required
+              autoFocus
+              className="flex-1 min-w-[180px] px-3 py-1.5 text-sm bg-surface text-primary border border-border rounded-md"
+            />
+            <button type="submit" disabled={saving || !outcome.trim()} className="btn btn-primary disabled:opacity-50">
+              {t('Complete')}
+            </button>
+            <button type="button" onClick={() => setCompleting(false)} className="px-3 py-1.5 text-sm text-muted hover:text-primary">
+              {t('Cancel')}
+            </button>
+            {error && <p role="alert" className="w-full text-xs text-error">{error}</p>}
+          </form>
+        )}
       </div>
 
       {/* 3. Hover Actions */}
