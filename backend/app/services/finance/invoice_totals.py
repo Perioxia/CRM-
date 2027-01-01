@@ -1,11 +1,15 @@
 """What an invoice comes to. Every path that makes or shows one goes through here."""
+import re
+from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import HTTPException
+from sqlalchemy.orm import Session
 
 from app.models.core.company_settings import CompanySettings
 from app.models.finance.invoice import Invoice
 from app.services.finance.gst import line_tax
+from app.utils.india_time import india_date
 
 _PAISA = Decimal("0.01")
 DEFAULT_TAX_RATE = 18.0
@@ -16,6 +20,24 @@ def company_tax_rate(settings: CompanySettings | None) -> float:
     if settings is None or settings.tax_rate is None:
         return DEFAULT_TAX_RATE
     return float(settings.tax_rate)
+
+
+def payment_term_days(settings: CompanySettings | None) -> int:
+    """The days in the company's terms ("Net 15 days"), 30 where they name none."""
+    terms = ((settings.payment_terms if settings else None) or "").lower()
+    if "receipt" in terms:
+        return 0
+    days = re.search(r"\d{1,3}", terms)
+    return int(days.group()) if days else 30
+
+
+def date_invoice(db: Session, invoice: Invoice) -> None:
+    """Give an invoice whatever date it is missing."""
+    if invoice.issued_date is None:
+        invoice.issued_date = india_date(datetime.utcnow())
+    if invoice.due_date is None:
+        settings = db.query(CompanySettings).filter(CompanySettings.company_id == invoice.company_id).first()
+        invoice.due_date = invoice.issued_date + timedelta(days=payment_term_days(settings))
 
 
 def to_paise(value) -> Decimal:

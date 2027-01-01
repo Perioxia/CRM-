@@ -23,6 +23,7 @@ from app.services.finance.invoice_pay import online_payment_mode
 from app.services.finance.invoice_totals import (
     check_discount,
     company_tax_rate,
+    date_invoice,
     discounted_line_taxes,
     ensure_not_negative,
 )
@@ -269,6 +270,7 @@ def approve_sale(
     ensure_not_negative(invoice)
 
     _assign_final_number(db, invoice)
+    date_invoice(db, invoice)
 
     invoice.status = InvoiceStatus.PENDING  # Move from Draft to Pending (sent to client)
 
@@ -573,6 +575,7 @@ def send_invoice(
             _assign_final_number(db, invoice)
             invoice.status = InvoiceStatus.PENDING
             invoice.issued_date = datetime.now(timezone.utc).date()
+        date_invoice(db, invoice)
         address = email_invoice(db, invoice, client)
     except HTTPException:
         db.rollback()
