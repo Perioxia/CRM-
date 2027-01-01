@@ -31,7 +31,12 @@ from app.services.sales.approvals import (
     reject_quote as reject_quote_approval,
 )
 from app.models.core.enums import ApprovalStatus
-from app.services.sales.record_access import ensure_can_view_client, ensure_can_view_client_record, scope_client_records
+from app.services.sales.record_access import (
+    ensure_can_view_client,
+    ensure_can_view_client_record,
+    ensure_can_view_deal,
+    scope_client_records,
+)
 from app.utils.dependencies import apply_company_scope, ensure_company_access, get_active_team_id, get_current_user, require_admin_or_md
 
 router = APIRouter()
@@ -163,6 +168,9 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
         deal = apply_company_scope(db.query(Deal), Deal, current_user).filter(Deal.id == payload.deal_id).first()
         if deal is None:
             raise HTTPException(status_code=400, detail="deal_id not found in your company")
+        ensure_can_view_deal(deal, current_user, active_team_id)
+        if deal.client_id is not None and deal.client_id != client.id:
+            raise HTTPException(status_code=400, detail="This deal belongs to a different client")
 
     settings = (
         db.query(CompanySettings)
