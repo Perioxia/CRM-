@@ -40,5 +40,7 @@ def recompute_all(db: Session, company_id: int, entity_type: str) -> int:
     rows = db.query(model).filter(model.company_id == company_id).all()
     for row in rows:
         recompute_one(db, row, entity_type, rules=rules)
+        # A score refresh is not an edit: rotting-deal and "updated" views read updated_at.
+        row.updated_at = model.__table__.c.updated_at
     db.commit()
     return len(rows)
