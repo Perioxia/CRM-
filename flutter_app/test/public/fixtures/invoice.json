@@ -31,5 +31,6 @@
         }
     ],
     "payable": false,
+    "test_payment": false,
     "payment_url": null
 }

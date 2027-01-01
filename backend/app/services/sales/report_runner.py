@@ -12,6 +12,7 @@ from app.models.sales.deal import Deal
 from app.models.sales.lead import Lead
 from app.models.sales.pipeline import PipelineStage
 from app.models.core.user import User
+from app.services.finance.einvoice import is_test_irn, visible_irn
 from app.services.sales.pipeline_seed import ensure_default_pipeline
 from app.utils.dependencies import apply_company_scope
 
@@ -431,7 +432,7 @@ def run_gst_invoices_report(db: Session, current_user, filters: dict) -> dict:
             "sgst": float(inv.sgst or 0),
             "igst": float(inv.igst or 0),
             "total": float(inv.total or 0),
-            "irn": inv.irn or "",
+            "irn": (f"TEST {inv.irn}" if is_test_irn(inv) else inv.irn) if visible_irn(inv) else "",
             "status": status_val,
         })
 

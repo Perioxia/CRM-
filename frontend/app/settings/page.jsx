@@ -436,7 +436,7 @@ export default function SettingsHomePage() {
               <div>
                 <div className="text-sm font-semibold text-slate-900 dark:text-white">GST e-invoice (IRN)</div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                  NIC/IRP credentials for live IRN. Stub when unset.
+                  NIC/IRP credentials for live IRN. Test IRNs only when unset, never in production.
                 </div>
               </div>
             </div>

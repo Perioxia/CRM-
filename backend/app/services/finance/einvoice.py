@@ -7,6 +7,7 @@ from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.config import is_production
 from app.models.core.company_settings import CompanySettings
 from app.models.finance.invoice import Invoice, InvoiceItem
 from app.services.finance.einvoice_settings import decrypt_creds, live_configured
@@ -66,20 +67,54 @@ def _parse_ack_date(value: str | None) -> datetime:
     return datetime.now(timezone.utc)
 
 
+def einvoice_mode(db: Session, company_id: int) -> str | None:
+    """"live" with NIC/IRP credentials, "test" for a made-up IRN outside production, otherwise None."""
+    if live_configured(_settings(db, company_id)):
+        return "live"
+    return None if is_production() else "test"
+
+
+def is_test_irn(invoice: Invoice) -> bool:
+    # A made-up IRN stands in for its own signed QR; the IRP always signs one.
+    return bool(invoice.irn) and invoice.signed_qr == invoice.irn
+
+
+def visible_irn(invoice: Invoice) -> str | None:
+    """The IRN that may be shown or printed."""
+    if is_test_irn(invoice) and is_production():
+        return None
+    return invoice.irn
+
+
+def irn_fields(invoice: Invoice) -> dict:
+    irn = visible_irn(invoice)
+    return {
+        "irn": irn,
+        "ack_no": invoice.ack_no if irn else None,
+        "ack_date": invoice.ack_date.isoformat() if irn and invoice.ack_date else None,
+        "irn_test": bool(irn) and is_test_irn(invoice),
+    }
+
+
 def generate_irn(db: Session, invoice: Invoice) -> tuple[Invoice, str]:
-    settings = _settings(db, invoice.company_id)
-    mode = "live" if live_configured(settings) else "stub"
+    mode = einvoice_mode(db, invoice.company_id)
 
     if not (invoice.seller_gstin and invoice.buyer_gstin):
         raise HTTPException(status_code=400, detail="Seller and buyer GSTIN required for e-invoice")
-    if invoice.irn:
-        return invoice, mode
+    # A test IRN is replaced once real credentials exist.
+    if visible_irn(invoice) and not (is_test_irn(invoice) and mode == "live"):
+        return invoice, "stub" if is_test_irn(invoice) else "live"
+    if mode is None:
+        raise HTTPException(
+            status_code=503,
+            detail="E-invoicing is not set up. Add the NIC/IRP credentials in Settings to generate an IRN.",
+        )
 
     items = db.query(InvoiceItem).filter(InvoiceItem.invoice_id == invoice.id).all()
     payload = irp_payload(invoice, items)
 
     if mode == "live":
-        creds = decrypt_creds(settings)
+        creds = decrypt_creds(_settings(db, invoice.company_id))
         try:
             token = auth_token(
                 creds["base_url"],
@@ -96,7 +131,7 @@ def generate_irn(db: Session, invoice: Invoice) -> tuple[Invoice, str]:
         invoice.irn = result["irn"]
         invoice.ack_no = result["ack_no"] or datetime.now(timezone.utc).strftime("%Y%m%d") + f"{invoice.id:08d}"
         invoice.ack_date = _parse_ack_date(result.get("ack_date"))
-        invoice.signed_qr = result.get("signed_qr") or result["irn"]
+        invoice.signed_qr = result.get("signed_qr")
         db.commit()
         db.refresh(invoice)
         return invoice, "live"

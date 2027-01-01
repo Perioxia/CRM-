@@ -20,9 +20,9 @@ from app.utils.notify import notify_role_users
 from app.models.finance.accounting import AccountingSyncItem
 from app.services.accounting.service import AccountingNotConnected, sync_invoice
 from app.services.finance.gst import compute_gst
-from app.services.finance.invoice_pay import ensure_payment_url
+from app.services.finance.invoice_pay import ensure_payment_url, online_payment_mode
 from app.services.finance.invoice_pdf import build_invoice_pdf
-from app.services.finance.einvoice import generate_irn
+from app.services.finance.einvoice import einvoice_mode, generate_irn, irn_fields
 from app.services.portal.share_links import apply_share, revoke_share
 from app.services.sales.price_books import validate_price_book_id
 from app.services.sales.product_lines import deduct_stock, resolve_sale_lines
@@ -427,9 +427,9 @@ def get_invoice(
         "seller_gstin": invoice.seller_gstin,
         "buyer_gstin": invoice.buyer_gstin,
         "place_of_supply": invoice.place_of_supply,
-        "irn": invoice.irn,
-        "ack_no": invoice.ack_no,
-        "ack_date": invoice.ack_date.isoformat() if invoice.ack_date else None,
+        **irn_fields(invoice),
+        "einvoice_mode": einvoice_mode(db, invoice.company_id),
+        "online_payment": online_payment_mode(),
         "issued": invoice.issued_date.isoformat() if invoice.issued_date else None,
         "due": invoice.due_date.isoformat() if invoice.due_date else None,
         "share_active": bool(invoice.share_token_hash),

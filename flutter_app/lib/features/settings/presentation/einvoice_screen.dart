@@ -19,7 +19,7 @@ class EinvoiceScreen extends StatelessWidget {
     children: (context, connection) => [
       Text(
         context.t(
-          'NIC/IRP or GSP credentials. Without them, Generate IRN stays on the local stub.',
+          'NIC/IRP or GSP credentials. Without them, no IRN can be generated in production.',
         ),
       ),
       const SizedBox(height: 8),
@@ -96,7 +96,9 @@ class _EinvoiceFormState extends ConsumerState<_EinvoiceForm> {
       context,
       title: context.t('Save e-invoice credentials?'),
       message: url.isEmpty
-          ? context.t('Without a base URL, Generate IRN uses the local stub.')
+          ? context.t(
+              'Without a base URL, no IRN can be generated in production.',
+            )
           : context.t('Invoices will be registered through {url}.', {
               'url': url,
             }),

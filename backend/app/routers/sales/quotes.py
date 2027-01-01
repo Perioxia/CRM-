@@ -16,6 +16,7 @@ from app.models.sales.deal import Deal
 from app.models.sales.quote import Quote, QuoteItem
 from app.models.sales.quote_plan import QuotePlan
 from app.services.finance.gst import compute_gst
+from app.services.finance.invoice_pay import usable_payment_url
 from app.services.portal.share_links import apply_share, revoke_share
 from app.services.sales.price_books import validate_price_book_id
 from app.services.sales.product_lines import resolve_sale_lines
@@ -144,7 +145,7 @@ def _payment_url(db: Session, quote: Quote):
     if not quote.invoice_id:
         return None
     invoice = db.query(Invoice).filter(Invoice.id == quote.invoice_id).first()
-    return invoice.payment_url if invoice else None
+    return usable_payment_url(invoice) if invoice else None
 
 
 def _get_quote(db: Session, current_user: User, quote_id: int, active_team_id: Optional[int]) -> Quote:

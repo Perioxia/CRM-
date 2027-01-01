@@ -308,6 +308,7 @@ void main() {
         ),
       )
       ..ok('POST /api/portal/invoices/t2/pay', {'payment_url': '/p/pay/k1'})
+      ..ok('GET /api/portal/pay-stub/k1', {'available': true})
       ..on('POST /api/portal/pay-stub/k1', (_) {
         paid = true;
         return (200, {'status': 'paid', 'invoice_number': 'X'});

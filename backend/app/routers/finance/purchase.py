@@ -19,6 +19,7 @@ from app.models.core.enums import InvoiceStatus
 from app.models.finance.ledger import LedgerEntry
 from app.utils.notify import send_notification, notify_role_users
 from app.services.finance.gst import compute_gst
+from app.services.finance.invoice_pay import online_payment_mode
 from app.services.finance.invoice_email import email_invoice
 from app.services.sales.price_books import validate_price_book_id
 from app.services.sales.product_lines import rename_stock_out, resolve_sale_lines, return_stock
@@ -541,6 +542,7 @@ def get_invoice_detail(
         "status": invoice.status,
         "issued": invoice.issued_date.strftime("%Y-%m-%d") if invoice.issued_date else None,
         "due": invoice.due_date.strftime("%Y-%m-%d") if invoice.due_date else None,
+        "online_payment": online_payment_mode(),
         "share_active": bool(invoice.share_token_hash),
         "share_created_at": invoice.share_created_at.isoformat() if invoice.share_created_at else None,
     }

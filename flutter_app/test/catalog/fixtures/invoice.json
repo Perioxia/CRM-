@@ -23,6 +23,9 @@
  "ack_date": null,
  "issued": "2026-12-31",
  "due": "2027-01-15",
+ "irn_test": false,
+ "einvoice_mode": "live",
+ "online_payment": "live",
  "share_active": false,
  "share_created_at": null,
  "items": [

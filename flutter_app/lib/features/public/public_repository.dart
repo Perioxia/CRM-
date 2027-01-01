@@ -91,6 +91,7 @@ class PublicDocument {
     this.canAccept = false,
     this.canReject = false,
     this.payable = false,
+    this.testPayment = false,
   });
 
   factory PublicDocument.fromJson(
@@ -123,6 +124,7 @@ class PublicDocument {
     canAccept: quote && _key<bool>(json, 'can_accept'),
     canReject: quote && _key<bool>(json, 'can_reject'),
     payable: !quote && _key<bool>(json, 'payable'),
+    testPayment: !quote && _key<bool>(json, 'test_payment'),
   );
 
   final String number;
@@ -150,6 +152,7 @@ class PublicDocument {
   final bool canAccept;
   final bool canReject;
   final bool payable;
+  final bool testPayment;
 }
 
 /// The unauthenticated endpoints behind the customer pages. It sends no
@@ -206,6 +209,11 @@ class PublicRepository {
   Future<String> paymentUrl(String token) async =>
       _key<String>(await _post('${_portal(false, token)}/pay'), 'payment_url');
 
+  /// Refused where test payments are off.
+  Future<void> checkTestPayment(String token) async {
+    await _get('/api/portal/pay-stub/${Uri.encodeComponent(token)}');
+  }
+
   /// The stand-in payment used while no payment provider is set up.
   Future<void> completeTestPayment(String token) async {
     await _post('/api/portal/pay-stub/${Uri.encodeComponent(token)}');
@@ -226,6 +234,10 @@ final publicDocumentProvider = FutureProvider.autoDispose
       (ref, key) =>
           ref.watch(publicRepositoryProvider).document(key.$2, quote: key.$1),
     );
+
+final testPaymentProvider = FutureProvider.autoDispose.family<void, String>(
+  (ref, token) => ref.watch(publicRepositoryProvider).checkTestPayment(token),
+);
 
 /// Whether the link itself is wrong, as opposed to the server being
 /// unreachable.

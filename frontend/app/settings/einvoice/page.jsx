@@ -99,7 +99,7 @@ export default function EinvoiceSettingsPage() {
           </p>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">GST e-invoice (IRN)</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            NIC/IRP or GSP credentials. Without them, Generate IRN stays on the local stub.
+            NIC/IRP or GSP credentials. Without them, no IRN can be generated in production.
           </p>
         </div>
       </div>
@@ -111,7 +111,7 @@ export default function EinvoiceSettingsPage() {
           <form onSubmit={save} className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
             <div className="flex items-center gap-2 text-xs">
               <span className={`px-2 py-0.5 rounded font-semibold ${live ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
-                {live ? 'Live' : 'Stub'}
+                {live ? 'Live' : 'Not set up'}
               </span>
               {gstNumber && <span className="text-slate-500">Seller GSTIN: {gstNumber}</span>}
             </div>

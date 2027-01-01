@@ -108,6 +108,10 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
+
+def is_production() -> bool:
+    return (settings.ENVIRONMENT or "").lower() == "production"
+
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 

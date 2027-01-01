@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.models.core.company_settings import CompanySettings
 from app.models.finance.invoice import Invoice, InvoiceItem
 from app.models.sales.client import Client
+from app.services.finance.einvoice import is_test_irn, visible_irn
 from app.services.sales.quote_pdf import multi_page_pdf, wrap_line
 
 
@@ -48,8 +49,9 @@ def build_invoice_pdf(db: Session, invoice: Invoice) -> bytes:
         *([f"Discount {_money(invoice.discount)}"] if invoice.discount else []),
         f"Total {_money(invoice.total)}",
     ])
-    if invoice.irn:
-        lines.extend(["", f"IRN {invoice.irn}"])
+    if visible_irn(invoice):
+        label = "TEST IRN (not registered with the government)" if is_test_irn(invoice) else "IRN"
+        lines.extend(["", f"{label} {invoice.irn}"])
         if invoice.ack_no:
             lines.append(f"Ack No {invoice.ack_no}")
     return multi_page_pdf(lines)

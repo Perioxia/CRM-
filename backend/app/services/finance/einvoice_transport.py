@@ -116,5 +116,5 @@ def generate_live_irn(
         "irn": str(irn)[:64],
         "ack_no": str(ack_no)[:32] if ack_no is not None else None,
         "ack_date": str(ack_dt) if ack_dt is not None else None,
-        "signed_qr": str(signed_qr) if signed_qr is not None else str(irn),
+        "signed_qr": str(signed_qr) if signed_qr is not None else None,
     }
