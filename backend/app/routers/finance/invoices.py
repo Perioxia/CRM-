@@ -429,6 +429,7 @@ def get_invoice(
         "online_payment": online_payment_mode(),
         "issued": invoice.issued_date.isoformat() if invoice.issued_date else None,
         "due": invoice.due_date.isoformat() if invoice.due_date else None,
+        "paid_at": invoice.paid_date.isoformat() if invoice.paid_date else None,
         "share_active": bool(invoice.share_token_hash),
         "share_created_at": invoice.share_created_at.isoformat() if invoice.share_created_at else None,
         "items": [

@@ -143,8 +143,7 @@ class PaymentTimeline extends StatelessWidget {
       if (invoice.issued != null) ('Invoice Created', invoice.issued, true),
       if (sent) ('Invoice Sent', invoice.issued, true),
       if (invoice.due != null) ('Payment Due', invoice.due, paid),
-      // The server does not send the day it was paid.
-      ('Payment Received', null, paid),
+      ('Payment Received', invoice.paidAt, paid),
     ];
     return SectionCard(
       title: 'Payment Timeline',

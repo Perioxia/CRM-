@@ -50,3 +50,17 @@ def test_approving_an_undated_draft_dates_it(client, db):
     db.expire_all()
     invoice = db.query(Invoice).one()
     assert invoice.due_date == invoice.issued_date + timedelta(days=30)
+
+
+def test_the_day_it_was_paid_is_sent_apart_from_the_due_date(client, db):
+    company_id, customer_id = _shop(client, db, "Net 30 days")
+    invoice = Invoice(company_id=company_id, invoice_number="INV-P", client_id=customer_id, total=118,
+                      status="Pending", due_date=datetime(2030, 1, 31).date())
+    db.add(invoice)
+    db.commit()
+    for url in (f"/api/invoices/{invoice.id}", f"/api/purchase/invoices/{invoice.id}"):
+        assert client.get(url).json()["paid_at"] is None
+    paid = client.post(f"/api/purchase/invoices/{invoice.id}/mark-paid", params={"payment_date": "2026-03-02"})
+    assert paid.status_code == 200, paid.text
+    for url in (f"/api/invoices/{invoice.id}", f"/api/purchase/invoices/{invoice.id}"):
+        assert client.get(url).json()["paid_at"] == "2026-03-02"

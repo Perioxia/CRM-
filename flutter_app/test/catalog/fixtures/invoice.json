@@ -26,6 +26,7 @@
  "irn_test": false,
  "einvoice_mode": "live",
  "online_payment": "live",
+ "paid_at": null,
  "share_active": false,
  "share_created_at": null,
  "items": [

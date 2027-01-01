@@ -155,6 +155,7 @@ class InvoiceDoc {
        placeOfSupply = jsonField<String?>(json, 'place_of_supply'),
        issued = jsonField<String?>(json, 'issued'),
        due = jsonField<String?>(json, 'due'),
+       paidAt = jsonField<String?>(json, 'paid_at'),
        shareActive = jsonField<bool>(json, 'share_active'),
        onlinePayment = jsonField<String?>(json, 'online_payment');
 
@@ -178,6 +179,7 @@ class InvoiceDoc {
   final String? placeOfSupply;
   final String? issued;
   final String? due;
+  final String? paidAt;
   final bool shareActive;
   final String? irn;
   final bool irnTest;
