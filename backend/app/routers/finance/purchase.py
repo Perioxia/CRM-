@@ -52,9 +52,28 @@ def require_purchase(current_user: User = Depends(get_current_user)) -> User:
     return current_user
 
 
+def _locked_invoice(db: Session, current_user: User, invoice_id: int, not_found: str = "Invoice not found") -> Invoice:
+    """The row stays locked until the request commits, so a status is checked and changed by one request at a time."""
+    invoice = (
+        apply_company_scope(db.query(Invoice), Invoice, current_user)
+        .filter(Invoice.id == invoice_id)
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail=not_found)
+    ensure_company_access(invoice, current_user)
+    return invoice
+
+
+def _status(invoice: Invoice) -> str:
+    return invoice.status.value if hasattr(invoice.status, "value") else str(invoice.status)
+
+
 def _ensure_waiting_for_approval(invoice: Invoice) -> None:
     """Only a draft order waits for purchase. Approving or rejecting it twice, or a paid one, is refused."""
-    status = invoice.status.value if hasattr(invoice.status, "value") else str(invoice.status)
+    status = _status(invoice)
     if status != InvoiceStatus.DRAFT.value:
         raise HTTPException(status_code=400, detail=f"This order is already {status.lower()}")
 
@@ -205,10 +224,7 @@ def approve_sale(
     current_user: User = Depends(require_purchase)
 ):
     """Approve a sale/invoice"""
-    invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == sale_id).first()
-    if not invoice:
-        raise HTTPException(status_code=404, detail="Sale not found")
-    ensure_company_access(invoice, current_user)
+    invoice = _locked_invoice(db, current_user, sale_id, "Sale not found")
     _ensure_waiting_for_approval(invoice)
     
     if invoice.invoice_number and invoice.invoice_number.startswith("DRAFT-"):
@@ -260,10 +276,7 @@ def reject_sale(
     current_user: User = Depends(require_purchase)
 ):
     """Reject a sale/invoice"""
-    invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == sale_id).first()
-    if not invoice:
-        raise HTTPException(status_code=404, detail="Sale not found")
-    ensure_company_access(invoice, current_user)
+    invoice = _locked_invoice(db, current_user, sale_id, "Sale not found")
     _ensure_waiting_for_approval(invoice)
     
     invoice.status = InvoiceStatus.CANCELLED  # Rejected invoices are marked as cancelled
@@ -534,11 +547,15 @@ def mark_invoice_paid(
     current_user: User = Depends(require_purchase)
 ):
     """Mark invoice as paid and auto-record in payments_received ledger"""
-    invoice = apply_company_scope(db.query(Invoice), Invoice, current_user).filter(Invoice.id == invoice_id).first()
-    if not invoice:
-        raise HTTPException(status_code=404, detail="Invoice not found")
-    ensure_company_access(invoice, current_user)
-    
+    invoice = _locked_invoice(db, current_user, invoice_id)
+    status = _status(invoice)
+    if status == InvoiceStatus.PAID.value:
+        raise HTTPException(status_code=400, detail="This invoice is already paid")
+    if status == InvoiceStatus.CANCELLED.value:
+        raise HTTPException(status_code=400, detail="This invoice is cancelled")
+    if status == InvoiceStatus.DRAFT.value:
+        raise HTTPException(status_code=400, detail="This invoice is still a draft. Approve or send it first.")
+
     # Update invoice status
     invoice.status = InvoiceStatus.PAID
     invoice.paid_date = datetime.strptime(payment_date, "%Y-%m-%d").date()
@@ -557,7 +574,7 @@ def mark_invoice_paid(
     }
     
     ledger_entry = LedgerEntry(
-        company_id=current_user.company_id,
+        company_id=invoice.company_id,
         ledger_slug="payments_received",
         data={
             "date": payment_date,

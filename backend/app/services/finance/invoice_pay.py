@@ -64,6 +64,8 @@ def ensure_payment_url(db: Session, invoice: Invoice) -> str:
 
 
 def mark_invoice_paid(db: Session, invoice: Invoice, *, method: str = "razorpay", reference: str | None = None) -> Invoice:
+    # Locked and re-read, so two payments arriving together record one ledger row.
+    db.refresh(invoice, with_for_update=True)
     if _status(invoice) == InvoiceStatus.PAID.value:
         return invoice
     today = datetime.now(timezone.utc).date()
@@ -111,6 +113,7 @@ def complete_stub_pay(db: Session, pay_token: str) -> Invoice:
     invoice = db.query(Invoice).filter(Invoice.payment_reference == pay_token).first()
     if invoice is None or not str(invoice.payment_url or "").startswith("/p/pay/"):
         raise HTTPException(status_code=404, detail="not found")
+    db.refresh(invoice, with_for_update=True)
     if _status(invoice) == InvoiceStatus.CANCELLED.value:
         raise HTTPException(status_code=400, detail="Invoice is not payable")
     invoice = mark_invoice_paid(db, invoice, method="stub", reference=pay_token)
