@@ -257,7 +257,6 @@ const hiCatalog = <String, String>{
       '{name} पुराने कोटेशन और इनवॉइस पर बना रहेगा।',
   '{number}, {amount}, {client}. It gets its final invoice number and moves to Pending.': '{number}, {amount}, {client}। इसे अंतिम इनवॉइस संख्या मिलेगी और यह लंबित हो जाएगा।',
   '{number}, {amount}, {client}. It is cancelled and its stock is returned.': '{number}, {amount}, {client}। यह रद्द हो जाएगा और इसका स्टॉक लौटा दिया जाएगा।',
-  '{number}, {amount}, {client}. It is marked as sent and moves to Pending.':
-      '{number}, {amount}, {client}। यह भेजा गया दर्ज होगा और लंबित हो जाएगा।',
+  '{number}, {amount}, {client}. It is emailed to the client and moves to Pending.': '{number}, {amount}, {client}। यह ग्राहक को ईमेल किया जाएगा और लंबित हो जाएगा।',
   '{number}, {amount}, {client}. Paid on {date} by {method}. It is recorded in Payments Received.': '{number}, {amount}, {client}। {date} को {method} से भुगतान। यह प्राप्त भुगतान बही में दर्ज होगा।',
 };

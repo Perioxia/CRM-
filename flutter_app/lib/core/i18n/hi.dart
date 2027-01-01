@@ -200,6 +200,21 @@ const hi = <String, String>{
       'लाइन दर से अपने आप (बदलने के लिए संपादित करें)',
   'Discount (₹)': 'छूट (₹)',
   'Discount': 'छूट',
+  'Invoice sent': 'इनवॉइस भेज दिया गया',
+  'Failed to send invoice': 'इनवॉइस नहीं भेजा जा सका',
+  'Marked as paid & recorded in ledger':
+      'भुगतान हुआ दर्ज किया गया और लेजर में जोड़ा गया',
+  'Failed to mark as paid': 'भुगतान दर्ज नहीं हो सका',
+  'This client has no email address. Add one to the client and try again.': 'इस ग्राहक का कोई ईमेल पता नहीं है। ग्राहक में ईमेल जोड़ें और फिर कोशिश करें।',
+  'Email is not set up on this server, so nothing was sent.':
+      'इस सर्वर पर ईमेल सेट अप नहीं है, इसलिए कुछ नहीं भेजा गया।',
+  'The email could not be sent. Please try again.':
+      'ईमेल नहीं भेजा जा सका। कृपया फिर कोशिश करें।',
+  'This invoice is already paid': 'इस इनवॉइस का भुगतान पहले ही हो चुका है',
+  'This invoice is cancelled': 'यह इनवॉइस रद्द है',
+  'This invoice has not been sent yet': 'यह इनवॉइस अभी भेजा नहीं गया है',
+  'This invoice is still a draft. Approve or send it first.':
+      'यह इनवॉइस अभी ड्राफ़्ट है। पहले इसे स्वीकृत करें या भेजें।',
   'Order Memo': 'ऑर्डर नोट',
   'Specify order details or special requests...':
       'ऑर्डर विवरण या विशेष अनुरोध लिखें...',

@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import api from '../../../../services/api';
+import { useT } from '../../../../contexts/LocaleContext';
 import InvoiceGstSummary from '../../../../components/invoices/InvoiceGstSummary';
 import ShareLinkControls from '../../../../components/portal/ShareLinkControls';
 import {
@@ -22,8 +23,8 @@ import {
 } from 'lucide-react';
 
 export default function InvoiceDetailPage() {
-    const router = useRouter();
     const params = useParams();
+    const t = useT();
     const [loading, setLoading] = useState(true);
     const [invoice, setInvoice] = useState(null);
     const [actionLoading, setActionLoading] = useState(false);
@@ -116,9 +117,12 @@ export default function InvoiceDetailPage() {
         setActionLoading(true);
         try {
             await api.post(`/purchase/invoices/${invoice.db_id}/send`);
-            alert('Invoice sent');
-            router.refresh();
-        } catch { alert('Failed'); }
+            alert(t('Invoice sent'));
+            window.location.reload();
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            alert(t(typeof detail === 'string' ? detail : 'Failed to send invoice'));
+        }
         finally { setActionLoading(false); }
     };
 
@@ -132,10 +136,12 @@ export default function InvoiceDetailPage() {
             });
             await api.post(`/purchase/invoices/${invoice.db_id}/mark-paid?${params.toString()}`);
             setShowPaymentModal(false);
-            alert('Marked as paid & recorded in ledger');
-            router.refresh();
+            alert(t('Marked as paid & recorded in ledger'));
             window.location.reload();
-        } catch { alert('Failed to mark as paid'); }
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            alert(t(typeof detail === 'string' ? detail : 'Failed to mark as paid'));
+        }
         finally { setActionLoading(false); }
     };
 

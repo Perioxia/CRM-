@@ -109,8 +109,8 @@ class _Actions extends ConsumerWidget {
       context,
       title: 'Send invoice?',
       message: context.t(
-        '{number}, {amount}, {client}. It is marked as sent and moves to '
-        'Pending.',
+        '{number}, {amount}, {client}. It is emailed to the client and moves '
+        'to Pending.',
         _args(context),
       ),
       action: 'Send',

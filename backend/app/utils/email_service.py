@@ -19,7 +19,7 @@ from app.config import settings
 logger = logging.getLogger("uvicorn.error")
 
 
-def _is_configured() -> bool:
+def is_configured() -> bool:
     """Check if SMTP settings are present."""
     return bool(settings.SMTP_HOST and settings.SMTP_PORT and settings.SMTP_USER and settings.SMTP_PASSWORD)
 
@@ -30,7 +30,7 @@ def send_email(to_email: str, subject: str, html_content: str) -> bool:
     Never raises — logs errors and returns False so the calling endpoint
     continues normally.
     """
-    if not _is_configured():
+    if not is_configured():
         logger.warning("[EMAIL] SMTP not configured — skipping email to %s", to_email)
         return False
 
@@ -81,7 +81,7 @@ def send_email_with_attachments(
 
     Returns True on success, False on failure.
     """
-    if not _is_configured():
+    if not is_configured():
         logger.warning("[EMAIL] SMTP not configured — skipping email to %s", to_email)
         return False
 
