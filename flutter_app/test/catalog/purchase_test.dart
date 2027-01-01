@@ -154,6 +154,20 @@ void main() {
     });
   }
 
+  for (final status in const ['Pending', 'Overdue']) {
+    testWidgets('an approved $status invoice can be emailed', (tester) async {
+      final server = CatalogServer()
+        ..on('GET $_doc', _invoiceWith(status))
+        ..on('POST $_doc/send', {'message': 'Emailed'});
+      await open(tester, server, AppRole.purchase, '/purchase-invoice/1');
+      await tapOn(tester, find.text('Send to client'));
+      expect(find.textContaining('moves to Pending'), findsNothing);
+      await tapOn(tester, inDialog('Send'));
+      expect(server.writes.single.path, '$_doc/send');
+      expect(find.text('Emailed'), findsOneWidget);
+    });
+  }
+
   testWidgets('mark paid sends date, method and reference once', (
     tester,
   ) async {

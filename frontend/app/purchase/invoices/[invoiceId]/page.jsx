@@ -126,6 +126,18 @@ export default function InvoiceDetailPage() {
         finally { setActionLoading(false); }
     };
 
+    const handleReminder = async () => {
+        setActionLoading(true);
+        try {
+            await api.post(`/purchase/invoices/${invoice.db_id}/send-reminder`);
+            alert(t('Payment reminder sent'));
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            alert(t(typeof detail === 'string' ? detail : 'Failed to send reminder'));
+        }
+        finally { setActionLoading(false); }
+    };
+
     const handleMarkPaid = async () => {
         setActionLoading(true);
         try {
@@ -147,7 +159,7 @@ export default function InvoiceDetailPage() {
 
     if (loading) return <DetailSkeleton />;
 
-    const isPending = invoice.status === 'Pending' || invoice.status === 'Sent';
+    const isOpen = ['Pending', 'Sent', 'Overdue'].includes(invoice.status);
     const isDraft = invoice.status === 'Draft';
 
     return (
@@ -276,29 +288,37 @@ export default function InvoiceDetailPage() {
                     </div>
 
                     {/* Approval Controls */}
-                    {(isPending || isDraft) && (
+                    {(isOpen || isDraft) && (
                         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-                            <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">Actions</h3>
+                            <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">{t('Actions')}</h3>
                             <div className="space-y-3">
-                                {isDraft && (
-                                    <button
-                                        onClick={handleSend}
-                                        disabled={actionLoading}
-                                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
-                                    >
-                                        <Send size={18} />
-                                        Send Invoice
-                                    </button>
-                                )}
-                                {isPending && (
-                                    <button
-                                        onClick={() => setShowPaymentModal(true)}
-                                        disabled={actionLoading}
-                                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
-                                    >
-                                        <CreditCard size={18} />
-                                        Mark as Paid
-                                    </button>
+                                <button
+                                    onClick={handleSend}
+                                    disabled={actionLoading}
+                                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                                >
+                                    <Send size={18} />
+                                    {t('Send Invoice')}
+                                </button>
+                                {isOpen && (
+                                    <>
+                                        <button
+                                            onClick={() => setShowPaymentModal(true)}
+                                            disabled={actionLoading}
+                                            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                                        >
+                                            <CreditCard size={18} />
+                                            {t('Mark as Paid')}
+                                        </button>
+                                        <button
+                                            onClick={handleReminder}
+                                            disabled={actionLoading}
+                                            className="btn btn-secondary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+                                        >
+                                            <Clock size={18} />
+                                            {t('Send Reminder')}
+                                        </button>
+                                    </>
                                 )}
                             </div>
                         </div>

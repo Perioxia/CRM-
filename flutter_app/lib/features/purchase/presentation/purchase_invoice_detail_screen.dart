@@ -109,8 +109,10 @@ class _Actions extends ConsumerWidget {
       context,
       title: 'Send invoice?',
       message: context.t(
-        '{number}, {amount}, {client}. It is emailed to the client and moves '
-        'to Pending.',
+        invoice.status == 'Draft'
+            ? '{number}, {amount}, {client}. It is emailed to the client and '
+                  'moves to Pending.'
+            : '{number}, {amount}, {client}. It is emailed to the client.',
         _args(context),
       ),
       action: 'Send',
@@ -211,6 +213,12 @@ class _Actions extends ConsumerWidget {
                 onPressed: enabled ? () => _markPaid(context, ref, run) : null,
                 icon: const Icon(Icons.paid_outlined, size: 20),
                 label: Text(context.t('Mark paid')),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: enabled ? () => _send(context, ref, run) : null,
+                icon: const Icon(Icons.send_outlined, size: 20),
+                label: Text(context.t('Send to client')),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
