@@ -208,7 +208,7 @@ class InvoiceDoc {
 
   /// The states the server can still collect money for.
   bool get isPayable =>
-      const {'Draft', 'Pending', 'Overdue'}.contains(status) && total > 0;
+      const {'Pending', 'Overdue'}.contains(status) && total > 0;
 }
 
 /// `/api/purchase/sales/{id}`.

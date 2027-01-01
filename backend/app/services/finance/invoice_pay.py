@@ -12,7 +12,8 @@ from app.models.finance.invoice import Invoice
 from app.models.finance.ledger import LedgerEntry
 from app.models.sales.client import Client
 
-_PAYABLE = {InvoiceStatus.DRAFT.value, InvoiceStatus.PENDING.value, InvoiceStatus.OVERDUE.value}
+# A draft waits for Purchase to approve it, so nothing is due on it yet.
+_PAYABLE = {InvoiceStatus.PENDING.value, InvoiceStatus.OVERDUE.value}
 
 
 def _status(invoice: Invoice) -> str:
@@ -142,7 +143,7 @@ def complete_stub_pay(db: Session, pay_token: str) -> Invoice:
     if invoice is None or not is_test_payment_url(invoice.payment_url):
         raise HTTPException(status_code=404, detail="not found")
     db.refresh(invoice, with_for_update=True)
-    if _status(invoice) == InvoiceStatus.CANCELLED.value:
+    if _status(invoice) != InvoiceStatus.PAID.value and not invoice_is_payable(invoice):
         raise HTTPException(status_code=400, detail="Invoice is not payable")
     invoice = mark_invoice_paid(db, invoice, method="stub", reference=pay_token)
     db.commit()

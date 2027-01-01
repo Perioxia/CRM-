@@ -81,6 +81,8 @@ def test_portal_pay_invoice_stub_and_complete(client, db):
         "items": [{"description": "Job", "quantity": 1, "unit_price": 200}],
     }).json()
     iid = inv["id"]
+    db.query(Invoice).filter(Invoice.id == iid).update({"status": InvoiceStatus.PENDING})
+    db.commit()
     token = client.post(f"/api/invoices/{iid}/share").json()["token"]
     _clear_auth(client)
     public = client.get(f"/api/portal/invoices/{token}")

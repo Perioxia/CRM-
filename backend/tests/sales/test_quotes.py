@@ -94,6 +94,8 @@ def test_payment_link_after_accept(client, db):
     invoice_id = client.post(
         f"/api/sales-orders/{client.post(f'/api/quotes/{qid}/accept').json()['sales_order_id']}/invoice"
     ).json()["invoice_id"]
+    assert client.post(f"/api/invoices/{invoice_id}/payment-link").status_code == 400  # not approved yet
+    assert client.post(f"/api/purchase/sales/{invoice_id}/approve").status_code == 200
     link = client.post(f"/api/invoices/{invoice_id}/payment-link")
     assert link.status_code == 200, link.text
     url = link.json()["payment_url"]
