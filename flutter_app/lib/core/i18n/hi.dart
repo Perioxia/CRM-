@@ -199,6 +199,7 @@ const hi = <String, String>{
   'Auto from line rates (edit to override)':
       'लाइन दर से अपने आप (बदलने के लिए संपादित करें)',
   'Discount (₹)': 'छूट (₹)',
+  'Discount': 'छूट',
   'Order Memo': 'ऑर्डर नोट',
   'Specify order details or special requests...':
       'ऑर्डर विवरण या विशेष अनुरोध लिखें...',

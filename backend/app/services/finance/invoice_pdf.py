@@ -82,6 +82,7 @@ def build_invoice_pdf(db: Session, invoice: Invoice) -> bytes:
         f"SGST {_money(invoice.sgst)}",
         f"IGST {_money(invoice.igst)}",
         f"Tax {_money(invoice.tax)}",
+        *([f"Discount {_money(invoice.discount)}"] if invoice.discount else []),
         f"Total {_money(invoice.total)}",
     ])
     if invoice.irn:

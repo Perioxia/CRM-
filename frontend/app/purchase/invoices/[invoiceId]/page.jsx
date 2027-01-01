@@ -69,6 +69,7 @@ export default function InvoiceDetailPage() {
                     amount: fmt(d.total),
                     subtotal: fmt(d.subtotal),
                     tax: fmt(d.tax),
+                    discount: Number(d.discount) ? fmt(d.discount) : null,
                     cgst: fmt(d.cgst),
                     sgst: fmt(d.sgst),
                     igst: fmt(d.igst),

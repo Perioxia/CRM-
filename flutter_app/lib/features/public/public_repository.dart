@@ -78,6 +78,7 @@ class PublicDocument {
     required this.items,
     required this.subtotal,
     required this.tax,
+    this.discount = 0,
     required this.cgst,
     required this.sgst,
     required this.igst,
@@ -109,6 +110,7 @@ class PublicDocument {
     ],
     subtotal: _key<num>(json, 'subtotal'),
     tax: _key<num>(json, 'tax'),
+    discount: quote ? 0 : _key<num>(json, 'discount'),
     cgst: _key<num>(json, 'cgst'),
     sgst: _key<num>(json, 'sgst'),
     igst: _key<num>(json, 'igst'),
@@ -133,6 +135,7 @@ class PublicDocument {
   final List<PublicLine> items;
   final num subtotal;
   final num tax;
+  final num discount;
   final num cgst;
   final num sgst;
   final num igst;

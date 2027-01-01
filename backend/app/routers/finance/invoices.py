@@ -419,6 +419,7 @@ def get_invoice(
         "total": float(invoice.total or 0),
         "subtotal": float(invoice.subtotal or 0),
         "tax": float(invoice.tax or 0),
+        "discount": float(invoice.discount or 0),
         "cgst": float(invoice.cgst or 0),
         "sgst": float(invoice.sgst or 0),
         "igst": float(invoice.igst or 0),

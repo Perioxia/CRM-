@@ -513,6 +513,7 @@ def get_invoice_detail(
         ],
         "subtotal": invoice.subtotal,
         "tax": invoice.tax,
+        "discount": invoice.discount,
         "cgst": invoice.cgst,
         "sgst": invoice.sgst,
         "igst": invoice.igst,
