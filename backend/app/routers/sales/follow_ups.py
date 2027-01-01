@@ -75,6 +75,10 @@ class FollowUpRescheduleBody(BaseModel):
     reason: Optional[str] = None
 
 
+def _lead_label(lead: Lead) -> str:
+    return f"{lead.name} - {lead.company}" if lead.company else lead.name
+
+
 def _parse_ymd_date(value: str, field_name: str):
     try:
         return datetime.strptime(value, "%Y-%m-%d").date()
@@ -118,7 +122,7 @@ def list_follow_ups(
     result = []
     for fu in follow_ups:
         lead = leads.get(fu.lead_id)
-        lead_name = f"{lead.name} - {lead.company}" if lead else "Unknown Lead"
+        lead_name = _lead_label(lead) if lead else "Unknown Lead"
         result.append({
             "id": fu.id,
             "lead_id": fu.lead_id,
@@ -155,6 +159,7 @@ def get_todays_follow_ups(
         lead = leads.get(fu.lead_id)
         result.append({
             "id": fu.id,
+            "lead_id": fu.lead_id,
             "lead_name": lead.name if lead else "Unknown",
             "company": lead.company if lead else "",
             "time": fu.scheduled_time.strftime("%I:%M %p") if fu.scheduled_time else "No time set",
@@ -193,6 +198,7 @@ def get_overdue_follow_ups(
         days_overdue = (today - fu.scheduled_date).days if fu.scheduled_date else 0
         result.append({
             "id": fu.id,
+            "lead_id": fu.lead_id,
             "lead_name": lead.name if lead else "Unknown",
             "company": lead.company if lead else "",
             "scheduled_date": fu.scheduled_date.strftime("%Y-%m-%d") if fu.scheduled_date else None,
@@ -225,7 +231,7 @@ def get_follow_up(
     return {
         "id": fu.id,
         "lead_id": fu.lead_id,
-        "lead_name": f"{lead.name} - {lead.company}" if lead else "Unknown",
+        "lead_name": _lead_label(lead) if lead else "Unknown",
         "scheduled_date": fu.scheduled_date.strftime("%Y-%m-%d") if fu.scheduled_date else None,
         "scheduled_time": fu.scheduled_time.strftime("%I:%M %p") if fu.scheduled_time else None,
         "status": fu.status,
