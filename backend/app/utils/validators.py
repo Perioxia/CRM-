@@ -31,16 +31,17 @@ def ensure_one_manager_per_team(db: Session, team_id: int, exclude_user_id: int 
             detail=f"Conflict: '{team_name}' already has an active manager. A team can only have one manager."
         )
 
-def validate_manager_constraints_for_user(db: Session, user: User, target_role: str, target_team_id: int = None):
+def validate_manager_constraints_for_user(
+    db: Session, user: User, target_role: str, target_team_id: int = None, leaving: frozenset = frozenset()
+):
     """
     Verifies that promoting a user to 'manager', or adding a new team to an existing manager,
     won't violate the 1-manager-per-team constraint across their various memberships.
     """
-    target_role_str = str(target_role) if hasattr(target_role, "value") else target_role
-    if target_role_str != "manager":
+    if getattr(target_role, "value", target_role) != "manager":
         return
         
-    team_ids_to_check = {m.team_id for m in getattr(user, "team_memberships", [])}
+    team_ids_to_check = {m.team_id for m in getattr(user, "team_memberships", [])} - leaving
     if target_team_id:
         team_ids_to_check.add(target_team_id)
         

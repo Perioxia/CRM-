@@ -23,7 +23,7 @@ from app.models.core.invite import Invite, InviteStatus
 from app.models.core.company_settings import CompanySettings
 from app.models.core.company import Company
 from app.services.auth import account_deletion
-from app.services.company import team_deletion
+from app.services.company import team_deletion, team_members
 from app.utils.email_service import send_invite_email
 from app.schemas.admin import (
     DashboardResponse,
@@ -248,17 +248,24 @@ def update_user(
     before_state = {"role": user.role, "team_id": user.team_id, "status": user.status}
     
     target_role = body.role if body.role is not None else user.role
-    target_team = body.team_id if body.team_id is not None else user.team_id
-    if target_team is not None and target_team <= 0:
-        target_team = None
+    target_team = user.team_id
+    if body.team_id is not None:
+        target_team = body.team_id if body.team_id > 0 else None
 
+    memberships = team_members.team_ids_of(db, user)
+    leaving = frozenset()
     joining_team = False
-    if body.team_id is not None and target_team:
-        if not apply_company_scope(db.query(Team), Team, current_user).filter(Team.id == target_team).first():
+    if body.team_id is not None:
+        if target_team and not apply_company_scope(db.query(Team), Team, current_user).filter(Team.id == target_team).first():
             raise HTTPException(status_code=404, detail="Team not found")
-        joining_team = not db.query(TeamMembership).filter(
-            TeamMembership.user_id == user.id, TeamMembership.team_id == target_team
-        ).first()
+        if target_team != user.team_id or body.from_team_id:
+            if target_team is None:
+                leaving = frozenset(memberships)
+            else:
+                from_team = body.from_team_id or user.team_id
+                if from_team and from_team != target_team:
+                    leaving = frozenset({from_team}) & memberships
+        joining_team = bool(target_team) and target_team not in memberships
 
     new_status = None
     if body.status is not None:
@@ -272,16 +279,19 @@ def update_user(
         raise HTTPException(status_code=400, detail=LAST_ADMIN_DETAIL)
 
     # 1-Manager-Per-Team Constraint
-    validate_manager_constraints_for_user(db, user, target_role, target_team)
-    if joining_team and target_role == "manager":
-        ensure_one_manager_per_team(db, target_team, exclude_user_id=user.id)
-    
+    validate_manager_constraints_for_user(db, user, target_role, target_team, leaving=leaving)
+
+    moved = body.team_id is not None and (joining_team or bool(leaving) or target_team != user.team_id)
     if body.role is not None:
         user.role = body.role
     if body.team_id is not None:
         user.team_id = target_team
+    for team_id in leaving:
+        team_members.leave_team(db, user, team_id)
     if joining_team:
         db.add(TeamMembership(company_id=user.company_id, team_id=target_team, user_id=user.id))
+    if moved and body.manager_id is None:
+        team_members.report_to_team_manager(db, user, target_team)
     if new_status is not None:
         user.status = new_status
         user.is_active = new_status != UserStatus.DISABLED
@@ -671,17 +681,7 @@ def remove_team_member(
         after_value={"user_id": user_id, "team_id": None}
     )
     
-    db.delete(membership)
-
-    # Legacy compatibility: if primary team was this one, pick another membership (if any) else null.
-    if user.team_id == team_id:
-        next_membership = (
-            apply_company_scope(db.query(TeamMembership), TeamMembership, current_user)
-            .filter(TeamMembership.user_id == user_id)
-            .order_by(TeamMembership.id.desc())
-            .first()
-        )
-        user.team_id = next_membership.team_id if next_membership else None
+    team_members.leave_team(db, user, team_id)
     db.commit()
     
     return {"message": f"{user.full_name} removed from {team.name}"}
@@ -1374,18 +1374,19 @@ def approve_transfer_request(
         raise HTTPException(status_code=404, detail="Target user not found")
     
     old_team_id = target_user.team_id
+    memberships = team_members.team_ids_of(db, target_user)
+    from_team = request.current_team_id or old_team_id
+    joining_team = request.target_team_id not in memberships
+    if joining_team and target_user.role == "manager":
+        ensure_one_manager_per_team(db, request.target_team_id, exclude_user_id=target_user.id)
+
     target_user.team_id = request.target_team_id
-    
-    # Add membership in new team (multi-team aware)
-    existing_membership = db.query(TeamMembership).filter(
-        TeamMembership.user_id == target_user.id, TeamMembership.team_id == request.target_team_id
-    ).first()
-    if not existing_membership:
-        if target_user.role == "manager":
-            ensure_one_manager_per_team(db, request.target_team_id, exclude_user_id=target_user.id)
-            
+    if from_team and from_team != request.target_team_id and from_team in memberships:
+        team_members.leave_team(db, target_user, from_team)
+    if joining_team:
         db.add(TeamMembership(company_id=target_user.company_id, team_id=request.target_team_id, user_id=target_user.id))
-    
+    team_members.report_to_team_manager(db, target_user, request.target_team_id)
+
     # Update request status
     request.status = TransferRequestStatus.APPROVED
     request.admin_comment = update.admin_comment

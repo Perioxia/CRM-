@@ -45,13 +45,13 @@ def test_choosing_a_primary_team_joins_it(db, client):
     assert db.get(User, rep.id).team_id == team.id
 
 
-def test_clearing_the_primary_team_keeps_memberships(db, client):
+def test_choosing_no_team_leaves_the_team(db, client):
     _, rep, team = _setup(db, client)
     _put(client, rep, team_id=team.id)
 
     assert _put(client, rep, team_id=0).status_code == 200
 
-    assert _teams_of(db, rep.id) == [team.id]
+    assert _teams_of(db, rep.id) == []
     assert db.get(User, rep.id).team_id is None
 
 

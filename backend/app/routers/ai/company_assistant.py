@@ -25,7 +25,7 @@ from app.models.sales.ai_conversation import AIConversation
 from app.models.sales.lead import Lead
 from app.models.sales.client import Client
 from app.models.sales.task import Task
-from app.services.company import team_deletion
+from app.services.company import team_deletion, team_members
 from app.models.finance.invoice import Invoice
 from app.models.finance.ledger import LedgerEntry
 from app.routers.finance.ledgers import ALL_LEDGERS, get_ledger_columns
@@ -838,12 +838,7 @@ def _remove_member(db: Session, current_user: User, team_id: int, user_id: int) 
         return {"message": "not_a_member", "team_id": team_id, "user_id": user_id}
 
     before_primary = target.team_id
-    db.delete(membership)
-    if target.team_id == team_id:
-        next_membership = apply_company_scope(db.query(TeamMembership), TeamMembership, current_user).filter(
-            TeamMembership.user_id == user_id
-        ).order_by(TeamMembership.id.desc()).first()
-        target.team_id = next_membership.team_id if next_membership else None
+    team_members.leave_team(db, target, team_id)
 
     _audit(
         db,

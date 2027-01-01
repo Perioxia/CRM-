@@ -74,6 +74,7 @@ class UserUpdateRequest(BaseModel):
     full_name: Optional[str] = None
     role: Optional[RoleName] = None
     team_id: Optional[int] = None
+    from_team_id: Optional[int] = None  # with team_id: which team is being left, if not the primary one
     manager_id: Optional[int] = None
     status: Optional[str] = None
     twilio_phone_number: Optional[str] = None
