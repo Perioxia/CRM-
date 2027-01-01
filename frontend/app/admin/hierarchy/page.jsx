@@ -57,10 +57,13 @@ export default function AdminHierarchyPage() {
     const confirmReassign = async () => {
         try {
             const selectedTeamObj = hierarchy.find(t => t.id === Number(targetTeam));
-            await api.put(`/admin/users/${selectedMember.user_id || selectedMember.id}`, {
+            const memberId = selectedMember.user_id || selectedMember.id;
+            await api.put(`/admin/users/${memberId}`, {
                 team_id: targetTeam,
                 manager_id: targetManager || undefined
             });
+            const from = hierarchy.find(t => t.name === selectedMember.currentTeam);
+            await api.delete(`/admin/teams/${from.id}/members/${memberId}`);
             fetchHierarchy();
             setShowReassignModal(false);
             setSelectedMember(null);

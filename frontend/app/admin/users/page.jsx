@@ -261,7 +261,7 @@ export default function AdminUsersPage() {
                                     <td className="px-4 py-2.5">
                                         <select
                                             value={teams.find(t => t.name === user.team)?.id || ''}
-                                            onChange={(e) => handleUpdateUser(user.rawId, { team_id: e.target.value })}
+                                            onChange={(e) => handleUpdateUser(user.rawId, { team_id: Number(e.target.value) })}
                                             className="bg-transparent border-none text-[10px] font-medium focus:ring-0 p-0 cursor-pointer max-w-[100px] truncate"
                                         >
                                             <option value="">No Team</option>

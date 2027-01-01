@@ -75,8 +75,8 @@ class CompanyAdminRepository {
   Future<AdminUserDetail> user(int id) async =>
       AdminUserDetail.fromJson(await _get(ApiEndpoints.adminUser(id)));
 
-  /// The server fails on a user without a team unless `team_id` is sent, so it
-  /// always is; 0 means no team.
+  /// `team_id` is always sent; 0 means no team. A team given here is also
+  /// joined.
   Future<void> updateUser(int id, {required int? teamId, String? role}) async {
     await _api.put(
       ApiEndpoints.adminUser(id),
