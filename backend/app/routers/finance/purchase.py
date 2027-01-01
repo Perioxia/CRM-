@@ -193,7 +193,9 @@ def list_sales_for_approval(
     if status:
         query = query.filter(Invoice.status == status.title())
     else:
-        query = query.filter(Invoice.status.in_([InvoiceStatus.DRAFT, InvoiceStatus.PENDING, InvoiceStatus.CANCELLED]))
+        query = query.filter(Invoice.status.in_(
+            [InvoiceStatus.DRAFT, InvoiceStatus.PENDING, InvoiceStatus.OVERDUE, InvoiceStatus.CANCELLED]
+        ))
     
     total = query.count()
     invoices = query.order_by(Invoice.created_at.desc()).offset(skip).limit(limit).all()

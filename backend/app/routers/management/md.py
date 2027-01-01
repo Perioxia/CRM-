@@ -188,7 +188,7 @@ def get_md_revenue(
     d60_ago = start_of_today - timedelta(days=60)
     
     total_revenue = inv_q.filter(Invoice.status == "Paid").with_entities(func.sum(Invoice.total)).scalar() or 0
-    outstanding = inv_q.filter(Invoice.status.in_(["Pending", "Sent"])).with_entities(func.sum(Invoice.total)).scalar() or 0
+    outstanding = inv_q.filter(Invoice.status.in_(["Pending", "Sent", "Overdue"])).with_entities(func.sum(Invoice.total)).scalar() or 0
     
     recent_rev = inv_q.filter(Invoice.status == "Paid", Invoice.created_at >= d30_ago).with_entities(func.sum(Invoice.total)).scalar() or 0
     prev_rev = inv_q.filter(Invoice.status == "Paid", Invoice.created_at >= d60_ago, Invoice.created_at < d30_ago).with_entities(func.sum(Invoice.total)).scalar() or 0
