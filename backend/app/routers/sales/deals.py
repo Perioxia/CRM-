@@ -23,6 +23,7 @@ from app.services.sales.pipeline_seed import attach_default_stages, ensure_defau
 from app.services.sales.custom_fields import get_values_map, set_values
 from app.services.sales.lead_access import ensure_can_work_lead_id
 from app.services.sales.lead_ownership import user_on_team
+from app.services.sales.record_access import ensure_can_view_deal
 from app.services.sales.deal_views import apply_deal_view
 from app.services.sales.deal_next_activity import (
     NextActivityRequired,
@@ -155,20 +156,6 @@ def _ensure_owner_and_team_change(db: Session, current_user: User, deal: Deal, d
         assignee = db.query(User).filter(User.id == owner).first()
         if assignee is None or not user_on_team(db, assignee, team_id):
             raise HTTPException(status_code=403, detail="Cannot assign a deal outside its team")
-
-
-def _ensure_deal_row_access(deal: Deal, current_user: User, active_team_id: Optional[int]) -> None:
-    """Mirror leads.py get_lead's role check on by-id access."""
-    role = _role(current_user)
-    if role == "sales":
-        own_or_open = (deal.assigned_to_id == current_user.id) or (
-            deal.assigned_to_id is None and deal.team_id == active_team_id
-        )
-        if not own_or_open:
-            raise HTTPException(status_code=403, detail="You do not have access to this deal")
-    elif role == "manager":
-        if active_team_id is None or deal.team_id != active_team_id:
-            raise HTTPException(status_code=403, detail="You do not have access to this team's deal")
 
 
 def _get_stage(db: Session, current_user: User, stage_id: int) -> Optional[PipelineStage]:
@@ -321,18 +308,20 @@ def get_deal(deal_id: int, db: Session = Depends(get_db),
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
-    _ensure_deal_row_access(deal, current_user, active_team_id)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     stage = _get_stage(db, current_user, deal.stage_id)
     return _serialize_deal(deal, stage, db)
 
 
 @router.get("/{deal_id:int}/score")
 def get_deal_score(deal_id: int, db: Session = Depends(get_db),
-                   current_user: User = Depends(get_current_user)):
+                   current_user: User = Depends(get_current_user),
+                   active_team_id: Optional[int] = Depends(get_active_team_id)):
     deal = apply_company_scope(db.query(Deal), Deal, current_user).filter(Deal.id == deal_id).first()
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     result = score_entity(deal, active_rules(db, deal.company_id, "deal"))
     return {
         "score": result["total"],
@@ -343,11 +332,13 @@ def get_deal_score(deal_id: int, db: Session = Depends(get_db),
 
 @router.get("/{deal_id:int}/prediction")
 def get_deal_prediction(deal_id: int, db: Session = Depends(get_db),
-                        current_user: User = Depends(get_current_user)):
+                        current_user: User = Depends(get_current_user),
+                        active_team_id: Optional[int] = Depends(get_active_team_id)):
     deal = apply_company_scope(db.query(Deal), Deal, current_user).filter(Deal.id == deal_id).first()
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     return predict_deal(db, deal)
 
 
@@ -359,7 +350,7 @@ def update_deal(deal_id: int, payload: DealUpdate, db: Session = Depends(get_db)
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
-    _ensure_deal_row_access(deal, current_user, active_team_id)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     data = payload.model_dump(exclude_unset=True)
     custom_fields = data.pop("custom_fields", None)
     if "amount" in data and data["amount"] is not None and data["amount"] < 0:
@@ -401,7 +392,7 @@ def delete_deal(deal_id: int, db: Session = Depends(get_db),
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
-    _ensure_deal_row_access(deal, current_user, active_team_id)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     log_activity(db, user=current_user, action="deleted", entity_type="deal",
                  entity_id=deal.id, entity_name=deal.title)
     db.delete(deal)
@@ -417,7 +408,7 @@ def move_deal_stage(deal_id: int, payload: DealStageUpdate, db: Session = Depend
     if deal is None:
         raise HTTPException(status_code=404, detail="Deal not found")
     ensure_company_access(deal, current_user)
-    _ensure_deal_row_access(deal, current_user, active_team_id)
+    ensure_can_view_deal(deal, current_user, active_team_id)
     stage = _get_stage(db, current_user, payload.stage_id)
     if stage is None or stage.pipeline_id != deal.pipeline_id:
         raise HTTPException(status_code=400, detail="stage does not belong to deal's pipeline")

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Query, Session
 from app.models.core.team_membership import TeamMembership
 from app.models.core.user import User
 from app.models.sales.client import Client
+from app.models.sales.deal import Deal
 from app.services.sales.lead_access import user_role
 from app.utils.dependencies import apply_company_scope
 
@@ -54,6 +55,18 @@ def can_view_client(client: Client, user: User, active_team_id: Optional[int]) -
 def ensure_can_view_client(client: Client, user: User, active_team_id: Optional[int]) -> None:
     if not can_view_client(client, user, active_team_id):
         raise HTTPException(status_code=403, detail="You do not have access to this client")
+
+
+def ensure_can_view_deal(deal: Deal, user: User, active_team_id: Optional[int]) -> None:
+    """Sales see their own deals and unclaimed deals on the active team; managers see the active team's."""
+    role = user_role(user)
+    if role == "sales":
+        own_or_open = deal.assigned_to_id == user.id or (deal.assigned_to_id is None and deal.team_id == active_team_id)
+        if not own_or_open:
+            raise HTTPException(status_code=403, detail="You do not have access to this deal")
+    elif role == "manager":
+        if active_team_id is None or deal.team_id != active_team_id:
+            raise HTTPException(status_code=403, detail="You do not have access to this team's deal")
 
 
 def scope_client_records(query: Query, model, user: User, active_team_id: Optional[int],
