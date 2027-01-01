@@ -18,7 +18,8 @@ from app.models.core.enums import InvoiceStatus
 from app.models.finance.ledger import LedgerEntry
 from app.utils.notify import send_notification, notify_role_users
 from app.services.finance.gst import compute_gst
-from app.services.sales.product_lines import rename_stock_out, return_stock
+from app.services.sales.price_books import validate_price_book_id
+from app.services.sales.product_lines import rename_stock_out, resolve_sale_lines, return_stock
 
 router = APIRouter()
 
@@ -32,12 +33,14 @@ PURCHASE_ROLES = {"purchase", "md", "admin"}
 class InvoiceItemCreate(BaseModel):
     description: str
     quantity: int = 1
-    unit_price: float = 0
+    unit_price: Optional[float] = None  # left out, a product line takes the product's price
     hsn: Optional[str] = None
+    product_id: Optional[int] = None
 
 class InvoiceCreate(BaseModel):
     client_id: int
     items: List[InvoiceItemCreate]
+    price_book_id: Optional[int] = None
     tax: Optional[float] = None
     discount: float = 0
     notes: Optional[str] = None
@@ -383,7 +386,7 @@ def create_invoice(
     for item in body.items:
         if item.quantity <= 0:
             raise HTTPException(status_code=400, detail="Quantity must be greater than zero for all line items")
-        if item.unit_price < 0:
+        if (item.unit_price or 0) < 0:
             raise HTTPException(status_code=400, detail="Unit price cannot be negative")
     
     # Validate client
@@ -394,20 +397,26 @@ def create_invoice(
     import uuid
     inv_number = f"DRAFT-{uuid.uuid4().hex[:8].upper()}"
     
-    # Calculate totals
-    subtotal = Decimal(0)
-    for item in body.items:
-        subtotal += Decimal(str(item.unit_price)) * item.quantity
-    
     settings = db.query(CompanySettings).filter(CompanySettings.company_id == current_user.company_id).first()
-    tax_rate = getattr(settings, "tax_rate", 18.0) if settings else 18.0
+    tax_rate = (getattr(settings, "tax_rate", None) if settings else None) or 18.0
+
+    # Purchase invoices take nothing out of stock, so a line never records a stock item.
     try:
+        validate_price_book_id(db, current_user.company_id, body.price_book_id)
+        lines = resolve_sale_lines(
+            db,
+            company_id=current_user.company_id,
+            items=body.items,
+            company_tax_rate=tax_rate,
+            price_book_id=body.price_book_id,
+        )
+        subtotal = sum((line.line_amount for line in lines), Decimal("0"))
         gst = compute_gst(
             subtotal=subtotal,
-            rate_percent=tax_rate or 18.0,
+            rate_percent=tax_rate,
             seller_gstin=getattr(settings, "gst_number", None) if settings else None,
             buyer_gstin=getattr(client, "gstin", None),
-            tax_override=body.tax,
+            tax_override=body.tax if body.tax is not None else sum(line.tax for line in lines),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -443,17 +452,19 @@ def create_invoice(
     db.flush()
     
     # Add line items
-    for item in body.items:
-        line = InvoiceItem(
+    for line in lines:
+        db.add(InvoiceItem(
             company_id=current_user.company_id,
             invoice_id=invoice.id,
-            description=item.description,
-            quantity=item.quantity,
-            unit_price=Decimal(str(item.unit_price)),
-            total=Decimal(str(item.unit_price)) * item.quantity,
-            hsn=(item.hsn or "").strip() or None,
-        )
-        db.add(line)
+            description=line.description,
+            quantity=line.quantity,
+            unit_price=line.unit_price,
+            total=line.line_amount,
+            hsn=line.hsn,
+            product_id=line.product_id,
+            tax_rate=line.tax_rate,
+            tax=line.tax,
+        ))
     
     db.commit()
     db.refresh(invoice)
