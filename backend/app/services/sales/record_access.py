@@ -69,6 +69,20 @@ def ensure_can_view_deal(deal: Deal, user: User, active_team_id: Optional[int]) 
             raise HTTPException(status_code=403, detail="You do not have access to this team's deal")
 
 
+def ensure_can_link(db: Session, user: User, active_team_id: Optional[int], *,
+                    client_id: Optional[int] = None, deal_id: Optional[int] = None) -> None:
+    """Pointing a record at a client or deal needs access to it.
+    An id outside the company is left to the caller's own check."""
+    if client_id is not None:
+        client = apply_company_scope(db.query(Client), Client, user).filter(Client.id == client_id).first()
+        if client is not None:
+            ensure_can_view_client(client, user, active_team_id)
+    if deal_id is not None:
+        deal = apply_company_scope(db.query(Deal), Deal, user).filter(Deal.id == deal_id).first()
+        if deal is not None:
+            ensure_can_view_deal(deal, user, active_team_id)
+
+
 def scope_client_records(query: Query, model, user: User, active_team_id: Optional[int],
                          include_client: bool = True) -> Query:
     """Invoices, quotes or sales orders: by who created them, and (except invoices) by whose client they are for."""

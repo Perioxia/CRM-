@@ -9,6 +9,7 @@ from app.database import get_db
 from app.utils.datetime_json import task_due_for_json
 from app.services.sales.lead_access import ensure_can_work_lead
 from app.services.sales.recycle import hide_deleted_lead_rows
+from app.services.sales.record_access import ensure_can_view_client, ensure_can_view_deal
 from app.utils.dependencies import get_current_user, apply_company_scope, ensure_company_access, get_active_team_id
 from app.models.core.user import User
 from app.models.core.team_membership import TeamMembership
@@ -470,10 +471,12 @@ def create_task(
         client = apply_company_scope(db.query(Client), Client, current_user).filter(Client.id == body.client_id).first()
         if not client:
             raise HTTPException(status_code=404, detail="Client not found")
+        ensure_can_view_client(client, current_user, active_team_id)
     if body.deal_id:
         deal = apply_company_scope(db.query(Deal), Deal, current_user).filter(Deal.id == body.deal_id).first()
         if not deal:
             raise HTTPException(status_code=404, detail="Deal not found")
+        ensure_can_view_deal(deal, current_user, active_team_id)
 
     new_task = Task(
         company_id=current_user.company_id,

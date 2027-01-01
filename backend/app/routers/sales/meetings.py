@@ -24,6 +24,7 @@ from app.services.sales.booking import (
     set_booking_config,
 )
 from app.services.sales.calendar_sync import sync_meeting_outbound
+from app.services.sales.record_access import ensure_can_link
 from app.services.sales.lead_access import ensure_can_work_lead_id
 from app.services.sales.recycle import hide_deleted_lead_rows
 from app.utils.audit import log_activity
@@ -287,6 +288,7 @@ def create_meeting(
         lead_id=payload.lead_id, client_id=payload.client_id, deal_id=payload.deal_id,
     )
     ensure_can_work_lead_id(db, current_user, active_team_id, payload.lead_id)
+    ensure_can_link(db, current_user, active_team_id, client_id=payload.client_id, deal_id=payload.deal_id)
     starts_at = parse_iso_datetime(payload.starts_at, "starts_at")
     if starts_at is None:
         raise HTTPException(status_code=400, detail="starts_at is required")
@@ -402,6 +404,8 @@ def update_meeting(
         )
         if data.get("lead_id") != meeting.lead_id:
             ensure_can_work_lead_id(db, current_user, active_team_id, data.get("lead_id"))
+        changed = {key: data.get(key) for key in ("client_id", "deal_id") if data.get(key) != getattr(meeting, key)}
+        ensure_can_link(db, current_user, active_team_id, **changed)
     if "starts_at" in data:
         parsed = parse_iso_datetime(data["starts_at"], "starts_at")
         if parsed is None:

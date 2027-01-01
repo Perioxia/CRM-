@@ -23,7 +23,7 @@ from app.services.sales.pipeline_seed import attach_default_stages, ensure_defau
 from app.services.sales.custom_fields import get_values_map, set_values
 from app.services.sales.lead_access import ensure_can_work_lead_id
 from app.services.sales.lead_ownership import user_on_team
-from app.services.sales.record_access import ensure_can_view_deal
+from app.services.sales.record_access import ensure_can_link, ensure_can_view_deal
 from app.services.sales.deal_views import apply_deal_view
 from app.services.sales.deal_next_activity import (
     NextActivityRequired,
@@ -212,6 +212,7 @@ def create_deal(payload: DealCreate, db: Session = Depends(get_db),
         lead_id=payload.lead_id, client_id=payload.client_id,
     )
     ensure_can_work_lead_id(db, current_user, active_team_id, payload.lead_id)
+    ensure_can_link(db, current_user, active_team_id, client_id=payload.client_id)
     assigned_to_id, team_id = _owner_and_team_for_new_deal(db, current_user, payload, active_team_id)
 
     pipeline_id = payload.pipeline_id
@@ -364,6 +365,8 @@ def update_deal(deal_id: int, payload: DealUpdate, db: Session = Depends(get_db)
     )
     if data.get("lead_id") != deal.lead_id:
         ensure_can_work_lead_id(db, current_user, active_team_id, data.get("lead_id"))
+    if data.get("client_id") != deal.client_id:
+        ensure_can_link(db, current_user, active_team_id, client_id=data.get("client_id"))
     if "assigned_to_id" in data or "team_id" in data:
         _ensure_owner_and_team_change(db, current_user, deal, data)
     for field, value in data.items():
