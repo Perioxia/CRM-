@@ -329,6 +329,8 @@ def list_meetings(
     deal_id: Optional[int] = Query(None),
     status_filter: Optional[str] = Query(None, alias="status"),
     bucket: Optional[str] = Query(None),
+    starts_from: Optional[str] = Query(None),
+    starts_before: Optional[str] = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
     db: Session = Depends(get_db),
@@ -347,6 +349,12 @@ def list_meetings(
     bucket_val = _normalize_bucket(bucket)
     if bucket_val:
         query = _apply_bucket_filter(query, bucket_val)
+    window_start = parse_iso_datetime(starts_from, "starts_from")
+    if window_start is not None:
+        query = query.filter(Meeting.starts_at >= window_start)
+    window_end = parse_iso_datetime(starts_before, "starts_before")
+    if window_end is not None:
+        query = query.filter(Meeting.starts_at < window_end)
     total = query.count()
     LeadForName = aliased(Lead)
     rows = (

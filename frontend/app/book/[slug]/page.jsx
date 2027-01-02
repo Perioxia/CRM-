@@ -8,6 +8,7 @@ export default function PublicBookingPage() {
   const [status, setStatus] = useState('loading');
   const [meta, setMeta] = useState({ headline: '', company_name: '', host_name: '', duration_minutes: 60 });
   const [error, setError] = useState('');
+  const [managePath, setManagePath] = useState('');
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -78,6 +79,7 @@ export default function PublicBookingPage() {
         setError('Could not book. Please try again.');
         return;
       }
+      setManagePath((await res.json()).manage_path || '');
       setStatus('success');
     } catch {
       setError('Could not book. Please try again.');
@@ -94,7 +96,10 @@ export default function PublicBookingPage() {
           <p className="text-sm text-red-600 text-center">This booking page is not available.</p>
         )}
         {status === 'success' && (
-          <p className="text-sm text-slate-700 text-center">Thanks. Your meeting is booked.</p>
+          <div className="space-y-2 text-center">
+            <p className="text-sm text-slate-700">Thanks. Your meeting is booked.</p>
+            {managePath && <a href={managePath} className="text-sm text-blue-600 underline">Change or cancel it</a>}
+          </div>
         )}
         {status === 'form' && (
           <form onSubmit={onSubmit} className="space-y-3">

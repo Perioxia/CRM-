@@ -8,6 +8,7 @@ import api from '../../services/api';
 import { leadsHomePath } from '../../lib/leadsPaths';
 import { useT } from '../../contexts/LocaleContext';
 import KPICard from '../shared/KPICard';
+import MonthCalendar, { dayKey, monthWindow } from './MonthCalendar';
 
 const EMPTY_SUMMARY = {
   today: 0,
@@ -72,6 +73,9 @@ export default function AppointmentsPage() {
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
   const [bucket, setBucket] = useState('all');
+  const [view, setView] = useState('list');
+  const [month, setMonth] = useState(() => new Date());
+  const [day, setDay] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -108,7 +112,14 @@ export default function AppointmentsPage() {
     try {
       const params = { limit: 100 };
       const selected = BUCKETS.find((b) => b.id === bucket);
-      if (selected?.bucket) params.bucket = selected.bucket;
+      if (view === 'calendar') {
+        const [from, before] = monthWindow(month);
+        params.starts_from = from.toISOString();
+        params.starts_before = before.toISOString();
+        params.limit = 500;
+      } else if (selected?.bucket) {
+        params.bucket = selected.bucket;
+      }
       const res = await api.get('/meetings', { params });
       if (reqId !== listReqId.current) return;
       const data = res.data || {};
@@ -120,7 +131,7 @@ export default function AppointmentsPage() {
     } finally {
       if (reqId === listReqId.current) setLoading(false);
     }
-  }, [bucket]);
+  }, [bucket, view, month]);
 
   const load = useCallback(async () => {
     await Promise.all([loadList(), loadSummary()]);
@@ -258,6 +269,9 @@ export default function AppointmentsPage() {
   };
 
   const kpiValue = (key) => summary[key] ?? 0;
+  const visible = view === 'calendar' && day
+    ? items.filter((row) => dayKey(new Date(row.starts_at)) === day)
+    : items;
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-page">
@@ -389,7 +403,33 @@ export default function AppointmentsPage() {
           </p>
         )}
 
-        <div className="flex bg-surface-elevated p-1 rounded-md border border-border w-fit flex-wrap">
+        <div className="flex bg-surface-elevated p-1 rounded-md border border-border w-fit">
+          {[['list', 'List'], ['calendar', 'Calendar']].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => { setView(id); setDay(null); }}
+              className={`px-3 py-1.5 rounded-[4px] text-[11px] font-black uppercase tracking-tight ${
+                view === id ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-secondary'
+              }`}
+            >
+              {t(label)}
+            </button>
+          ))}
+        </div>
+
+        {view === 'calendar' && (
+          <MonthCalendar
+            month={month}
+            meetings={items}
+            selected={day}
+            onSelect={setDay}
+            onMonth={(next) => { setMonth(next); setDay(null); }}
+          />
+        )}
+
+        <div className={`${view === 'list' ? 'flex' : 'hidden'} bg-surface-elevated p-1 rounded-md border border-border w-fit flex-wrap`}>
           {BUCKETS.map((chip) => (
             <button
               key={chip.id}
@@ -422,11 +462,11 @@ export default function AppointmentsPage() {
           </div>
         )}
 
-        {!loading && !error && items.length === 0 && (
+        {!loading && !error && visible.length === 0 && (
           <p className="py-12 text-center text-muted text-[13px] font-medium">{t('No appointments')}</p>
         )}
 
-        {!loading && !error && items.length > 0 && (
+        {!loading && !error && visible.length > 0 && (
           <div className="bg-surface rounded border border-border overflow-hidden shadow-sm">
             <div className="hidden lg:flex items-center gap-4 px-5 py-2.5 bg-surface-elevated/50 border-b border-border">
               <div className="w-[28%] text-[10px] font-black text-muted uppercase tracking-widest">{t('Subject')}</div>
@@ -436,7 +476,7 @@ export default function AppointmentsPage() {
               <div className="flex-1 text-[10px] font-black text-muted uppercase tracking-widest">{t('Actions')}</div>
             </div>
             <ul className="divide-y divide-border/50">
-              {items.map((row) => {
+              {visible.map((row) => {
                 const status = String(row.status || '').toLowerCase();
                 const pill = STATUS_PILL[status] || 'bg-surface-elevated text-muted';
                 const canAct = status === 'scheduled';

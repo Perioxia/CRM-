@@ -1,6 +1,9 @@
 """Public meeting booking config and ingest."""
 from __future__ import annotations
 
+import hashlib
+import hmac
+import html
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -9,6 +12,7 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.config import settings as app_settings
 from app.models.core.company import Company
 from app.models.core.company_settings import CompanySettings
 from app.models.core.user import User
@@ -16,6 +20,8 @@ from app.models.sales.lead import Lead
 from app.models.sales.meeting import Meeting
 from app.services.sales.activity_parents import naive_utc_now, parse_iso_datetime
 from app.services.sales.cases import company_accepts_public
+from app.utils.email_service import send_email
+from app.utils.notify import send_notification
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,63}$")
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -192,3 +198,83 @@ def book_meeting(
     db.commit()
     db.refresh(meeting)
     return meeting
+
+
+MANAGE_NOT_FOUND = "Booking not found"
+
+
+def _manage_mac(meeting_id: int) -> str:
+    message = f"booking-manage:{meeting_id}".encode()
+    return hmac.new(app_settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()[:40]
+
+
+def manage_key(meeting_id: int) -> str:
+    """The guest's proof of ownership: only someone given the link after booking has it."""
+    return f"{meeting_id}.{_manage_mac(meeting_id)}"
+
+
+def managed_meeting(db: Session, key: str) -> tuple[Meeting, User, Company]:
+    meeting_id, _, mac = (key or "").partition(".")
+    if not meeting_id.isdigit() or not hmac.compare_digest(mac.encode(), _manage_mac(int(meeting_id)).encode()):
+        raise HTTPException(status_code=404, detail=MANAGE_NOT_FOUND)
+    meeting = db.query(Meeting).filter(Meeting.id == int(meeting_id)).first()
+    if meeting is None:
+        raise HTTPException(status_code=404, detail=MANAGE_NOT_FOUND)
+    company = db.query(Company).filter(Company.id == meeting.company_id).first()
+    host = db.query(User).filter(User.id == meeting.created_by_id, User.company_id == meeting.company_id).first()
+    if company is None or host is None or not company_accepts_public(company):
+        raise HTTPException(status_code=404, detail=MANAGE_NOT_FOUND)
+    return meeting, host, company
+
+
+def can_change(meeting: Meeting) -> bool:
+    status = str(getattr(meeting.status, "value", meeting.status) or "").lower()
+    return status == "scheduled" and meeting.starts_at > naive_utc_now()
+
+
+def _require_changeable(meeting: Meeting) -> None:
+    if not can_change(meeting):
+        raise HTTPException(status_code=409, detail="This meeting can no longer be changed")
+
+
+def _tell_host(db: Session, meeting: Meeting, title: str) -> None:
+    send_notification(
+        db,
+        meeting.created_by_id,
+        title,
+        f"{meeting.subject}: {meeting.starts_at.strftime('%d %b %Y %H:%M')} UTC",
+        link=None,
+    )
+
+
+def reschedule_meeting(db: Session, meeting: Meeting, starts_at: Optional[str]) -> Meeting:
+    _require_changeable(meeting)
+    start = parse_iso_datetime(starts_at, "starts_at")
+    if start is None or start <= naive_utc_now():
+        raise HTTPException(status_code=400, detail="starts_at must be in the future")
+    length = (meeting.ends_at - meeting.starts_at) if meeting.ends_at else timedelta(minutes=DEFAULT_DURATION_MINUTES)
+    meeting.starts_at, meeting.ends_at = start, start + length
+    db.commit()
+    db.refresh(meeting)
+    _tell_host(db, meeting, "A guest moved a meeting")
+    return meeting
+
+
+def cancel_meeting(db: Session, meeting: Meeting) -> Meeting:
+    _require_changeable(meeting)
+    meeting.status = "cancelled"
+    db.commit()
+    db.refresh(meeting)
+    _tell_host(db, meeting, "A guest cancelled a meeting")
+    return meeting
+
+
+def email_manage_link(meeting: Meeting, email: str, host: User, company: Company) -> None:
+    """Nothing the guest typed goes into the message, so the form cannot be used to send one."""
+    link = f"{app_settings.FRONTEND_URL.rstrip('/')}/book/manage/{manage_key(meeting.id)}"
+    send_email(
+        email,
+        "Your meeting is booked",
+        f"<p>Your meeting with {html.escape(host.full_name)} ({html.escape(company.name)}) is booked.</p>"
+        f'<p><a href="{html.escape(link)}">Change or cancel it</a></p>',
+    )
