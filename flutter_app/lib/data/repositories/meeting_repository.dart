@@ -17,12 +17,20 @@ class MeetingRepository {
 
   Future<({List<MeetingItem> items, int total})> list({
     String? bucket,
+    DateTime? from,
+    DateTime? before,
     int skip = 0,
     int limit = 30,
   }) async {
     final response = await _api.get<dynamic>(
       ApiEndpoints.meetings,
-      queryParameters: {'skip': skip, 'limit': limit, 'bucket': ?bucket},
+      queryParameters: {
+        'skip': skip,
+        'limit': limit,
+        'bucket': ?bucket,
+        'starts_from': ?from?.toUtc().toIso8601String(),
+        'starts_before': ?before?.toUtc().toIso8601String(),
+      },
     );
     final data = response.data as Map<String, dynamic>;
     return (

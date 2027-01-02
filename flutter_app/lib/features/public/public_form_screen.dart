@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
@@ -149,6 +150,7 @@ class _PublicFormState extends ConsumerState<PublicFormScreen> {
   String? _error;
   bool _busy = false;
   bool _done = false;
+  String? _managePath;
 
   bool get _booking => widget.kind == PublicFormKind.booking;
 
@@ -201,7 +203,7 @@ class _PublicFormState extends ConsumerState<PublicFormScreen> {
       _error = null;
     });
     try {
-      await ref.read(publicRepositoryProvider).submit(
+      final managePath = await ref.read(publicRepositoryProvider).submit(
         widget.kind,
         widget.slug,
         {
@@ -210,7 +212,12 @@ class _PublicFormState extends ConsumerState<PublicFormScreen> {
           if (_booking) 'starts_at': _startsAt!.toUtc().toIso8601String(),
         },
       );
-      if (mounted) setState(() => _done = true);
+      if (mounted) {
+        setState(() {
+          _done = true;
+          _managePath = managePath;
+        });
+      }
     } catch (error) {
       if (!mounted) return;
       setState(
@@ -244,9 +251,23 @@ class _PublicFormState extends ConsumerState<PublicFormScreen> {
                 error: error,
                 onRetry: () => ref.invalidate(provider),
               ),
-        data: (value) => _done
-            ? PublicMessage(title: _spec.doneTitle, message: _spec.done)
-            : _fields(context, value),
+        data: (value) => !_done
+            ? _fields(context, value)
+            : Column(
+                children: [
+                  Expanded(
+                    child: PublicMessage(
+                      title: _spec.doneTitle,
+                      message: _spec.done,
+                    ),
+                  ),
+                  if (_managePath case final path?)
+                    TextButton(
+                      onPressed: () => context.push(path),
+                      child: Text(context.t('Change or cancel it')),
+                    ),
+                ],
+              ),
       ),
     );
   }

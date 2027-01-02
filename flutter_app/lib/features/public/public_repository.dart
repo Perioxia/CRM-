@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 
@@ -183,17 +184,38 @@ class PublicRepository {
   Future<PublicFormInfo> form(PublicFormKind kind, String slug) async =>
       PublicFormInfo.fromJson(kind, await _get(_formPath(kind, slug)));
 
-  Future<void> submit(
+  /// For a booking, answers the in-app path where the guest can change it.
+  Future<String?> submit(
     PublicFormKind kind,
     String slug,
     Map<String, String> values,
   ) async {
     final path = _formPath(kind, slug);
-    await _post(kind == PublicFormKind.widget ? path : '$path/submit', {
-      ...values,
-      // The trap field for form-filling robots; a person leaves it empty.
-      'website': '',
+    final reply = await _post(
+      kind == PublicFormKind.widget ? path : '$path/submit',
+      {
+        ...values,
+        // The trap field for form-filling robots; a person leaves it empty.
+        'website': '',
+      },
+    );
+    return reply['manage_path'] as String?;
+  }
+
+  static String _managed(String key) =>
+      '/api/public/book/manage/${Uri.encodeComponent(key)}';
+
+  Future<GuestBooking> booking(String key) async =>
+      GuestBooking.fromJson(await _get(_managed(key)));
+
+  Future<void> rescheduleBooking(String key, DateTime start) async {
+    await _post('${_managed(key)}/reschedule', {
+      'starts_at': start.toUtc().toIso8601String(),
     });
+  }
+
+  Future<void> cancelBooking(String key) async {
+    await _post('${_managed(key)}/cancel');
   }
 
   static String _portal(bool quote, String token) =>
@@ -221,6 +243,35 @@ class PublicRepository {
     await _post('/api/portal/pay-stub/${Uri.encodeComponent(token)}');
   }
 }
+
+class GuestBooking {
+  const GuestBooking({
+    required this.companyName,
+    required this.hostName,
+    required this.startsAt,
+    required this.cancelled,
+    required this.canChange,
+  });
+
+  factory GuestBooking.fromJson(Map<String, dynamic> json) => GuestBooking(
+    companyName: _key<String>(json, 'company_name'),
+    hostName: _key<String>(json, 'host_name'),
+    startsAt: parseApiDate(_key<String>(json, 'starts_at')),
+    cancelled: _key<String>(json, 'status') == 'cancelled',
+    canChange: _key<bool>(json, 'can_change'),
+  );
+
+  final String companyName;
+  final String hostName;
+  final DateTime? startsAt;
+  final bool cancelled;
+  final bool canChange;
+}
+
+final guestBookingProvider = FutureProvider.autoDispose
+    .family<GuestBooking, String>(
+      (ref, key) => ref.watch(publicRepositoryProvider).booking(key),
+    );
 
 final publicRepositoryProvider = Provider<PublicRepository>(
   (ref) => PublicRepository(buildDio(ref.watch(httpAdapterProvider))),

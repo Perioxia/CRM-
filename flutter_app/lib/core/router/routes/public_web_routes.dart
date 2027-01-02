@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:perioxia_crm/features/public/manage_booking_screen.dart';
 import 'package:perioxia_crm/features/public/public_document_screen.dart';
 import 'package:perioxia_crm/features/public/public_form_screen.dart';
 import 'package:perioxia_crm/features/public/public_info_screens.dart';
@@ -15,6 +16,11 @@ List<RouteBase> get publicWebRoutes => [
   _form('/f', PublicFormKind.lead),
   _form('/w', PublicFormKind.widget),
   _form('/c', PublicFormKind.support),
+  GoRoute(
+    path: '/book/manage/:key',
+    builder: (_, state) =>
+        ManageBookingScreen(bookingKey: state.pathParameters['key']!),
+  ),
   _form('/book', PublicFormKind.booking),
   GoRoute(
     path: '/p/quote/:token',

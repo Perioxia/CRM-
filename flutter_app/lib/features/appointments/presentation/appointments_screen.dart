@@ -8,9 +8,11 @@ import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/meeting_item.dart';
 import 'package:perioxia_crm/data/repositories/meeting_repository.dart';
+import 'package:perioxia_crm/features/appointments/presentation/month_calendar.dart';
 import 'package:perioxia_crm/features/appointments/presentation/new_appointment_screen.dart';
 import 'package:perioxia_crm/features/appointments/providers/appointments_provider.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 import 'package:perioxia_crm/shared/widgets/status_badge.dart';
@@ -41,6 +43,10 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         ),
   );
 
+  bool _calendar = false;
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  int? _day;
+
   @override
   void dispose() {
     _list.dispose();
@@ -49,6 +55,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
 
   void _changed() {
     ref.invalidate(appointmentSummaryProvider);
+    ref.invalidate(appointmentMonthProvider);
     _list.refresh();
   }
 
@@ -74,69 +81,118 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
       error: (_, _) => null,
     );
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('Appointments'))),
+      appBar: AppBar(
+        title: Text(context.t('Appointments')),
+        actions: [
+          IconButton(
+            tooltip: context.t(_calendar ? 'List' : 'Calendar'),
+            icon: Icon(_calendar ? Icons.list : Icons.calendar_month_outlined),
+            onPressed: () => setState(() {
+              _calendar = !_calendar;
+              _day = null;
+            }),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
         icon: const Icon(Icons.add),
         label: Text(context.t('New Appointment')),
       ),
-      body: Column(
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Row(
+      body: _calendar
+          ? _calendarView()
+          : Column(
               children: [
-                for (final entry in _buckets.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(_chipLabel(context, entry, counts)),
-                      selected: entry.key == bucket,
-                      onSelected: (_) => ref
-                          .read(appointmentBucketProvider.notifier)
-                          .select(entry.key),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Row(
+                    children: [
+                      for (final entry in _buckets.entries)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(_chipLabel(context, entry, counts)),
+                            selected: entry.key == bucket,
+                            onSelected: (_) => ref
+                                .read(appointmentBucketProvider.notifier)
+                                .select(entry.key),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                summary.when(
+                  loading: () => const SizedBox.shrink(),
+                  error: (error, _) => TextButton.icon(
+                    onPressed: () => ref.invalidate(appointmentSummaryProvider),
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: Text(context.t('Could not load the counts. Retry')),
+                  ),
+                  data: (counts) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      [
+                        '${context.t('Completed (week)')}: ${counts.completedWeek}',
+                        '${context.t('Cancelled (week)')}: ${counts.cancelledWeek}',
+                        '${context.t('Total scheduled')}: ${counts.totalScheduled}',
+                      ].join(' · '),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.desk.textMuted,
+                      ),
                     ),
                   ),
+                ),
+                Expanded(
+                  child: PagedListView<MeetingItem>(
+                    controller: _list,
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                    emptyTitle: 'No appointments',
+                    emptyIcon: Icons.event_available_outlined,
+                    itemBuilder: (context, item) => _MeetingCard(
+                      key: ValueKey(item.id),
+                      item: item,
+                      onChanged: _changed,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
-          summary.when(
-            loading: () => const SizedBox.shrink(),
-            error: (error, _) => TextButton.icon(
-              onPressed: () => ref.invalidate(appointmentSummaryProvider),
-              icon: const Icon(Icons.refresh, size: 16),
-              label: Text(context.t('Could not load the counts. Retry')),
-            ),
-            data: (counts) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                [
-                  '${context.t('Completed (week)')}: ${counts.completedWeek}',
-                  '${context.t('Cancelled (week)')}: ${counts.cancelledWeek}',
-                  '${context.t('Total scheduled')}: ${counts.totalScheduled}',
-                ].join(' · '),
-                style: TextStyle(fontSize: 12, color: context.desk.textMuted),
-              ),
-            ),
-          ),
-          Expanded(
-            child: PagedListView<MeetingItem>(
-              controller: _list,
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-              emptyTitle: 'No appointments',
-              emptyIcon: Icons.event_available_outlined,
-              itemBuilder: (context, item) => _MeetingCard(
-                key: ValueKey(item.id),
-                item: item,
-                onChanged: _changed,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
+
+  Widget _calendarView() => AsyncView<List<MeetingItem>>(
+    value: ref.watch(appointmentMonthProvider(_month)),
+    onRetry: () => ref.invalidate(appointmentMonthProvider(_month)),
+    data: (meetings) => ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+      children: [
+        MonthCalendar(
+          month: _month,
+          meetings: meetings,
+          selected: _day,
+          onSelect: (day) => setState(() => _day = day),
+          onMonth: (month) => setState(() {
+            _month = month;
+            _day = null;
+          }),
+        ),
+        for (final item in meetings.reversed)
+          if (_day == null || item.startsAt?.toLocal().day == _day)
+            _MeetingCard(
+              key: ValueKey(item.id),
+              item: item,
+              onChanged: _changed,
+            ),
+        if (meetings.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(child: Text(context.t('No appointments'))),
+          ),
+      ],
+    ),
+  );
 
   String _chipLabel(
     BuildContext context,
