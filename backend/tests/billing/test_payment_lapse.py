@@ -8,11 +8,14 @@ import pytest
 
 from app.config import settings
 from app.models.billing import Plan, Subscription
+from app.services.billing.lapse import payment_lapsed
 from app.services.billing.seed import seed_plans
 from app.services.scheduled_jobs import active_company_ids
+from app.tenancy import reset_tenant
 from app.utils.rate_limit import auth_limiter
 from tests.helpers.auth import create_active_user, login_user
 from tests.helpers.factories import create_company
+from tests.ops.test_scheduled_jobs import needs_pg, restricted  # noqa: F401
 
 SECRET = "whsec_test"
 
@@ -101,3 +104,16 @@ def test_a_failed_payment_tells_the_admin_once(client, db):
         _event(client, "evt_d", "subscription.halted", "sub_LPS")
 
     assert [call.args[0] for call in email.call_args_list] == [admin.email]
+
+
+@needs_pg
+def test_the_lapse_is_seen_before_a_company_is_bound(db, restricted):
+    """Sign-in and scheduled jobs check with no company bound, where row-level security hides rows."""
+    company_id = _company(db, "RLS")[0].id
+    db.commit()
+    reset_tenant()
+
+    with restricted() as session:
+        assert session.query(Subscription).count() == 0, "row-level security is not in force for this role"
+        assert payment_lapsed(session, company_id)
+        assert session.query(Subscription).count() == 0, "the check must not leave the session bound"

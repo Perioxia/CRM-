@@ -14,6 +14,7 @@ from app.models.billing import Subscription
 from app.models.core.company import Company
 from app.models.core.enums import UserRole
 from app.models.core.user import User
+from app.tenancy import bind_tenant, current_bypass, current_company_id
 from app.utils.email_service import send_email
 from app.utils.notify import send_notification
 
@@ -36,7 +37,14 @@ def access_ends_at(sub: Subscription | None) -> datetime | None:
 
 
 def payment_lapsed(db: Session, company_id: int) -> bool:
-    ends = access_ends_at(db.query(Subscription).filter(Subscription.company_id == company_id).first())
+    # Sign-in, chat and scheduled jobs ask before the request is bound to a company, and row-level
+    # security would then hide the subscription. Bind to the company asked about, then restore.
+    previous = current_company_id(), current_bypass()
+    bind_tenant(company_id=company_id, db=db)
+    try:
+        ends = access_ends_at(db.query(Subscription).filter(Subscription.company_id == company_id).first())
+    finally:
+        bind_tenant(company_id=previous[0], bypass=previous[1], db=db)
     return ends is not None and ends < datetime.now(timezone.utc)
 
 

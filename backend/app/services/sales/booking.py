@@ -269,12 +269,13 @@ def cancel_meeting(db: Session, meeting: Meeting) -> Meeting:
     return meeting
 
 
-def email_manage_link(meeting: Meeting, email: str, host: User, company: Company) -> None:
-    """Nothing the guest typed goes into the message, so the form cannot be used to send one."""
-    link = f"{app_settings.FRONTEND_URL.rstrip('/')}/book/manage/{manage_key(meeting.id)}"
+def email_manage_link(meeting_id: int, email: str, host_name: str, company_name: str) -> None:
+    """Runs after the response, so it takes plain values. Nothing the guest typed goes into the
+    message, so the form cannot be used to send one."""
+    link = f"{app_settings.FRONTEND_URL.rstrip('/')}/book/manage/{manage_key(meeting_id)}"
     send_email(
         email,
         "Your meeting is booked",
-        f"<p>Your meeting with {html.escape(host.full_name)} ({html.escape(company.name)}) is booked.</p>"
+        f"<p>Your meeting with {html.escape(host_name)} ({html.escape(company_name)}) is booked.</p>"
         f'<p><a href="{html.escape(link)}">Change or cancel it</a></p>',
     )

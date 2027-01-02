@@ -67,7 +67,9 @@ def submit_public_booking(
     # 6.2 push, after the commit: a provider timeout must not lose the booking.
     sync_meeting_outbound(db, host, meeting)
     db.refresh(meeting)
-    background.add_task(email_manage_link, meeting, payload.email.strip(), host, company)
+    background.add_task(
+        email_manage_link, meeting.id, payload.email.strip(), host.full_name, company.name
+    )
     return {
         "ok": True,
         "manage_path": f"/book/manage/{manage_key(meeting.id)}",
