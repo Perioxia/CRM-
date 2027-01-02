@@ -166,6 +166,29 @@ def assert_deal_approved_for_close(deal: Deal, target_stage: PipelineStage) -> N
         raise ApprovalRequired("Deal approval was rejected")
 
 
+def request_approval_before_win(
+    db: Session, *, deal: Deal, target_stage: PipelineStage, actor: Optional[User]
+) -> None:
+    """A deal that was never sent for approval (imported, or older than the threshold) is sent
+    now. Commits, so the request outlives the refusal that follows."""
+    if target_stage.stage_type == DealStageType.WON and deal.approval_status is None:
+        refresh_deal_approval(db, deal=deal, amount=deal.amount, actor=actor)
+        db.commit()
+
+
+def assert_value_allowed_in_won(
+    db: Session, *, company_id: int, amount, stage: PipelineStage, actor: Optional[User]
+) -> None:
+    """For writes that put a new value straight into Won, where no approval can exist for it."""
+    if stage.stage_type != DealStageType.WON or (actor is not None and is_approver(actor)):
+        return
+    threshold, _ = thresholds(db, company_id)
+    if deal_amount_requires_approval(amount, threshold):
+        raise ApprovalRequired(
+            "This value needs admin or MD approval, so it cannot be saved on a won deal"
+        )
+
+
 def assert_quote_approved_for_accept(quote: Quote) -> None:
     status = quote.approval_status
     if status == ApprovalStatus.PENDING.value:

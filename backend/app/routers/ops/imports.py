@@ -36,6 +36,8 @@ from app.services.sales.deal_import import new_deals_from_preview, preview_impor
 from app.services.sales.import_batch import last_batch, record_batch, serialize_batch, undo_last_batch
 from app.services.sales.pipeline_seed import ensure_default_pipeline
 from app.models.sales.pipeline import PipelineStage
+from app.models.core.enums import DealStageType
+from app.services.sales.approvals import refresh_deal_approval
 
 router = APIRouter()
 logger = logging.getLogger("app")
@@ -405,6 +407,7 @@ def commit_deals_import(
             .filter(
                 PipelineStage.company_id == current_user.company_id,
                 PipelineStage.pipeline_id == pipeline.id,
+                PipelineStage.stage_type == DealStageType.OPEN,
             )
             .order_by(PipelineStage.position.asc())
             .first()
@@ -439,6 +442,8 @@ def commit_deals_import(
         if created:
             db.add_all(created)
             db.flush()
+            for deal in created:
+                refresh_deal_approval(db, deal=deal, amount=deal.amount, actor=current_user)
             record_batch(
                 db,
                 company_id=current_user.company_id,

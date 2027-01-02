@@ -20,8 +20,10 @@ from app.services.sales.api_keys import ApiPrincipal
 from app.services.sales.approvals import (
     ApprovalRequired,
     assert_deal_approved_for_close,
+    assert_value_allowed_in_won,
     refresh_deal_approval,
     refresh_deal_approval_after_update,
+    request_approval_before_win,
 )
 from app.services.sales.pipeline_seed import ensure_default_pipeline
 from app.services.finance.gst import compute_gst, normalize_gstin
@@ -456,6 +458,12 @@ def create_deal(body: DealWrite, db: Session = Depends(get_db), principal: ApiPr
     _fk_in_company(db, Lead, principal.company_id, body.lead_id, "lead_id")
     _fk_in_company(db, Client, principal.company_id, body.client_id, "client_id")
     pipeline_id, stage = _resolve_pipeline(db, principal.company_id, body.pipeline_id, body.stage_id)
+    try:
+        assert_value_allowed_in_won(
+            db, company_id=principal.company_id, amount=body.amount, stage=stage, actor=None,
+        )
+    except ApprovalRequired as err:
+        raise HTTPException(status_code=400, detail=str(err))
     deal = Deal(
         company_id=principal.company_id,
         title=body.title,
@@ -503,6 +511,15 @@ def patch_deal(
             raise HTTPException(status_code=400, detail="stage does not belong to pipeline")
         stage = stage_row
     previous_amount, previous_stage_id = deal.amount, deal.stage_id
+    if stage.id != previous_stage_id:
+        request_approval_before_win(db, deal=deal, target_stage=stage, actor=None)
+    elif "amount" in data and data["amount"] != previous_amount:
+        try:
+            assert_value_allowed_in_won(
+                db, company_id=principal.company_id, amount=data["amount"], stage=stage, actor=None,
+            )
+        except ApprovalRequired as err:
+            raise HTTPException(status_code=400, detail=str(err))
     for field, value in data.items():
         setattr(deal, field, value)
     if "amount" in data:

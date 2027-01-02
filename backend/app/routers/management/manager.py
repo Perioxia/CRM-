@@ -259,14 +259,26 @@ def get_team_monitoring(
     
     team_member_ids = [m.id for m in team_members]
     from sqlalchemy import case
-    now_naive_utc = _utc_now_naive()
+    now = _utc_now_naive()
+    today_start = datetime(now.year, now.month, now.day)
     task_stats = apply_company_scope(db.query(
         Task.assigned_to_id,
         func.sum(case((Task.status == "Pending", 1), else_=0)).label("pending_count"),
-        func.sum(case(((Task.due_date < now_naive_utc) & (Task.status != "Completed"), 1), else_=0)).label("overdue_count")
+        func.sum(case(((Task.due_date < today_start) & (Task.status != "Completed"), 1), else_=0)).label("overdue_count"),
+        func.sum(case((Task.status == "Completed", 1), else_=0)).label("completed_count")
     ), Task, current_user).filter(Task.assigned_to_id.in_(team_member_ids)).group_by(Task.assigned_to_id).all()
     
-    task_map = {row.assigned_to_id: {"pending": row.pending_count or 0, "overdue": row.overdue_count or 0} for row in task_stats}
+    task_map = {row.assigned_to_id: row for row in task_stats}
+    team = (
+        apply_company_scope(db.query(Team), Team, current_user).filter(Team.id == active_team_id).first()
+        if team_member_ids else None
+    )
+    joined = {
+        row.user_id: row.created_at
+        for row in apply_company_scope(db.query(TeamMembership), TeamMembership, current_user)
+        .filter(TeamMembership.team_id == active_team_id)
+        .all()
+    } if team_member_ids else {}
     
     members_data = []
     online_count = 0
@@ -282,9 +294,10 @@ def get_team_monitoring(
             is_online = False
             member_last_active = None
         
-        member_tasks = task_map.get(member.id, {"pending": 0, "overdue": 0})
-        pending = member_tasks["pending"]
-        overdue = member_tasks["overdue"]
+        member_tasks = task_map.get(member.id)
+        pending = (member_tasks.pending_count or 0) if member_tasks else 0
+        overdue = (member_tasks.overdue_count or 0) if member_tasks else 0
+        completed = (member_tasks.completed_count or 0) if member_tasks else 0
         
         if is_online:
             online_count += 1
@@ -304,10 +317,13 @@ def get_team_monitoring(
             "status": status,
             "last_active": last_active,
             "pending_tasks": pending,
-            "overdue_tasks": overdue
+            "overdue_tasks": overdue,
+            "completed_tasks": completed,
+            "joined_at": joined[member.id].isoformat() if joined.get(member.id) else None
         })
     
     return {
+        "team_name": team.name if team else None,
         "team_members": members_data,
         "team_summary": {
             "total_members": len(team_members),
@@ -731,6 +747,7 @@ def get_manager_team(
     for member in team_members:
         result.append({
             "id": member.id,
+            "team_id": active_team_id,
             "full_name": member.full_name,
             "email": member.email,
             "role": member.role,
@@ -862,6 +879,12 @@ def create_transfer_request(
     target_team = db.query(Team).filter(Team.id == request_data.target_team_id, Team.company_id == current_user.company_id).first()
     if not target_team:
         raise HTTPException(status_code=404, detail="Target team not found")
+    already_there = apply_company_scope(db.query(TeamMembership), TeamMembership, current_user).filter(
+        TeamMembership.team_id == target_team.id,
+        TeamMembership.user_id == target_user.id,
+    ).first()
+    if already_there:
+        raise HTTPException(status_code=400, detail="This person is already on that team")
     
     # Create the request
     new_request = TeamTransferRequest(
