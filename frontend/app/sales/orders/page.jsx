@@ -16,6 +16,8 @@ import {
 import CreateOrderModal from '../../../components/shared/CreateOrderModal';
 import { useT } from '../../../contexts/LocaleContext';
 
+const isAwaitingApproval = (invoice) => invoice.status === 'Sent' || invoice.status === 'Pending';
+
 export default function SalesOrdersPage() {
     const t = useT();
     const router = useRouter();
@@ -54,7 +56,8 @@ export default function SalesOrdersPage() {
 
     // Filter invoices
     const filteredInvoices = invoices.filter(inv => {
-        const matchesFilter = filter === 'All' || inv.status === filter;
+        const matchesFilter = filter === 'All'
+            || (filter === 'Pending' ? isAwaitingApproval(inv) : inv.status === filter);
         const matchesSearch = (inv.client || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
             (inv.id || '').toLowerCase().includes(searchQuery.toLowerCase());
         return matchesFilter && matchesSearch;
@@ -63,11 +66,11 @@ export default function SalesOrdersPage() {
     const statusCounts = {
         All: invoices.length,
         Draft: invoices.filter(i => i.status === 'Draft').length,
-        Sent: invoices.filter(i => i.status === 'Sent' || i.status === 'Pending').length,
+        Sent: invoices.filter(isAwaitingApproval).length,
         Paid: invoices.filter(i => i.status === 'Paid').length,
     };
 
-    const totalRevenueSourced = invoices.filter(i => i.status !== 'Cancelled').reduce((sum, inv) => sum + (inv.total || 0), 0);
+    const totalRevenueSourced = invoices.filter(i => !['Draft', 'Cancelled'].includes(i.status)).reduce((sum, inv) => sum + (inv.total || 0), 0);
 
     return (
         <div className="mx-auto max-w-[1440px] px-6 space-y-6 pb-12 bg-page min-h-screen">

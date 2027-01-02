@@ -35,9 +35,11 @@ from app.services.sales.approvals import (
     ApprovalRequired,
     approve_deal,
     assert_deal_approved_for_close,
+    assert_value_allowed_in_won,
     refresh_deal_approval,
     refresh_deal_approval_after_update,
     reject_deal,
+    request_approval_before_win,
 )
 from app.models.core.enums import ApprovalStatus
 from app.services.scoring.engine import score_entity
@@ -236,6 +238,12 @@ def create_deal(payload: DealCreate, db: Session = Depends(get_db),
     stage = _get_stage(db, current_user, stage_id)
     if stage is None or stage.pipeline_id != pipeline_id:
         raise HTTPException(status_code=400, detail="stage does not belong to pipeline")
+    try:
+        assert_value_allowed_in_won(
+            db, company_id=current_user.company_id, amount=payload.amount, stage=stage, actor=current_user,
+        )
+    except ApprovalRequired as err:
+        raise HTTPException(status_code=400, detail=str(err))
 
     deal = Deal(
         company_id=current_user.company_id,
@@ -374,6 +382,14 @@ def update_deal(deal_id: int, payload: DealUpdate, db: Session = Depends(get_db)
     if "assigned_to_id" in data or "team_id" in data:
         _ensure_owner_and_team_change(db, current_user, deal, data)
     previous_amount = deal.amount
+    if "amount" in data and data["amount"] != previous_amount:
+        try:
+            assert_value_allowed_in_won(
+                db, company_id=deal.company_id, amount=data["amount"],
+                stage=_get_stage(db, current_user, deal.stage_id), actor=current_user,
+            )
+        except ApprovalRequired as err:
+            raise HTTPException(status_code=400, detail=str(err))
     for field, value in data.items():
         setattr(deal, field, value)
     if "amount" in data:
@@ -448,6 +464,8 @@ def move_deal_stage(deal_id: int, payload: DealStageUpdate, db: Session = Depend
     except NextActivityRequired as err:
         raise HTTPException(status_code=400, detail=str(err))
 
+    if deal.stage_id != stage.id:
+        request_approval_before_win(db, deal=deal, target_stage=stage, actor=current_user)
     try:
         assert_deal_approved_for_close(deal, stage)
     except ApprovalRequired as err:
