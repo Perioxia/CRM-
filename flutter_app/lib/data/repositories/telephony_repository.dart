@@ -53,12 +53,18 @@ class TelephonyRepository {
   Future<StartedCall> startCall({
     int? leadId,
     int? clientId,
+    int? dealId,
     required String toPhone,
   }) async {
     final data = jsonObject(
       (await _api.post<dynamic>(
         '/api/telephony/twilio/calls',
-        data: {'lead_id': ?leadId, 'client_id': ?clientId, 'to_phone': toPhone},
+        data: {
+          'lead_id': ?leadId,
+          'client_id': ?clientId,
+          'deal_id': ?dealId,
+          'to_phone': toPhone,
+        },
       )).data,
     );
     return (

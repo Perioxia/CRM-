@@ -135,6 +135,14 @@ String formatBytes(int bytes) {
   return '${mb < 10 ? mb.toStringAsFixed(1) : mb.round()} MB';
 }
 
+/// Maximum size in bytes for a file with [name].
+int chatFileLimit(String name, ChatFileLimits limits) {
+  final category = chatFileCategory(name);
+  return category == 'video' || category == 'audio'
+      ? limits.maxMediaBytes
+      : limits.maxDocBytes;
+}
+
 /// Why a picked file cannot be sent (an English source), or null. The server
 /// checks again.
 String? chatFileProblem(String name, int size, ChatFileLimits limits) {
@@ -142,9 +150,5 @@ String? chatFileProblem(String name, int size, ChatFileLimits limits) {
     return "This file type can't be sent";
   }
   if (size <= 0) return 'File is empty';
-  final category = chatFileCategory(name);
-  final limit = category == 'video' || category == 'audio'
-      ? limits.maxMediaBytes
-      : limits.maxDocBytes;
-  return size > limit ? 'File is too large' : null;
+  return size > chatFileLimit(name, limits) ? 'File is too large' : null;
 }

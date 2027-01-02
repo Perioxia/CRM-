@@ -163,4 +163,19 @@ const hiWebOutreach = <String, String>{
   'In a call…': 'कॉल पर…',
   'Call from CRM': 'CRM से कॉल करें',
   'Failed': 'विफल',
+  'Mailbox connected.': 'मेलबॉक्स कनेक्ट हो गया।',
+  'Mailbox connection was cancelled or denied.':
+      'मेलबॉक्स कनेक्शन रद्द या अस्वीकार कर दिया गया।',
+  'That email provider is not available.': 'वह ईमेल प्रदाता उपलब्ध नहीं है।',
+  'Could not connect mailbox.': 'मेलबॉक्स कनेक्ट नहीं हो सका।',
+  'Calendar connected. New meetings will appear on this calendar.':
+      'कैलेंडर कनेक्ट हो गया। नई मीटिंग इस कैलेंडर पर दिखेंगी।',
+  'Calendar connection was cancelled or denied.':
+      'कैलेंडर कनेक्शन रद्द या अस्वीकार कर दिया गया।',
+  'That calendar provider is not available.':
+      'वह कैलेंडर प्रदाता उपलब्ध नहीं है।',
+  'Could not connect calendar.': 'कैलेंडर कनेक्ट नहीं हो सका।',
+  'No WhatsApp templates yet. An admin can add them in Settings → WhatsApp.':
+      'अभी कोई WhatsApp टेम्पलेट नहीं है। एडमिन उन्हें सेटिंग्स → WhatsApp में जोड़ सकता है।',
+  'Open WhatsApp settings': 'WhatsApp सेटिंग्स खोलें',
 };

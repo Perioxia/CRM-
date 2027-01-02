@@ -12,10 +12,15 @@ import 'package:perioxia_crm/features/more/menu/menu_item.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 const _webSettingsExtras = {'/campaigns', '/mass-email', '/cases'};
+const _commerceSettings = {
+  '/price-books',
+  '/quote-plans',
+  '/approval-settings',
+};
 
 /// Every area's `/settings/...` menu entry, so a new settings screen only needs
 /// its menu row. The web also links campaigns, mass email and cases here for
-/// the admin and MD.
+/// the admin and MD, and commerce setup pages wherever the role can open them.
 List<AppMenuItem> settingsLinks(AppRole? role) {
   final extras = role == AppRole.admin || role == AppRole.md;
   final seen = <String>{};
@@ -23,6 +28,8 @@ List<AppMenuItem> settingsLinks(AppRole? role) {
     for (final section in menuSections(role))
       for (final item in section.items)
         if ((item.path.startsWith('/settings/') ||
+                _commerceSettings.contains(item.path) &&
+                    canAccess(item.path, role) ||
                 extras && _webSettingsExtras.contains(item.path)) &&
             seen.add(item.path))
           item,
@@ -96,7 +103,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
-    final links = settingsLinks(appRoleOf(ref.watch(authProvider).user));
+    final role = appRoleOf(ref.watch(authProvider).user);
+    final links = settingsLinks(role);
 
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Settings'))),
@@ -219,26 +227,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               'Two-factor authentication',
               () => context.push('/settings/2fa'),
             ),
-            _link(
-              Icons.event_busy_outlined,
-              'Leave requests',
-              () => context.push('/settings/leave'),
-            ),
-            _link(
-              Icons.notifications_active_outlined,
-              'Notification categories',
-              () => context.push('/settings/notification-preferences'),
-            ),
+            if (canAccess('/settings/leave', role))
+              _link(
+                Icons.event_busy_outlined,
+                'Leave requests',
+                () => context.push('/settings/leave'),
+              ),
+            if (role != AppRole.platformAdmin)
+              _link(
+                Icons.notifications_active_outlined,
+                'Notification categories',
+                () => context.push('/settings/notification-preferences'),
+              ),
             _link(
               Icons.bug_report_outlined,
               'Report Bug',
               () => context.push('/report-bug'),
             ),
-            _link(
-              Icons.menu_book_outlined,
-              'Financial Ledgers',
-              () => context.push('/finance-ledgers'),
-            ),
+            if (canAccess('/finance-ledgers', role))
+              _link(
+                Icons.menu_book_outlined,
+                'Financial Ledgers',
+                () => context.push('/finance-ledgers'),
+              ),
             _heading('App'),
             _link(
               Icons.description_outlined,

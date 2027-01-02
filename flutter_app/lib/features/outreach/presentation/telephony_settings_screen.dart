@@ -261,6 +261,7 @@ class _TwilioFormState extends ConsumerState<_TwilioForm> {
       _token.clear();
       _keySecret.clear();
       if (mounted) setState(() => _fill(saved.twilio));
+      container.invalidate(telephonySetupProvider);
       unawaited(container.read(softphoneProvider.notifier).refresh());
     }, success: 'Settings saved');
   }
@@ -366,6 +367,7 @@ class _ExotelFormState extends ConsumerState<_ExotelForm> {
     if (!yes || !mounted) return;
     final key = _key.text.trim();
     final token = _token.text.trim();
+    final container = ProviderScope.containerOf(context, listen: false);
     await run(() async {
       final saved = await ref.read(telephonyRepositoryProvider).saveConnection({
         'sid': ?_changed(_sid, _loaded.sid),
@@ -377,6 +379,7 @@ class _ExotelFormState extends ConsumerState<_ExotelForm> {
       _key.clear();
       _token.clear();
       if (mounted) setState(() => _fill(saved));
+      container.invalidate(telephonySetupProvider);
     }, success: 'Settings saved');
   }
 

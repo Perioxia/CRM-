@@ -14,6 +14,7 @@ class SearchResult {
     required this.title,
     this.subtitle,
     this.status,
+    this.url,
   });
 
   factory SearchResult.fromJson(Map<String, dynamic> json) => SearchResult(
@@ -22,6 +23,7 @@ class SearchResult {
     title: json['title'] as String,
     subtitle: json['subtitle'] as String?,
     status: json['status'] as String?,
+    url: json['url'] as String?,
   );
 
   final String type;
@@ -29,6 +31,7 @@ class SearchResult {
   final String title;
   final String? subtitle;
   final String? status;
+  final String? url;
 }
 
 class SearchRepository {

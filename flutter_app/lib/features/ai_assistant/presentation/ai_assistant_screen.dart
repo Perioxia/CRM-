@@ -97,7 +97,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                         _Turn(turn: chat.turns[chat.turns.length - 1 - index]),
                   ),
           ),
-          if (chat.sending) const _Progress(),
+          if (chat.sending) const AgentProcessingCard(),
           Material(
             color: context.desk.surface,
             child: SafeArea(
@@ -186,6 +186,9 @@ class _Turn extends StatelessWidget {
                   ? context.t("I couldn't run that: {reason}", {
                       'reason': context.t(turn.text),
                     })
+                  : (turn.text == 'Done — see tool results below.' ||
+                        turn.text == 'Done.')
+                  ? context.t(turn.text)
                   : turn.text,
               style: turn.failed ? TextStyle(color: context.desk.error) : null,
             ),
@@ -218,16 +221,16 @@ const _phases = [
   'Executing and validating actions',
 ];
 
-/// The web's three stages of a request. They move on by time, as there: the
-/// server answers once, with everything.
-class _Progress extends StatefulWidget {
-  const _Progress();
+/// The web's three stages of a request rendered as a vertical checklist.
+/// They move on by time, as there: the server answers once, with everything.
+class AgentProcessingCard extends StatefulWidget {
+  const AgentProcessingCard({super.key});
 
   @override
-  State<_Progress> createState() => _ProgressState();
+  State<AgentProcessingCard> createState() => _AgentProcessingCardState();
 }
 
-class _ProgressState extends State<_Progress> {
+class _AgentProcessingCardState extends State<AgentProcessingCard> {
   int _phase = 0;
   late final List<Timer> _timers;
 
@@ -236,10 +239,10 @@ class _ProgressState extends State<_Progress> {
     super.initState();
     _timers = [
       Timer(const Duration(milliseconds: 450), () {
-        setState(() => _phase = 1);
+        if (mounted) setState(() => _phase = 1);
       }),
       Timer(const Duration(milliseconds: 1300), () {
-        setState(() => _phase = 2);
+        if (mounted) setState(() => _phase = 2);
       }),
     ];
   }
@@ -253,18 +256,84 @@ class _ProgressState extends State<_Progress> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const LinearProgressIndicator(),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-        child: Text(
-          '${context.t('Working on your request')} '
-          '(${_phase + 1}/${_phases.length}) ${context.t(_phases[_phase])}',
-          style: TextStyle(fontSize: 12, color: context.desk.textMuted),
-        ),
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+    color: context.desk.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: context.desk.border),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            context.t('Working on your request'),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: context.desk.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final (index, phase) in _phases.indexed)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: Center(
+                      child: index < _phase
+                          ? Icon(
+                              Icons.check_circle,
+                              size: 16,
+                              color: context.desk.success,
+                            )
+                          : index == _phase
+                          ? SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: context.desk.accent,
+                              ),
+                            )
+                          : Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: context.desk.borderStrong,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      context.t(phase),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: index == _phase
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: index < _phase
+                            ? context.desk.textSecondary
+                            : index == _phase
+                            ? context.desk.textPrimary
+                            : context.desk.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
-    ],
+    ),
   );
 }

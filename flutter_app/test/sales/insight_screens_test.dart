@@ -86,6 +86,7 @@ void main() {
     expect(server.queries('/api/leads/team-members').single, {'team_id': '1'});
     expect(server.sent(server.writes.single), {
       'name': 'Meera',
+      'team_id': 1,
       'assigned_to_id': 3,
     });
   });

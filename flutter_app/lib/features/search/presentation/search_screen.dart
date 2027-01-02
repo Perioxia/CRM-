@@ -6,6 +6,7 @@ import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/repositories/search_repository.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/notifications/notification_link.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/search_field.dart';
 
@@ -16,6 +17,13 @@ final searchResultsProvider = FutureProvider.autoDispose
 
 /// Where a result opens for this role, or null when the app has no screen for it.
 String? searchResultPath(SearchResult result, AppRole? role) {
+  if (result.type == 'client' && role == AppRole.purchase) {
+    return appPathForWebLink(result.url, role) ??
+        Uri(
+          path: '/purchase-invoices',
+          queryParameters: {'search': result.title},
+        ).toString();
+  }
   final path = switch (result.type) {
     'lead' => '/leads/${result.id}',
     'client' => '/clients/${result.id}',

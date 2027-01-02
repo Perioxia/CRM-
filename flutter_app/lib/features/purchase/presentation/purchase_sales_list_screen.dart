@@ -18,11 +18,24 @@ String reviewState(String status) => switch (status) {
   _ => status,
 };
 
-final _pendingCountProvider = FutureProvider.autoDispose<int>((ref) async {
-  final page = await ref
-      .watch(purchaseRepositoryProvider)
-      .sales(skip: 0, limit: 1, status: 'Draft');
-  return page.total!;
+typedef _SalesCounts = ({int all, int draft, int approved, int rejected});
+
+final _salesCountsProvider = FutureProvider.autoDispose<_SalesCounts>((
+  ref,
+) async {
+  final repository = ref.watch(purchaseRepositoryProvider);
+  final pages = await Future.wait([
+    repository.sales(skip: 0, limit: 1),
+    repository.sales(skip: 0, limit: 1, status: 'Draft'),
+    repository.sales(skip: 0, limit: 1, status: 'Pending'),
+    repository.sales(skip: 0, limit: 1, status: 'Cancelled'),
+  ]);
+  return (
+    all: pages[0].total ?? 0,
+    draft: pages[1].total ?? 0,
+    approved: pages[2].total ?? 0,
+    rejected: pages[3].total ?? 0,
+  );
 });
 
 class PurchaseSalesListScreen extends ConsumerStatefulWidget {
@@ -61,12 +74,20 @@ class _PurchaseSalesListScreenState
   Future<void> _open(int id) async {
     await context.push('/purchase-sales/$id');
     if (!mounted) return;
-    ref.invalidate(_pendingCountProvider);
+    ref.invalidate(_salesCountsProvider);
     await _controller.refresh();
   }
 
   @override
   Widget build(BuildContext context) {
+    final countsAsync = ref.watch(_salesCountsProvider);
+    final counts = countsAsync.value;
+    final options = <(String?, String, int?)>[
+      (null, 'All', counts?.all),
+      ('Draft', 'Pending review', counts?.draft),
+      ('Pending', 'Approved', counts?.approved),
+      ('Cancelled', 'Rejected', counts?.rejected),
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Sales approvals'))),
       body: Column(
@@ -81,41 +102,50 @@ class _PurchaseSalesListScreenState
               },
             ),
           ),
-          ref
-              .watch(_pendingCountProvider)
-              .when(
-                data: (count) => count == 0
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                        child: Text(
-                          context.t('{count} pending review', {'count': count}),
-                          style: TextStyle(color: context.desk.warning),
-                        ),
+          countsAsync.when(
+            data: (c) => c.draft == 0
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                    child: Text(
+                      context.t('{count} pending review', {'count': c.draft}),
+                      style: TextStyle(color: context.desk.warning),
+                    ),
+                  ),
+            loading: () => const SizedBox.shrink(),
+            error: (_, _) => TextButton(
+              onPressed: () => ref.invalidate(_salesCountsProvider),
+              child: Text(context.t('Could not load the totals. Retry')),
+            ),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                for (final (value, label, count) in options)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(
+                        count == null
+                            ? context.t(label)
+                            : '${context.t(label)} ($count)',
                       ),
-                loading: () => const SizedBox.shrink(),
-                error: (_, _) => TextButton(
-                  onPressed: () => ref.invalidate(_pendingCountProvider),
-                  child: Text(context.t('Could not load the totals. Retry')),
-                ),
-              ),
-          FilterChips<String?>(
-            options: const [
-              (null, 'All'),
-              ('Draft', 'Pending review'),
-              ('Pending', 'Approved'),
-              ('Cancelled', 'Rejected'),
-            ],
-            selected: _status,
-            onSelected: (status) {
-              setState(() => _status = status);
-              _controller.reload();
-            },
+                      selected: value == _status,
+                      onSelected: (_) {
+                        setState(() => _status = value);
+                        _controller.reload();
+                      },
+                    ),
+                  ),
+              ],
+            ),
           ),
           Expanded(
             child: PagedListView<InvoiceRow>(
               controller: _controller,
-              onRefresh: () => ref.invalidate(_pendingCountProvider),
+              onRefresh: () => ref.invalidate(_salesCountsProvider),
               emptyTitle: 'Nothing to review',
               emptyIcon: Icons.fact_check_outlined,
               itemBuilder: (context, row) => InvoiceRowCard(

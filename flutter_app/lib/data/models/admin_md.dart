@@ -261,6 +261,8 @@ class MdEmployeeDetail {
     required this.teamLeads,
     required this.teamConverted,
     required this.teamAverage,
+    this.avgConvertedPerMember,
+    this.reportingTo,
     required this.leadTrend,
     required this.conversionTrend,
     required this.activityTrend,
@@ -273,6 +275,12 @@ class MdEmployeeDetail {
   final int teamLeads;
   final int teamConverted;
   final num teamAverage;
+
+  /// Optional: not yet returned by `GET /api/md/employee-lookup/{id}`.
+  final num? avgConvertedPerMember;
+
+  /// Optional: not yet returned by `GET /api/md/employee-lookup/{id}`.
+  final String? reportingTo;
 
   /// Counts of the last seven days, oldest first.
   final List<int> leadTrend;
@@ -289,6 +297,7 @@ class MdEmployeeDetail {
     final team = jsonObject(json['team_performance']);
     final trends = jsonObject(json['trends']);
     List<int> series(String key) => (trends[key] as List).cast<int>();
+    final rawSupervisor = person['reporting_to'] ?? json['reporting_to'];
     return MdEmployeeDetail(
       leadTrend: series('sales'),
       conversionTrend: series('conversion'),
@@ -308,6 +317,8 @@ class MdEmployeeDetail {
       teamLeads: team['leads'] as int,
       teamConverted: team['converted'] as int,
       teamAverage: team['avg_leads_per_member'] as num,
+      avgConvertedPerMember: team['avg_converted_per_member'] as num?,
+      reportingTo: rawSupervisor is String ? rawSupervisor : null,
     );
   }
 }

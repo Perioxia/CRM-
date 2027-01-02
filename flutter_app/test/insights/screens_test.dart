@@ -6,6 +6,7 @@ import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/app_theme.dart';
 import 'package:perioxia_crm/features/ai_assistant/ai_chat.dart';
 import 'package:perioxia_crm/features/ai_assistant/presentation/ai_assistant_screen.dart';
+import 'package:perioxia_crm/features/ai_assistant/tool_summary.dart';
 import 'package:perioxia_crm/features/insights/csv_share.dart';
 import 'package:perioxia_crm/features/manager/presentation/manager_dashboard_screen.dart';
 import 'package:perioxia_crm/features/manager/presentation/team_member_detail_screen.dart';
@@ -225,6 +226,119 @@ void main() {
     first.invalidate(aiChatProvider);
     await tester.pumpAndSettle();
     expect(find.text('Revenue is flat.'), findsOneWidget);
+  });
+
+  testWidgets('the assistant handles null message and executedActions', (
+    tester,
+  ) async {
+    final server = _server()
+      ..replies['/api/ai/company-assistant'] = {
+        'message': null,
+        'executedActions': [
+          {
+            'action': 'business_snapshot',
+            'params': <String, dynamic>{},
+            'result': {
+              'Leads': {'total': 5, 'converted': 1, 'lost': 1, 'active': 3},
+              'Tasks': {'open': 2, 'completed': 4},
+              'Invoices': {
+                'total': 3,
+                'paid_revenue': 100,
+                'billed_revenue': 200,
+                'overdue_revenue': 50,
+              },
+            },
+          },
+        ],
+      };
+    await pumpScreen(
+      tester,
+      const AiAssistantScreen(),
+      server,
+      role: AppRole.md,
+    );
+    await tester.enterText(find.byType(TextField), 'Snapshot?');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('Done — see tool results below.'), findsOneWidget);
+    await tapVisible(tester, find.text('Supporting data'));
+    expect(
+      find.text('• Leads: 5 total — 1 won, 1 lost, 3 still active.'),
+      findsOneWidget,
+    );
+  });
+
+  test('tool_summary reads case-insensitive snapshot keys', () {
+    final lines = summarizeTool('business_snapshot', const {}, {
+      'Leads': {'total': 4, 'converted': 1, 'lost': 0, 'active': 3},
+      'Tasks': {'open': 2, 'completed': 1},
+      'Invoices': {
+        'total': 2,
+        'paid_revenue': 10,
+        'billed_revenue': 20,
+        'overdue_revenue': 0,
+      },
+    });
+    expect(lines, hasLength(3));
+  });
+
+  testWidgets('monitoring includes all 6 signal definitions and trend icon', (
+    tester,
+  ) async {
+    final monitoring = {
+      ...admin('md_monitoring'),
+      'alerts': [
+        {
+          'id': 9,
+          'type': 'Operations',
+          'title': 'Abnormal Discounting',
+          'message': 'Average discount rose to 18%',
+          'severity': 'Medium',
+        },
+      ],
+    };
+    await pumpScreen(
+      tester,
+      const MdPerformanceScreen(tab: 'monitoring'),
+      _server()..routes['/api/md/monitoring'] = monitoring,
+      role: AppRole.md,
+    );
+    await scrollTo(tester, find.text('Abnormal Discounting'));
+    expect(find.byIcon(Icons.trending_flat), findsWidgets);
+    await tapVisible(tester, find.text('Abnormal Discounting'));
+    expect(find.text('Operational Definition'), findsOneWidget);
+    expect(find.text('Discount %'), findsOneWidget);
+    expect(find.text('>15%'), findsOneWidget);
+  });
+
+  testWidgets('onboarding sorts priority steps above secondary steps', (
+    tester,
+  ) async {
+    final onboarding = {
+      ...own('onboarding'),
+      'steps': [
+        {'key': 'send_quote', 'label': 'Create a quote on a deal', 'done': true},
+        {'key': 'connect_email', 'label': 'Connect Gmail or Outlook', 'done': false},
+        {'key': 'sample_data', 'label': 'Add sample leads (or import your own)', 'done': false},
+        {'key': 'connect_whatsapp', 'label': 'Connect WhatsApp', 'done': false},
+      ],
+    };
+    await pumpScreen(
+      tester,
+      const ManagerDashboardScreen(),
+      _server()..routes['/api/onboarding/status'] = onboarding,
+      role: AppRole.manager,
+    );
+    final sampleY = tester
+        .getTopLeft(find.text('Add sample leads (or import your own)'))
+        .dy;
+    final waY = tester.getTopLeft(find.text('Connect WhatsApp')).dy;
+    final emailY = tester.getTopLeft(find.text('Connect Gmail or Outlook')).dy;
+    final quoteY = tester.getTopLeft(find.text('Create a quote on a deal')).dy;
+    expect(sampleY, lessThan(waY));
+    expect(waY, lessThan(emailY));
+    expect(emailY, lessThan(quoteY));
   });
 
   for (final (name, screen, role) in <(String, Widget, AppRole)>[

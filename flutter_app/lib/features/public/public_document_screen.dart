@@ -215,21 +215,21 @@ class _PublicDocumentState extends ConsumerState<PublicDocumentScreen> {
         amount('Subtotal', doc.subtotal),
         for (final (label, value) in taxes) amount(label, value),
         amount('Total', doc.total, strong: true),
-        if (doc.sellerGstin != null ||
-            doc.buyerGstin != null ||
-            doc.placeOfSupply != null) ...[
+        if ((doc.sellerGstin ?? '').isNotEmpty ||
+            (doc.buyerGstin ?? '').isNotEmpty ||
+            (doc.placeOfSupply ?? '').isNotEmpty) ...[
           const Divider(height: 24),
-          if (doc.sellerGstin != null)
+          if ((doc.sellerGstin ?? '').isNotEmpty)
             Text(
               '${context.t('Seller GSTIN')}: ${doc.sellerGstin}',
               style: muted,
             ),
-          if (doc.buyerGstin != null)
+          if ((doc.buyerGstin ?? '').isNotEmpty)
             Text(
               '${context.t('Buyer GSTIN')}: ${doc.buyerGstin}',
               style: muted,
             ),
-          if (doc.placeOfSupply != null)
+          if ((doc.placeOfSupply ?? '').isNotEmpty)
             Text(
               '${context.t('Place of supply')}: ${doc.placeOfSupply}',
               style: muted,

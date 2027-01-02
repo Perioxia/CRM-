@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/lead.dart';
 import 'package:perioxia_crm/features/leads/lead_rules.dart';
 import 'package:perioxia_crm/features/leads/presentation/lead_detail_screen.dart';
+import 'package:perioxia_crm/features/leads/presentation/lead_detail_sections.dart';
+import 'package:perioxia_crm/features/leads/presentation/leads_list_screen.dart';
+import 'package:perioxia_crm/shared/sheets/create_lead_sheet.dart';
 
 import 'fixtures.dart';
 import 'harness.dart';
@@ -324,4 +328,84 @@ void main() {
     await showInPage(tester, find.text('Entry 30'));
     expect(server.queries('/api/timeline/lead/2').last['skip'], '30');
   });
+
+  testWidgets('ScoreBadge uses semantic color bands', (tester) async {
+    final server = salesServer();
+    await pumpScreen(
+      tester,
+      server,
+      const Scaffold(
+        body: Column(
+          children: [
+            ScoreBadge(score: 80),
+            ScoreBadge(score: 50),
+            ScoreBadge(score: 20),
+          ],
+        ),
+      ),
+    );
+    Color colorOf(String text) =>
+        tester.widget<Text>(find.text(text)).style!.color!;
+    const desk = DeskColors.light;
+    expect(colorOf('Score 80'), desk.success);
+    expect(colorOf('Score 50'), desk.warning);
+    expect(colorOf('Score 20'), desk.textMuted);
+  });
+
+  testWidgets(
+    'CreateLeadSheet defaults team_id for MD and LeadsListScreen switches to Open tab',
+    (tester) async {
+      final server = salesServer()
+        ..get('/api/teams/mine', {
+          'teams': [
+            {'id': 7, 'name': 'North Team'},
+            {'id': 8, 'name': 'South Team'},
+          ],
+          'active_team_id': null,
+        })
+        ..routes['POST /api/leads'] = (_) =>
+            (201, {'id': 99, 'assigned_to_id': null});
+      await pumpScreen(
+        tester,
+        server,
+        const LeadsListScreen(),
+        role: AppRole.md,
+      );
+
+      await tester.tap(find.byTooltip('Add Lead'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name *'),
+        'New Open Lead',
+      );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final sheetScroll = find
+          .descendant(
+            of: find.byType(CreateLeadSheet),
+            matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            ),
+          )
+          .first;
+      final submit = find.widgetWithText(FilledButton, 'Create Lead');
+      tester
+          .state<ScrollableState>(sheetScroll)
+          .position
+          .jumpTo(
+            tester.state<ScrollableState>(sheetScroll).position.maxScrollExtent,
+          );
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+
+      expect(server.writes.single.path, '/api/leads');
+      expect(server.sent(server.writes.single)['team_id'], 7);
+      final openChip = tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, 'Open'),
+      );
+      expect(openChip.selected, isTrue);
+      expect(server.queries('/api/leads').last['unassigned'], 'true');
+    },
+  );
 }

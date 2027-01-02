@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
@@ -18,6 +19,13 @@ const _appRoutes = {
   '/admin/audit': '/admin-audit-log',
   '/admin/settings': '/admin-settings',
 };
+
+Color _actionDotColor(BuildContext context, String title) {
+  final lower = title.toLowerCase();
+  if (lower.contains('invite')) return context.desk.info;
+  if (lower.contains('reassign')) return context.desk.warning;
+  return context.desk.error;
+}
 
 class AdminDashboardScreen extends ConsumerWidget {
   const AdminDashboardScreen({super.key});
@@ -59,6 +67,14 @@ class AdminDashboardScreen extends ConsumerWidget {
               for (final action in dashboard.actions)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _actionDotColor(context, action.title),
+                    ),
+                  ),
                   title: Text(context.t(action.title)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () =>
@@ -84,24 +100,34 @@ class AdminDashboardScreen extends ConsumerWidget {
                     ),
                 ],
               ),
-              if (dashboard.activity.isNotEmpty) ...[
-                SectionTitle(context.t('Recent activity')),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => context.go('/admin-audit-log'),
-                    child: Text(context.t('View All')),
-                  ),
-                ),
-                for (final entry in dashboard.activity)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      '${context.t(statusLabel(entry.action.replaceAll('_', ' ')))} · ${context.t(statusLabel(entry.entity))}',
+              Padding(
+                padding: const EdgeInsets.only(top: 20, bottom: 8),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    Text(
+                      context.t('Recent activity'),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    subtitle: Text(formatDateTime(entry.time)),
+                    TextButton(
+                      onPressed: () => context.go('/admin-audit-log'),
+                      child: Text(context.t('View All')),
+                    ),
+                  ],
+                ),
+              ),
+              if (dashboard.activity.isEmpty)
+                Muted(context.t('No recent activity')),
+              for (final entry in dashboard.activity)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '${context.t(statusLabel(entry.action.replaceAll('_', ' ')))} · ${context.t(statusLabel(entry.entity))}',
                   ),
-              ],
+                  subtitle: Text(formatDateTime(entry.time)),
+                ),
             ],
           ),
         ),

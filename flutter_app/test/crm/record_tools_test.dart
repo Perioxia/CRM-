@@ -154,4 +154,89 @@ void main() {
     await tester.pumpAndSettle();
     expect(server.writes.last.path, '/api/privacy/erase/clients/1');
   });
+
+  testWidgets('WhatsApp panel sends template with variables and session reply', (
+    tester,
+  ) async {
+    final server = crmServer()
+      ..get('/api/whatsapp/templates', {
+        'items': [
+          {'id': 5, 'name': 'welcome_tpl', 'body': 'Hello {{1}}, from {{2}}'},
+        ],
+        'total': 1,
+      })
+      ..get('/api/whatsapp/messages', {
+        'items': [
+          {
+            'id': 1,
+            'direction': 'inbound',
+            'body': 'Hi',
+            'status': 'received',
+            'created_at': '2026-12-31T10:00:00Z',
+          },
+        ],
+        'total': 1,
+        'session_open': true,
+      })
+      ..routes['POST /api/whatsapp/send'] = ((_) => (
+        201,
+        {
+          'id': 2,
+          'template_id': 5,
+          'direction': 'outbound',
+          'status': 'sent',
+          'created_at': '2026-12-31T10:01:00Z',
+        },
+      ))
+      ..routes['POST /api/whatsapp/session-send'] = ((_) => (
+        201,
+        {
+          'id': 3,
+          'direction': 'outbound',
+          'body': 'Calling shortly',
+          'status': 'sent',
+          'created_at': '2026-12-31T10:02:00Z',
+        },
+      ));
+    await pumpScreen(tester, server, _lead);
+    await tapInPage(tester, find.widgetWithText(ExpansionTile, 'WhatsApp'));
+
+    await tester.tap(find.byType(DropdownButtonFormField<int?>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('welcome_tpl').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Variable 1'),
+      'Diya',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Variable 2'),
+      'Perioxia',
+    );
+    final beforeMessages = server.queries('/api/whatsapp/messages').length;
+    final beforeTimeline = server.queries('/api/timeline/lead/2').length;
+
+    await tapInPage(tester, find.text('Send template'));
+    expect(server.writes.single.path, '/api/whatsapp/send');
+    expect(server.sent(server.writes.single), {
+      'lead_id': 2,
+      'template_id': 5,
+      'params': ['Diya', 'Perioxia'],
+    });
+    expect(server.queries('/api/whatsapp/messages').length, greaterThan(beforeMessages));
+    expect(server.queries('/api/timeline/lead/2').length, greaterThan(beforeTimeline));
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Reply in the 24-hour session window'),
+      'Calling shortly',
+    );
+    await tester.pumpAndSettle();
+    await tapInPage(tester, find.text('Send session message'));
+    expect(server.writes.last.path, '/api/whatsapp/session-send');
+    expect(server.sent(server.writes.last), {
+      'lead_id': 2,
+      'body': 'Calling shortly',
+    });
+  });
 }

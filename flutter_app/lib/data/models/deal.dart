@@ -26,6 +26,7 @@ class Deal {
     this.stageType,
     this.probability,
     this.effectiveProbability,
+    this.weightedValue,
     this.expectedClose,
     this.closedAt,
     this.clientId,
@@ -47,6 +48,7 @@ class Deal {
   final String? stageType;
   final int? probability;
   final int? effectiveProbability;
+  final num? weightedValue;
   final String? expectedClose;
   final String? closedAt;
   final int? clientId;
@@ -71,6 +73,7 @@ class Deal {
     stageType: json['stage_type'] as String?,
     probability: parseInt(json['probability']),
     effectiveProbability: parseInt(json['effective_probability']),
+    weightedValue: parseNum(json['weighted_value']),
     expectedClose: json['expected_close'] as String?,
     closedAt: json['closed_at'] as String?,
     clientId: json['client_id'] as int?,

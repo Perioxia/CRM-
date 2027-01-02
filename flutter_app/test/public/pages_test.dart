@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -344,6 +345,46 @@ void main() {
     expect(launched.single.toString(), 'https://rzp.io/i/abc');
   });
 
+  test('booking info defaults null host_name and duration_minutes', () {
+    final info = PublicFormInfo.fromJson(PublicFormKind.booking, {
+      'headline': 'Book a call',
+      'company_name': 'Acme',
+      'host_name': null,
+      'duration_minutes': null,
+    });
+    expect(info.hostName, '');
+    expect(info.durationMinutes, 60);
+  });
+
+  test('isDeadLink treats 404 and 410 as dead links', () {
+    DioException status(int code) => DioException(
+      requestOptions: RequestOptions(path: '/test'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/test'),
+        statusCode: code,
+      ),
+    );
+    expect(isDeadLink(status(404)), isTrue);
+    expect(isDeadLink(status(410)), isTrue);
+    expect(isDeadLink(status(500)), isFalse);
+  });
+
+  testWidgets('empty GST fields are hidden on public documents', (
+    tester,
+  ) async {
+    final api = FakeApi()
+      ..ok('GET /api/portal/invoices/empty-gst', {
+        ...sample('invoice'),
+        'seller_gstin': '',
+        'buyer_gstin': '',
+        'place_of_supply': '',
+      });
+    await open(tester, api, '/p/invoice/empty-gst');
+    expect(find.textContaining('Seller GSTIN'), findsNothing);
+    expect(find.textContaining('Buyer GSTIN'), findsNothing);
+    expect(find.textContaining('Place of supply'), findsNothing);
+  });
+
   testWidgets('privacy and about fit a small phone in Hindi', (tester) async {
     await open(
       tester,
@@ -353,7 +394,18 @@ void main() {
       locale: const Locale('hi'),
     );
     await tester.scrollUntilVisible(
+      find.text(translate('hi', 'On the trial, from day one.')),
+      300,
+    );
+    await tester.scrollUntilVisible(find.text('₹0'), 300);
+    expect(find.text(translate('hi', 'for 14 days')), findsOneWidget);
+    expect(find.text(translate('hi', 'No card required')), findsOneWidget);
+    await tester.scrollUntilVisible(
       find.text(translate('hi', 'Start 14-day trial')),
+      300,
+    );
+    await tester.scrollUntilVisible(
+      find.text(translate('hi', 'Privacy Policy')),
       300,
     );
     await press(tester, find.text(translate('hi', 'Privacy Policy')));

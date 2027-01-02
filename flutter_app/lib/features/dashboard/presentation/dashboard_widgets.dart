@@ -9,10 +9,13 @@ typedef Stat = ({String label, String value, Color? color});
 
 /// Figures two to a row.
 class StatGrid extends StatelessWidget {
-  const StatGrid(this.stats, {super.key});
+  const StatGrid(this.stats, {super.key, this.subtitles});
 
   /// Labels are English source strings; translated here.
   final List<Stat> stats;
+
+  /// Optional English subtitle source strings keyed by [Stat.label].
+  final Map<String, String>? subtitles;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -39,6 +42,8 @@ class StatGrid extends StatelessWidget {
                             ?.copyWith(color: stat.color),
                       ),
                     ),
+                    if (subtitles?[stat.label] case final subtitle?)
+                      MutedText(context.t(subtitle)),
                   ],
                 ),
               ),
@@ -47,6 +52,36 @@ class StatGrid extends StatelessWidget {
       ],
     ),
   );
+}
+
+Color _sliceColor(BuildContext context, String label, int index) {
+  switch (label.toLowerCase()) {
+    case 'converted':
+    case 'won':
+    case 'client':
+      return context.desk.success;
+    case 'lost':
+    case 'lost client':
+      return context.desk.error;
+    case 'stalled':
+      return context.desk.warning;
+    case 'active':
+    case 'contacted':
+    case 'proposal':
+      return context.desk.accent;
+    case 'new':
+    case 'qualified':
+      return context.desk.info;
+    default:
+      final palette = [
+        context.desk.accent,
+        context.desk.info,
+        context.desk.success,
+        context.desk.warning,
+        context.desk.error,
+      ];
+      return palette[index % palette.length];
+  }
 }
 
 /// Each slice as a share of [total].
@@ -62,28 +97,42 @@ class Breakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final slice in slices)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+        for (final (index, slice) in slices.indexed)
+          Builder(
+            builder: (context) {
+              final tone = _sliceColor(context, slice.label, index);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: Text(context.t(slice.label))),
-                    Text(
-                      '${slice.count} (${total > 0 ? (slice.count * 100 / total).round() : 0}%)',
+                    Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: tone,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text(context.t(slice.label))),
+                        Text(
+                          '${slice.count} (${total > 0 ? (slice.count * 100 / total).round() : 0}%)',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: total > 0 ? slice.count / total : 0,
+                      color: tone,
+                      backgroundColor: context.desk.border,
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                LinearProgressIndicator(
-                  value: total > 0 ? slice.count / total : 0,
-                  color: context.desk.accent,
-                  backgroundColor: context.desk.border,
-                ),
-              ],
-            ),
+              );
+            },
           ),
       ],
     );

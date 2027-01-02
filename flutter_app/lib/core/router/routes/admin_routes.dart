@@ -55,6 +55,10 @@ List<RouteBase> get adminRoutes => [
     builder: (_, _) => const TwoFactorSettingsScreen(),
   ),
   GoRoute(
+    path: '/settings/security',
+    redirect: (_, _) => '/settings/2fa',
+  ),
+  GoRoute(
     path: '/settings/leave',
     name: RouteNames.leaveSettings,
     builder: (_, _) => const LeaveSettingsScreen(),
@@ -112,7 +116,8 @@ List<RouteBase> get adminRoutes => [
   GoRoute(
     path: '/md-invoices',
     name: RouteNames.mdInvoices,
-    builder: (_, _) => const MdInvoicesScreen(),
+    builder: (_, state) =>
+        MdInvoicesScreen(initialSearch: state.uri.queryParameters['search']),
   ),
   GoRoute(
     path: '/md-points',
@@ -153,7 +158,8 @@ List<RouteBase> get adminRoutes => [
   GoRoute(
     path: '/admin-approvals',
     name: RouteNames.adminApprovalsRoute,
-    builder: (_, _) => const AdminApprovalsScreen(),
+    builder: (_, state) =>
+        AdminApprovalsScreen(initialTab: state.uri.queryParameters['tab']),
   ),
   GoRoute(
     path: '/admin-hierarchy',

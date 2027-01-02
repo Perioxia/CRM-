@@ -7,8 +7,29 @@ import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_client.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/chat/chat_format.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
+
+const _imageExts = {
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.heic',
+  '.heif',
+  '.bmp',
+  '.svg',
+};
+const _videoExts = {'.mp4', '.mov', '.avi', '.mkv', '.webm', '.m4v', '.3gp'};
+
+IconData _fileIcon(String name) {
+  final ext = chatExtension(name);
+  if (_imageExts.contains(ext)) return Icons.image_outlined;
+  if (_videoExts.contains(ext)) return Icons.videocam_outlined;
+  return Icons.insert_drive_file_outlined;
+}
 
 const _categories = [
   'Bug',
@@ -187,12 +208,13 @@ class _BugReportScreenState extends ConsumerState<BugReportScreen> {
           for (final file in _files)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.attach_file),
+              leading: Icon(_fileIcon(file.name)),
               title: Text(
                 file.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              subtitle: Text(formatBytes(file.size)),
               trailing: IconButton(
                 tooltip: context.t('Remove file'),
                 onPressed: () => setState(() => _files.remove(file)),

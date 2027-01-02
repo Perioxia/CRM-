@@ -184,6 +184,7 @@ class SoftphoneController extends Notifier<SoftphoneState> {
   Future<void> placeCall({
     int? leadId,
     int? clientId,
+    int? dealId,
     required String toPhone,
     String? label,
   }) async {
@@ -210,6 +211,7 @@ class SoftphoneController extends Notifier<SoftphoneState> {
       final started = await _repo.startCall(
         leadId: leadId,
         clientId: clientId,
+        dealId: dealId,
         toPhone: toPhone,
       );
       if (call != _call) return;

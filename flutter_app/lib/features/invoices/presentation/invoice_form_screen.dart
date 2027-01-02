@@ -315,8 +315,14 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             OutlinedButton.icon(
-              onPressed: _pickClient,
-              icon: const Icon(Icons.person_search_outlined),
+              onPressed: widget.client != null && _client != null
+                  ? null
+                  : _pickClient,
+              icon: Icon(
+                widget.client != null && _client != null
+                    ? Icons.lock_outline
+                    : Icons.person_search_outlined,
+              ),
               label: Text(_client?.name ?? context.t('Choose client')),
             ),
             if (pricing.books.isNotEmpty) ...[

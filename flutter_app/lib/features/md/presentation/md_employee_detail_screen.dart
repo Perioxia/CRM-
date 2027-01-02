@@ -92,6 +92,7 @@ class _MdEmployeeDetailScreenState
       InfoRow(context.t('Employee ID'), person.code),
       InfoRow(context.t('Role'), context.t(roleLabel(person.role))),
       InfoRow(context.t('Team'), person.team ?? '—'),
+      InfoRow(context.t('Supervisor'), detail.reportingTo ?? '—'),
       InfoRow(context.t('Status'), context.t(statusLabel(person.status))),
       InfoRow(context.t('Phone'), detail.phone ?? '—'),
       SectionTitle(context.t('Performance')),
@@ -137,6 +138,12 @@ class _MdEmployeeDetailScreenState
           children: [
             InfoRow(context.t('Team leads'), '${detail.teamLeads}'),
             InfoRow(context.t('Team conversions'), '${detail.teamConverted}'),
+            InfoRow(
+              context.t('Avg Conversions/Member'),
+              detail.avgConvertedPerMember == null
+                  ? '—'
+                  : '${detail.avgConvertedPerMember}',
+            ),
             _benchmark(
               'Leads against the team average',
               detail.leads,

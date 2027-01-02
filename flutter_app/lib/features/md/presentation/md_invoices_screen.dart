@@ -23,7 +23,9 @@ final _mdInvoicesProvider = FutureProvider.autoDispose<List<MdInvoice>>((ref) {
 });
 
 class MdInvoicesScreen extends ConsumerStatefulWidget {
-  const MdInvoicesScreen({super.key});
+  const MdInvoicesScreen({super.key, this.initialSearch});
+
+  final String? initialSearch;
 
   @override
   ConsumerState<MdInvoicesScreen> createState() => _MdInvoicesScreenState();
@@ -31,7 +33,7 @@ class MdInvoicesScreen extends ConsumerStatefulWidget {
 
 class _MdInvoicesScreenState extends ConsumerState<MdInvoicesScreen> {
   String? _status;
-  String _search = '';
+  late String _search = widget.initialSearch ?? '';
 
   List<MdInvoice> _matching(List<MdInvoice> all) {
     final needle = _search.toLowerCase();

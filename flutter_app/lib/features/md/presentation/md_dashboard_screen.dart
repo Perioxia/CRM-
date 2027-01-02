@@ -89,7 +89,33 @@ class MdDashboardScreen extends ConsumerWidget {
             ],
           ),
           for (final outcome in dashboard.outcomes)
-            InfoRow(context.t(outcome.stage), '${outcome.count}'),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.t(outcome.stage),
+                      style: TextStyle(color: context.desk.textSecondary),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${outcome.count}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: switch (outcome.stage.toLowerCase()) {
+                        'converted' ||
+                        'won' ||
+                        'closed' ||
+                        'client' => context.desk.success,
+                        _ => context.desk.accent,
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
       Panel(

@@ -36,6 +36,40 @@ Color _severity(BuildContext context, String severity) => switch (severity) {
   _ => context.desk.info,
 };
 
+class _DeltaPill extends StatelessWidget {
+  const _DeltaPill(this.delta);
+
+  final String delta;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = delta.trim();
+    final Color color;
+    if (trimmed.startsWith('+') && trimmed != '+0%' && trimmed != '+0') {
+      color = context.desk.success;
+    } else if (trimmed.startsWith('-') && trimmed != '-0%' && trimmed != '-0') {
+      color = context.desk.error;
+    } else {
+      color = context.desk.textMuted;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        trimmed,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
 class MdRevenueScreen extends ConsumerStatefulWidget {
   const MdRevenueScreen({super.key});
 
@@ -135,7 +169,26 @@ class _MdRevenueScreenState extends ConsumerState<MdRevenueScreen> {
       ),
       SectionTitle(context.t('Weekly summary')),
       for (final week in revenue.weeks)
-        InfoRow(week.period, '${rupeeText(week.revenue)} (${week.delta})'),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  week.period,
+                  style: TextStyle(color: context.desk.textSecondary),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                rupeeText(week.revenue),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 8),
+              _DeltaPill(week.delta),
+            ],
+          ),
+        ),
       Panel(
         title: context.t('Revenue by week'),
         children: [

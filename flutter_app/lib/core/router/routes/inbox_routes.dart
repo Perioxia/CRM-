@@ -16,6 +16,11 @@ List<RouteBase> get inboxRoutes => [
   GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
   GoRoute(
     path: '/chat',
+    redirect: (_, state) {
+      if (state.uri.path != '/chat') return null;
+      final id = int.tryParse(state.uri.queryParameters['c'] ?? '');
+      return id == null ? null : '/chat/$id';
+    },
     builder: (_, _) => const ChatListScreen(),
     routes: [
       GoRoute(path: 'new', builder: (_, _) => const NewChatScreen()),

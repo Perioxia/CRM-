@@ -33,6 +33,7 @@ const hiCommon = <String, String>{
   'Description (optional)': 'विवरण (वैकल्पिक)',
   'Due date': 'नियत तारीख',
   'Employee Lookup': 'कर्मचारी खोज',
+  'Enabled on {date}': '{date} को चालू किया गया',
   'Enter your password': 'अपना पासवर्ड डालें',
   'Exhibition': 'प्रदर्शनी',
   'General': 'सामान्य',

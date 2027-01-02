@@ -31,9 +31,13 @@ class CrmPlatformRepository {
     await _get(ApiEndpoints.platformMetricsDashboard),
   );
 
-  /// Every company that is past signup; the endpoint is not paged.
-  Future<List<PlatformCompany>> companies() async {
-    final json = await _get(ApiEndpoints.platformCompanies);
+  /// Every company that is past signup when [status] is omitted; pass a
+  /// status such as `pending` to filter server-side. The endpoint is not paged.
+  Future<List<PlatformCompany>> companies({String? status}) async {
+    final json = await _get(
+      ApiEndpoints.platformCompanies,
+      status == null ? null : {'status': status},
+    );
     return jsonRows(json['companies'], PlatformCompany.listed);
   }
 

@@ -4,12 +4,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/data/models/admin_platform.dart';
+import 'package:perioxia_crm/data/repositories/crm_platform_repository.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/crm_platform/presentation/platform_token_banner.dart';
 import 'package:perioxia_crm/features/crm_platform/providers/crm_platform_providers.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/search_field.dart';
 import 'package:perioxia_crm/shared/widgets/status_badge.dart';
+
+/// Server omits pending companies when `status` is unset, so Pending uses its
+/// own filtered query.
+final _pendingCompaniesFilterProvider =
+    FutureProvider.autoDispose<List<PlatformCompany>>(
+      (ref) =>
+          ref.watch(crmPlatformRepositoryProvider).companies(status: 'pending'),
+    );
 
 class CrmPlatformCompaniesScreen extends ConsumerStatefulWidget {
   const CrmPlatformCompaniesScreen({super.key});
@@ -48,6 +57,7 @@ class _CrmPlatformCompaniesScreenState
                     null,
                     'active',
                     'trial',
+                    'pending',
                     'suspended',
                     'rejected',
                   ])
@@ -76,17 +86,21 @@ class _CrmPlatformCompaniesScreenState
         company,
   ];
 
-  Widget _list() => AsyncView<List<PlatformCompany>>(
-    value: ref.watch(crmPlatformCompaniesProvider),
-    onRetry: () => ref.invalidate(crmPlatformCompaniesProvider),
-    isEmpty: (companies) => _matching(companies).isEmpty,
-    emptyTitle: 'No companies found',
-    emptyIcon: Icons.business_outlined,
-    data: (companies) {
-      final matching = _matching(companies);
-      return RefreshIndicator(
-        onRefresh: () => ref.refresh(crmPlatformCompaniesProvider.future),
-        child: ListView.builder(
+  Widget _list() {
+    final provider = _status == 'pending'
+        ? _pendingCompaniesFilterProvider
+        : crmPlatformCompaniesProvider;
+    return AsyncView<List<PlatformCompany>>(
+      value: ref.watch(provider),
+      onRetry: () => ref.invalidate(provider),
+      isEmpty: (companies) => _matching(companies).isEmpty,
+      emptyTitle: 'No companies found',
+      emptyIcon: Icons.business_outlined,
+      data: (companies) {
+        final matching = _matching(companies);
+        return RefreshIndicator(
+          onRefresh: () => ref.refresh(provider.future),
+          child: ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: matching.length,
           itemBuilder: (context, index) {
@@ -122,4 +136,5 @@ class _CrmPlatformCompaniesScreenState
       );
     },
   );
+  }
 }

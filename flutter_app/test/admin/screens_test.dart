@@ -457,4 +457,172 @@ void main() {
     expect(find.text('qa@manualtest.local'), findsOneWidget);
     expect(find.text('Manager'), findsOneWidget);
   });
+
+  testWidgets('platform dashboard shows status bar, plan meters, and links', (
+    tester,
+  ) async {
+    final server = _server({
+      '/api/platform/metrics/dashboard': 'platform_metrics',
+    });
+    await pumpScreen(
+      tester,
+      const CrmPlatformDashboardScreen(),
+      server,
+      role: AppRole.platformAdmin,
+    );
+    expect(find.textContaining('Updated '), findsOneWidget);
+    expect(find.byTooltip('Refresh'), findsOneWidget);
+    expect(find.text('Queue is clear'), findsOneWidget);
+    expect(find.text('0% of companies'), findsOneWidget);
+    expect(find.text('Company status'), findsOneWidget);
+    await tapVisible(tester, find.text('Pending approvals'));
+    expect(find.text('at /platform-pending'), findsOneWidget);
+  });
+
+  testWidgets('platform dashboard View plans link opens plans', (tester) async {
+    await pumpScreen(
+      tester,
+      const CrmPlatformDashboardScreen(),
+      _server({'/api/platform/metrics/dashboard': 'platform_metrics'}),
+      role: AppRole.platformAdmin,
+    );
+    await tapVisible(tester, find.text('View plans'));
+    expect(find.text('at /platform-plans'), findsOneWidget);
+  });
+
+  testWidgets('platform companies Pending chip queries status=pending', (
+    tester,
+  ) async {
+    final server = _server({'/api/platform/companies': 'platform_companies'});
+    await pumpScreen(
+      tester,
+      const CrmPlatformCompaniesScreen(),
+      server,
+      role: AppRole.platformAdmin,
+    );
+    await tapVisible(tester, find.widgetWithText(FilterChip, 'Pending'));
+    expect(server.sent.last.query, contains('status=pending'));
+  });
+
+  testWidgets('admin dashboard keeps Recent activity when empty', (
+    tester,
+  ) async {
+    final server = AdminServer({
+      '/api/admin/dashboard/stats': {
+        ...(fixture('admin_dashboard') as Map<String, dynamic>),
+        'recent_activity': _none,
+        'action_required': [
+          {'title': 'Invite pending', 'link': '/admin/users'},
+          {'title': 'Reassign team', 'link': '/admin/hierarchy'},
+        ],
+      },
+    });
+    await pumpScreen(tester, const AdminDashboardScreen(), server);
+    expect(find.text('Invite pending'), findsOneWidget);
+    expect(find.text('Reassign team'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('No recent activity'),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    expect(find.text('Recent activity'), findsOneWidget);
+    expect(find.text('View All'), findsOneWidget);
+    expect(find.text('No recent activity'), findsOneWidget);
+  });
+
+  testWidgets('points shows empty search message, badges, initials, refresh', (
+    tester,
+  ) async {
+    final server = _server({'/api/md/points': 'md_points'});
+    await pumpScreen(
+      tester,
+      const MdPointsScreen(),
+      server,
+      role: AppRole.md,
+    );
+    expect(find.byTooltip('Refresh'), findsOneWidget);
+    expect(find.text('QS'), findsOneWidget);
+    expect(find.text('Platinum'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Silver'),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    expect(find.text('Silver'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'nobody-matches-xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching performance records'), findsOneWidget);
+  });
+
+  testWidgets('revenue color-codes weekly delta pills', (tester) async {
+    final revenue = Map<String, dynamic>.from(
+      fixture('md_revenue') as Map<String, dynamic>,
+    );
+    revenue['summaryTable'] = [
+      {'id': 1, 'period': 'W1', 'revenue': '₹100', 'delta': '+12%'},
+      {'id': 2, 'period': 'W2', 'revenue': '₹80', 'delta': '-5%'},
+      {'id': 3, 'period': 'W3', 'revenue': '₹80', 'delta': '0%'},
+    ];
+    await pumpScreen(
+      tester,
+      const MdRevenueScreen(),
+      AdminServer({'/api/md/revenue': revenue}),
+      role: AppRole.md,
+    );
+    await tester.scrollUntilVisible(
+      find.text('0%'),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    expect(find.text('+12%'), findsOneWidget);
+    expect(find.text('-5%'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+  });
+
+  testWidgets('employee detail shows supervisor and avg conversions/member', (
+    tester,
+  ) async {
+    final detail = Map<String, dynamic>.from(
+      fixture('md_employee') as Map<String, dynamic>,
+    );
+    detail['employee'] = {
+      ...(detail['employee'] as Map<String, dynamic>),
+      'reporting_to': 'QA Lead',
+    };
+    detail['team_performance'] = {
+      ...(detail['team_performance'] as Map<String, dynamic>),
+      'avg_converted_per_member': 2.5,
+    };
+    await pumpScreen(
+      tester,
+      const MdEmployeeDetailScreen(userId: 3),
+      AdminServer({'/api/md/employee-lookup/3': detail}),
+      role: AppRole.md,
+    );
+    expect(find.text('Supervisor'), findsOneWidget);
+    expect(find.text('QA Lead'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Avg Conversions/Member'),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    expect(find.text('Avg Conversions/Member'), findsOneWidget);
+    expect(find.text('2.5'), findsOneWidget);
+  });
 }

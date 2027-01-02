@@ -16,6 +16,7 @@ class SoftphoneCallButton extends ConsumerStatefulWidget {
     super.key,
     this.leadId,
     this.clientId,
+    this.dealId,
     required this.toPhone,
     this.label,
     this.onPlaced,
@@ -23,6 +24,7 @@ class SoftphoneCallButton extends ConsumerStatefulWidget {
 
   final int? leadId;
   final int? clientId;
+  final int? dealId;
   final String? toPhone;
   final String? label;
   final VoidCallback? onPlaced;
@@ -47,6 +49,7 @@ class _SoftphoneCallButtonState extends ConsumerState<SoftphoneCallButton> {
           .placeCall(
             leadId: widget.leadId,
             clientId: widget.clientId,
+            dealId: widget.dealId,
             toPhone: phone,
             label: widget.label,
           );

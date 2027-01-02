@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/whatsapp_thread.dart';
 import 'package:perioxia_crm/data/repositories/whatsapp_repository.dart';
+import 'package:perioxia_crm/features/activity/providers/activity_providers.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/conversations/providers/conversations_provider.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
@@ -141,21 +145,36 @@ class _ConversationThreadScreenState
               icon: const Icon(Icons.refresh, size: 16),
               label: Text(context.t('Could not load templates. Retry')),
             ),
-            data: (list) => list.isEmpty
-                ? Text(
+            data: (list) {
+              if (list.isNotEmpty) {
+                return OutlinedButton.icon(
+                  onPressed: () => _sendTemplate(list, leadId!),
+                  icon: const Icon(Icons.description_outlined, size: 18),
+                  label: Text(context.t('Send template')),
+                );
+              }
+              final role = appRoleOf(ref.watch(authProvider).user);
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
                     context.t(
-                      'No WhatsApp templates yet. An admin adds them on the web.',
+                      'No WhatsApp templates yet. An admin can add them in Settings → WhatsApp.',
                     ),
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
                       color: context.desk.textMuted,
                     ),
-                  )
-                : OutlinedButton.icon(
-                    onPressed: () => _sendTemplate(list, leadId!),
-                    icon: const Icon(Icons.description_outlined, size: 18),
-                    label: Text(context.t('Send template')),
                   ),
+                  if (canAccess('/settings/whatsapp', role))
+                    TextButton(
+                      onPressed: () => context.push('/settings/whatsapp'),
+                      child: Text(context.t('Open WhatsApp settings')),
+                    ),
+                ],
+              );
+            },
           ),
           if (thread.sessionOpen) ...[
             const SizedBox(height: 6),
@@ -181,19 +200,27 @@ class _ConversationThreadScreenState
                     tooltip: context.t('Send'),
                     onPressed: run == null || _body.text.trim().isEmpty
                         ? null
-                        : () =>
-                              run(
-                                () => ref
-                                    .read(whatsAppRepositoryProvider)
-                                    .sendSession(
-                                      body: _body.text.trim(),
-                                      leadId: leadId!,
-                                    ),
-                                onSuccess: _body.clear,
-                              ).then((_) {
-                                // A refused send is still recorded in the history.
-                                if (mounted) _reload();
-                              }),
+                        : () {
+                            final container = ProviderScope.containerOf(
+                              context,
+                              listen: false,
+                            );
+                            run(
+                              () => ref
+                                  .read(whatsAppRepositoryProvider)
+                                  .sendSession(
+                                    body: _body.text.trim(),
+                                    leadId: leadId!,
+                                  ),
+                              onSuccess: _body.clear,
+                            ).then((_) {
+                              // A refused send is still recorded in the history.
+                              container
+                                  .read(activityRevisionProvider.notifier)
+                                  .bump();
+                              if (mounted) _reload();
+                            });
+                          },
                     icon: const Icon(Icons.send),
                   ),
                 ],
@@ -209,6 +236,7 @@ class _ConversationThreadScreenState
     List<WhatsAppTemplate> templates,
     int leadId,
   ) async {
+    final container = ProviderScope.containerOf(context, listen: false);
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -226,12 +254,20 @@ class _ConversationThreadScreenState
                   onTap: run == null
                       ? null
                       : () => run(
-                          () => ref
-                              .read(whatsAppRepositoryProvider)
-                              .sendTemplate(
-                                templateId: template.id,
-                                leadId: leadId,
-                              ),
+                          () async {
+                            try {
+                              await ref
+                                  .read(whatsAppRepositoryProvider)
+                                  .sendTemplate(
+                                    templateId: template.id,
+                                    leadId: leadId,
+                                  );
+                            } finally {
+                              container
+                                  .read(activityRevisionProvider.notifier)
+                                  .bump();
+                            }
+                          },
                           success: 'Template sent',
                           onSuccess: () => Navigator.pop(sheet),
                         ),

@@ -23,6 +23,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   bool _codeSent = false;
   bool _loading = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirm = true;
   String? _message;
   bool _success = false;
 
@@ -194,10 +196,24 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _pwCtrl,
-                      obscureText: true,
+                      obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         labelText: context.t('New password'),
                         prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                        suffixIcon: IconButton(
+                          tooltip: context.t(
+                            _obscurePassword ? 'Show password' : 'Hide password',
+                          ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                        ),
                       ),
                       validator: (v) => (v == null || v.length < 8)
                           ? context.t('At least 8 characters')
@@ -206,10 +222,24 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _confirmCtrl,
-                      obscureText: true,
+                      obscureText: _obscureConfirm,
                       decoration: InputDecoration(
                         labelText: context.t('Confirm password'),
                         prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                        suffixIcon: IconButton(
+                          tooltip: context.t(
+                            _obscureConfirm ? 'Show password' : 'Hide password',
+                          ),
+                          icon: Icon(
+                            _obscureConfirm
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(
+                            () => _obscureConfirm = !_obscureConfirm,
+                          ),
+                        ),
                       ),
                       validator: (v) => v != _pwCtrl.text
                           ? context.t('Passwords do not match')

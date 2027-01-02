@@ -301,6 +301,44 @@ class _LeadTagsSectionState extends State<LeadTagsSection> {
   }
 }
 
+class ScoreBadge extends StatelessWidget {
+  const ScoreBadge({super.key, required this.score});
+
+  final int score;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = score >= 70
+        ? context.desk.success
+        : score >= 40
+        ? context.desk.warning
+        : context.desk.textMuted;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.track_changes, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            '${context.t('Score')} $score',
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class LeadScoreSection extends StatelessWidget {
   const LeadScoreSection({super.key, required this.leadId});
 
@@ -333,7 +371,11 @@ class LeadScoreSection extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('${context.t('Score')} ${score.score}'),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ScoreBadge(score: score.score),
+              ),
+              const SizedBox(height: 6),
               if (score.breakdown.isEmpty)
                 MutedText(context.t('No scoring rules configured.'))
               else if (matched.isEmpty)

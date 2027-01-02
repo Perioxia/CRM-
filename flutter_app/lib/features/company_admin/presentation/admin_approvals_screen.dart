@@ -13,8 +13,17 @@ import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 import 'package:perioxia_crm/shared/widgets/search_field.dart';
 
+int _approvalTabIndex(String? tab) => switch (tab?.toLowerCase()) {
+  'transfers' => 1,
+  'signups' || 'deals' || 'quotes' || _ => 0,
+};
+
 class AdminApprovalsScreen extends ConsumerStatefulWidget {
-  const AdminApprovalsScreen({super.key});
+  const AdminApprovalsScreen({super.key, this.initialTab});
+
+  /// Optional tab name (`signups`, `transfers`, `deals`, `quotes`).
+  /// Only `signups` and `transfers` tabs currently exist; others default to 0.
+  final String? initialTab;
 
   @override
   ConsumerState<AdminApprovalsScreen> createState() =>
@@ -48,6 +57,7 @@ class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
+      initialIndex: _approvalTabIndex(widget.initialTab),
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.t('Approvals')),
@@ -300,6 +310,7 @@ class _ApproveDialogState extends ConsumerState<_ApproveDialog> {
               'manager',
               'md',
               'purchase',
+              'admin',
               widget.signup.role,
             })
               role: roleLabel(role),

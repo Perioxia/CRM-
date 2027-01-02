@@ -1,14 +1,22 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/network/api_client.dart';
 import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/core/router/routes/inbox_routes.dart';
+import 'package:perioxia_crm/core/theme/app_theme.dart';
 import 'package:perioxia_crm/data/repositories/search_repository.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/conversations/presentation/conversation_thread_screen.dart';
+import 'package:perioxia_crm/features/more/presentation/more_screen.dart';
 import 'package:perioxia_crm/features/notifications/notification_link.dart';
 import 'package:perioxia_crm/features/search/presentation/search_screen.dart';
 import 'package:perioxia_crm/features/support/presentation/bug_report_screen.dart';
 
+import '../ui/fixtures.dart';
 import 'helpers.dart';
 
 const _failed = 'Something went wrong. Please try again.';
@@ -387,7 +395,32 @@ void main() {
       );
       expect(
         appPathForWebLink('/admin/approvals?tab=deals', AppRole.admin),
-        '/admin-approvals',
+        '/admin-approvals?tab=deals',
+      );
+      expect(
+        appPathForWebLink('/platform/requests', AppRole.platformAdmin),
+        '/platform-requests',
+      );
+      expect(appPathForWebLink('/sales/orders', AppRole.sales), '/orders');
+      expect(appPathForWebLink('/sales/quotes', AppRole.sales), '/quotes');
+      expect(appPathForWebLink('/sales/quotes/7', AppRole.sales), '/quotes/7');
+      expect(appPathForWebLink('/sales/accounts', AppRole.sales), '/accounts');
+      expect(
+        appPathForWebLink('/sales/accounts/3', AppRole.sales),
+        '/accounts/3',
+      );
+      expect(appPathForWebLink('/sales/cases', AppRole.sales), '/cases');
+      expect(
+        appPathForWebLink('/sales/campaigns', AppRole.sales),
+        '/campaigns',
+      );
+      expect(
+        appPathForWebLink('/sales/campaigns/9', AppRole.sales),
+        '/campaigns/9',
+      );
+      expect(
+        appPathForWebLink('/settings/security', AppRole.platformAdmin),
+        '/settings/2fa',
       );
       expect(appPathForWebLink('/admin/approvals', AppRole.md), isNull);
       expect(appPathForWebLink('/purchase/stock', AppRole.purchase), '/stock');
@@ -429,15 +462,42 @@ void main() {
     });
 
     test('a result the role cannot open has no path', () {
-      SearchResult result(String type) =>
-          SearchResult(type: type, id: 5, title: 't');
+      SearchResult result(String type, {String? url, String title = 't'}) =>
+          SearchResult(type: type, id: 5, title: title, url: url);
       expect(searchResultPath(result('lead'), AppRole.manager), '/leads/5');
       expect(
         searchResultPath(result('invoice'), AppRole.purchase),
         '/purchase-invoice/5',
       );
-      expect(searchResultPath(result('client'), AppRole.purchase), isNull);
+      expect(
+        searchResultPath(
+          result('client', title: 'Acme Co'),
+          AppRole.purchase,
+        ),
+        '/purchase-invoices?search=Acme+Co',
+      );
+      expect(
+        searchResultPath(
+          result(
+            'client',
+            title: 'Acme Co',
+            url: '/purchase/invoices?search=Acme',
+          ),
+          AppRole.purchase,
+        ),
+        '/purchase-invoices?search=Acme',
+      );
       expect(searchResultPath(result('invoice'), AppRole.admin), isNull);
+    });
+
+    test('SearchResult parses optional url', () {
+      final parsed = SearchResult.fromJson({
+        'type': 'client',
+        'id': 2,
+        'title': 'Beta',
+        'url': '/purchase/invoices?search=Beta',
+      });
+      expect(parsed.url, '/purchase/invoices?search=Beta');
     });
   });
 
@@ -568,6 +628,124 @@ void main() {
       await settle(tester);
       expect(find.text('Maximum 5 files allowed.'), findsOneWidget);
       expect(find.text('Something is broken'), findsOneWidget);
+    });
+
+    testWidgets('shows media icons, sizes, and enforces multi-select limits', (
+      tester,
+    ) async {
+      BugReportFile file(String name, int size) =>
+          BugReportFile(name: name, size: size, open: () => Stream.value([1]));
+      final picked = [
+        file('photo.png', 1468006),
+        file('clip.mp4', 2048),
+        file('log.txt', 512),
+        file('too_big.mp4', 11 * 1024 * 1024),
+        file('a.png', 100),
+        file('b.png', 100),
+        file('extra.png', 100),
+      ];
+      await pumpInbox(
+        tester,
+        api,
+        '/report-bug',
+        overrides: [bugReportPickerProvider.overrideWithValue(() async => picked)],
+      );
+      final page = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Add screenshots or videos'),
+        150,
+        scrollable: page,
+      );
+      await tester.tap(find.text('Add screenshots or videos'));
+      await settle(tester);
+      expect(find.byIcon(Icons.image_outlined), findsWidgets);
+      expect(find.byIcon(Icons.videocam_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.insert_drive_file_outlined), findsOneWidget);
+      expect(find.text('1.4 MB'), findsOneWidget);
+      expect(find.text('2 KB'), findsOneWidget);
+      expect(find.text('512 B'), findsOneWidget);
+      expect(find.text('extra.png'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('At most 5 files can be attached.'),
+        150,
+        scrollable: page,
+      );
+      expect(find.text('At most 5 files can be attached.'), findsOneWidget);
+    });
+  });
+
+  group('chat route and More gate', () {
+    testWidgets('/chat?c=id redirects to /chat/id', (tester) async {
+      final router = GoRouter(
+        initialLocation: '/chat?c=12',
+        routes: [
+          for (final route in inboxRoutes)
+            if (route is GoRoute && route.path == '/chat')
+              GoRoute(
+                path: route.path,
+                redirect: route.redirect,
+                builder: (_, _) => const Text('chat list'),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) =>
+                        Text('chat ${state.pathParameters['id']}'),
+                  ),
+                ],
+              ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await settle(tester);
+      expect(find.text('chat 12'), findsOneWidget);
+    });
+
+    testWidgets('More hides /chat only when status returns enabled: false', (
+      tester,
+    ) async {
+      Future<void> pumpMore(FakeApi server) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            retry: (_, _) => null,
+            overrides: [
+              httpAdapterProvider.overrideWithValue(server),
+              authProvider.overrideWith(
+                () => FixedAuth(signedIn(AppRole.sales)),
+              ),
+            ],
+            child: MaterialApp.router(
+              theme: AppTheme.light,
+              routerConfig: GoRouter(
+                routes: [
+                  GoRoute(path: '/', builder: (_, _) => const MoreScreen()),
+                ],
+              ),
+            ),
+          ),
+        );
+        await settle(tester);
+      }
+
+      api.ok('GET /api/chat/status', {'enabled': false});
+      await pumpMore(api);
+      await tester.scrollUntilVisible(
+        find.text('Inbox'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Chat'), findsNothing);
+
+      final failing = FakeApi()
+        ..on('GET /api/chat/status', (_) => (500, {'detail': 'boom'}));
+      await pumpMore(failing);
+      await tester.scrollUntilVisible(
+        find.text('Chat'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Chat'), findsOneWidget);
     });
   });
 }

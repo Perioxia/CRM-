@@ -117,8 +117,56 @@ Widget _problem(BuildContext context, String message) => Padding(
   ),
 );
 
+Widget _oauthBanner(
+  BuildContext context, {
+  required String message,
+  required bool isError,
+}) {
+  final color = isError ? context.desk.error : context.desk.success;
+  return Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.08),
+      border: Border.all(color: color.withValues(alpha: 0.35)),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Row(
+      children: [
+        Icon(
+          isError ? Icons.error_outline : Icons.check_circle_outline,
+          size: 18,
+          color: color,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            context.t(message),
+            style: TextStyle(fontSize: 13, color: color),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+String _mailboxErrorCopy(String code) => switch (code) {
+  'denied' => 'Mailbox connection was cancelled or denied.',
+  'provider' => 'That email provider is not available.',
+  _ => 'Could not connect mailbox.',
+};
+
+String _calendarErrorCopy(String code) => switch (code) {
+  'denied' => 'Calendar connection was cancelled or denied.',
+  'provider' => 'That calendar provider is not available.',
+  _ => 'Could not connect calendar.',
+};
+
 class EmailSettingsScreen extends ConsumerWidget {
-  const EmailSettingsScreen({super.key});
+  const EmailSettingsScreen({super.key, this.oauthStatus, this.oauthError});
+
+  final String? oauthStatus;
+  final String? oauthError;
 
   Future<void> _sync(BuildContext context, WidgetRef ref, WriteRunner run) =>
       runWithNote(context, run, () async {
@@ -167,6 +215,18 @@ class EmailSettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          if (oauthError != null && oauthError!.isNotEmpty)
+            _oauthBanner(
+              context,
+              message: _mailboxErrorCopy(oauthError!),
+              isError: true,
+            ),
+          if (oauthStatus == 'success')
+            _oauthBanner(
+              context,
+              message: 'Mailbox connected.',
+              isError: false,
+            ),
           if (mailbox.connected) ...[
             _connectedAs(context, mailbox),
             if (mailbox.status == 'error')
@@ -229,7 +289,10 @@ class EmailSettingsScreen extends ConsumerWidget {
 }
 
 class CalendarSettingsScreen extends ConsumerWidget {
-  const CalendarSettingsScreen({super.key});
+  const CalendarSettingsScreen({super.key, this.oauthStatus, this.oauthError});
+
+  final String? oauthStatus;
+  final String? oauthError;
 
   Future<void> _pull(BuildContext context, WidgetRef ref, WriteRunner run) =>
       runWithNote(context, run, () async {
@@ -284,6 +347,19 @@ class CalendarSettingsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
+            if (oauthError != null && oauthError!.isNotEmpty)
+              _oauthBanner(
+                context,
+                message: _calendarErrorCopy(oauthError!),
+                isError: true,
+              ),
+            if (oauthStatus == 'success')
+              _oauthBanner(
+                context,
+                message:
+                    'Calendar connected. New meetings will appear on this calendar.',
+                isError: false,
+              ),
             if (calendar.connected) ...[
               _connectedAs(context, calendar),
               if (calendar.status == 'error')

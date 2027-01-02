@@ -9,6 +9,26 @@ import 'package:perioxia_crm/features/insights/presentation/insight_widgets.dart
 import 'package:perioxia_crm/features/md/providers/md_providers.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/search_field.dart';
+import 'package:perioxia_crm/shared/widgets/status_badge.dart';
+
+String _initials(String name) {
+  final parts = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .take(2)
+      .toList();
+  if (parts.isEmpty) return '?';
+  return parts.map((p) => p[0].toUpperCase()).join();
+}
+
+Color _tierColor(BuildContext context, String tier) =>
+    switch (tier.toLowerCase()) {
+      'titanium' => context.desk.accent,
+      'platinum' => context.desk.info,
+      'gold' => context.desk.warning,
+      _ => context.desk.textSecondary,
+    };
 
 class MdPointsScreen extends ConsumerStatefulWidget {
   const MdPointsScreen({super.key});
@@ -25,7 +45,16 @@ class _MdPointsScreenState extends ConsumerState<MdPointsScreen> {
   Widget build(BuildContext context) {
     final provider = mdPointsProvider(_period);
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('Points / Incentives'))),
+      appBar: AppBar(
+        title: Text(context.t('Points / Incentives')),
+        actions: [
+          IconButton(
+            tooltip: context.t('Refresh'),
+            icon: const Icon(Icons.refresh),
+            onPressed: () => ref.invalidate(provider),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -79,42 +108,56 @@ class _MdPointsScreenState extends ConsumerState<MdPointsScreen> {
                   onRefresh: () => ref.refresh(provider.future),
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    itemCount: people.length + 1,
-                    itemBuilder: (context, index) => index == 0
-                        ? Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: KpiGrid([
-                              Kpi(
-                                context.t('Total points'),
-                                '${points.totalPoints}',
-                                sub: context.t('{count} employees', {
-                                  'count': points.people.length,
-                                }),
-                              ),
-                              Kpi(
-                                context.t('Bonus pool'),
-                                formatInr(points.totalBonus),
-                              ),
-                              Kpi(
-                                context.t('Active Tiers'),
-                                '${points.tierCount}',
-                                sub: context.t('Silver to Titanium'),
-                              ),
-                              Kpi(
-                                context.t('Top performer'),
-                                points.topPerformer,
-                                sub: context.t('{tier} · {points} points', {
-                                  'tier': context.t(points.topTier),
-                                  'points': points.topPoints,
-                                }),
-                              ),
-                            ]),
-                          )
-                        : _row(
-                            context,
-                            people[index - 1],
-                            points.people.indexOf(people[index - 1]) + 1,
+                    itemCount: people.isEmpty ? 2 : people.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: KpiGrid([
+                            Kpi(
+                              context.t('Total points'),
+                              '${points.totalPoints}',
+                              sub: context.t('{count} employees', {
+                                'count': points.people.length,
+                              }),
+                            ),
+                            Kpi(
+                              context.t('Bonus pool'),
+                              formatInr(points.totalBonus),
+                            ),
+                            Kpi(
+                              context.t('Active Tiers'),
+                              '${points.tierCount}',
+                              sub: context.t('Silver to Titanium'),
+                            ),
+                            Kpi(
+                              context.t('Top performer'),
+                              points.topPerformer,
+                              sub: context.t('{tier} · {points} points', {
+                                'tier': context.t(points.topTier),
+                                'points': points.topPoints,
+                              }),
+                            ),
+                          ]),
+                        );
+                      }
+                      if (people.isEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          child: Center(
+                            child: Muted(
+                              context.t('No matching performance records'),
+                            ),
                           ),
+                        );
+                      }
+                      final person = people[index - 1];
+                      return _row(
+                        context,
+                        person,
+                        points.people.indexOf(person) + 1,
+                      );
+                    },
                   ),
                 );
               },
@@ -133,10 +176,31 @@ class _MdPointsScreenState extends ConsumerState<MdPointsScreen> {
         children: [
           Row(
             children: [
-              Expanded(
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: context.desk.accentSubtle,
                 child: Text(
-                  '#$rank ${person.name}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  _initials(person.name),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: context.desk.accent,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '#$rank ${person.name}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Muted(
+                      '${person.code} · ${context.t(roleLabel(person.role))}',
+                    ),
+                  ],
                 ),
               ),
               Icon(
@@ -145,8 +209,12 @@ class _MdPointsScreenState extends ConsumerState<MdPointsScreen> {
               ),
             ],
           ),
-          Muted('${person.code} · ${context.t(roleLabel(person.role))}'),
-          Muted(context.t('Tier: {tier}', {'tier': context.t(person.tier)})),
+          const SizedBox(height: 8),
+          StatusBadge(
+            label: person.tier,
+            color: _tierColor(context, person.tier),
+          ),
+          const SizedBox(height: 6),
           InfoRow(
             context.t('{points} points', {'points': person.points}),
             formatInr(person.bonus),

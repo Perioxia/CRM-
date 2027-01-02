@@ -429,6 +429,25 @@ void main() {
       await tester.pump();
       expect(find.text("This file type can't be sent"), findsOneWidget);
     });
+
+    testWidgets('shows the size limit when a picked file is too large', (
+      tester,
+    ) async {
+      final file = ChatUpload(
+        name: 'big.pdf',
+        size: 11 * 1024 * 1024,
+        open: () => Stream.value(const []),
+      );
+      await pumpInbox(
+        tester,
+        api,
+        '/chat/1',
+        overrides: [chatFilePickerProvider.overrideWithValue(() async => file)],
+      );
+      await tester.tap(find.byTooltip('Attach a file'));
+      await tester.pump();
+      expect(find.text('File is too large · 10 MB'), findsOneWidget);
+    });
   });
 
   group('screens', () {

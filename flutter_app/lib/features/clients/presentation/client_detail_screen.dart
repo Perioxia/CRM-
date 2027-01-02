@@ -340,6 +340,16 @@ class _ClientBody extends ConsumerWidget {
                 ),
                 child: Text(context.t('View orders')),
               ),
+            if (canAccess('/md-invoices', role) && client.invoices.isNotEmpty)
+              TextButton(
+                onPressed: () => context.push(
+                  Uri(
+                    path: '/md-invoices',
+                    queryParameters: {'search': client.name},
+                  ).toString(),
+                ),
+                child: Text(context.t('View all')),
+              ),
           ],
         ),
         if (client.invoices.isEmpty)

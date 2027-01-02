@@ -39,22 +39,72 @@ const _allowed = <AppRole, List<String>>{
 };
 
 const _refused = <AppRole, List<String>>{
-  AppRole.sales: ['/team', '/revenue', '/admin-users', '/purchase-sales'],
-  AppRole.manager: ['/follow-ups', '/revenue', '/orders', '/platform-logs'],
+  AppRole.sales: [
+    '/team',
+    '/revenue',
+    '/admin-users',
+    '/purchase-sales',
+    '/settings/whatsapp',
+    '/settings/lead-sheet',
+  ],
+  AppRole.manager: [
+    '/follow-ups',
+    '/revenue',
+    '/orders',
+    '/platform-logs',
+    '/settings/whatsapp',
+    '/settings/lead-sheet',
+  ],
   AppRole.md: ['/tasks', '/team', '/admin-users', '/follow-ups'],
-  AppRole.purchase: ['/leads', '/clients', '/admin-teams', '/conversations'],
-  AppRole.admin: ['/leads', '/clients', '/tasks', '/stock', '/platform-logs'],
-  AppRole.platformAdmin: ['/leads', '/admin-users', '/assistant', '/stock'],
+  AppRole.purchase: [
+    '/leads',
+    '/clients',
+    '/admin-teams',
+    '/conversations',
+    '/settings/whatsapp',
+    '/settings/lead-sheet',
+  ],
+  AppRole.admin: [
+    '/leads',
+    '/clients',
+    '/tasks',
+    '/stock',
+    '/search',
+    '/platform-logs',
+  ],
+  AppRole.platformAdmin: [
+    '/leads',
+    '/admin-users',
+    '/assistant',
+    '/stock',
+    '/search',
+    '/settings/leave',
+    '/finance-ledgers/main',
+    '/mass-email',
+    '/settings/email',
+    '/settings/calendar',
+    '/settings/email-templates',
+    '/saved-reports',
+  ],
 };
 
 const _shared = [
   '/more',
   '/profile',
   '/settings/2fa',
-  '/settings/leave',
+  '/settings/security',
   '/notifications',
   '/report-bug',
+];
+
+const _tenantShared = [
+  '/settings/leave',
   '/finance-ledgers/main',
+  '/mass-email',
+  '/settings/email',
+  '/settings/calendar',
+  '/settings/email-templates',
+  '/saved-reports',
 ];
 
 Iterable<String> _paths(List<RouteBase> routes) =>
@@ -75,7 +125,16 @@ void main() {
   test('each role opens its own pages and is sent home from the others', () {
     for (final role in AppRole.values) {
       final auth = signedIn(role);
-      for (final path in [..._allowed[role]!, ..._shared]) {
+      final shared = [
+        ..._shared,
+        if (role != AppRole.platformAdmin) ..._tenantShared,
+        if (role == AppRole.md || role == AppRole.admin) ...[
+          '/settings/whatsapp',
+          '/settings/lead-sheet',
+        ],
+        if (role != AppRole.admin && role != AppRole.platformAdmin) '/search',
+      ];
+      for (final path in [..._allowed[role]!, ...shared]) {
         expect(canAccess(path, role), isTrue, reason: '$role $path');
         expect(authRedirect(auth, path), isNull, reason: '$role $path');
       }

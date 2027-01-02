@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/insights.dart';
 import 'package:perioxia_crm/data/repositories/insights_repository.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
@@ -9,12 +10,27 @@ import 'package:perioxia_crm/features/insights/presentation/insight_widgets.dart
 import 'package:perioxia_crm/features/insights/presentation/report_result_view.dart';
 import 'package:perioxia_crm/features/insights/providers/insights_providers.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
+import 'package:perioxia_crm/shared/widgets/status_badge.dart';
 
 const _visualizations = [
   ('kpi', 'KPI'),
   ('chart', 'Chart'),
   ('table', 'Table'),
 ];
+
+String _vizLabel(String value) => switch (value.toLowerCase()) {
+  'kpi' => 'KPI',
+  'chart' => 'Chart',
+  'table' => 'Table',
+  _ => value,
+};
+
+Color _vizColor(BuildContext context, String value) =>
+    switch (value.toLowerCase()) {
+      'kpi' => context.desk.accent,
+      'chart' => context.desk.info,
+      _ => context.desk.textSecondary,
+    };
 
 /// The company's pinned reports.
 class ReportDashboardPanel extends ConsumerStatefulWidget {
@@ -138,9 +154,20 @@ class _ReportDashboardPanelState extends ConsumerState<ReportDashboardPanel> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          row.title ?? row.reportName,
-          style: const TextStyle(fontWeight: FontWeight.w700),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              row.title ?? row.reportName,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            StatusBadge(
+              label: _vizLabel(row.visualization),
+              color: _vizColor(context, row.visualization),
+            ),
+          ],
         ),
         if (widget.canEdit)
           WriteBuilder(

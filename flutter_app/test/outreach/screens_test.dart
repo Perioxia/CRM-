@@ -134,6 +134,50 @@ void main() {
     expect(find.text('Save Exotel'), findsNothing);
   });
 
+  testWidgets('mailbox screen shows OAuth success and error banners', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const EmailSettingsScreen(oauthStatus: 'success'),
+      outreachServer(),
+    );
+    expect(find.text('Mailbox connected.'), findsOneWidget);
+
+    await pumpScreen(
+      tester,
+      const EmailSettingsScreen(oauthError: 'denied'),
+      outreachServer(),
+    );
+    expect(
+      find.text('Mailbox connection was cancelled or denied.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('calendar screen shows OAuth success and error banners', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const CalendarSettingsScreen(oauthStatus: 'success'),
+      outreachServer(),
+    );
+    expect(
+      find.text(
+        'Calendar connected. New meetings will appear on this calendar.',
+      ),
+      findsOneWidget,
+    );
+
+    await pumpScreen(
+      tester,
+      const CalendarSettingsScreen(oauthError: 'provider'),
+      outreachServer(),
+    );
+    expect(find.text('That calendar provider is not available.'), findsOneWidget);
+  });
+
   testWidgets('sales cannot edit the booking page', (tester) async {
     await pumpScreen(
       tester,
@@ -153,26 +197,36 @@ void main() {
       for (final section in menuSections(role))
         for (final item in section.items) item.path,
     };
-    const sending = {
-      '/mass-email',
-      '/settings/email-templates',
-      '/settings/whatsapp',
-      '/settings/lead-sheet',
-    };
-    expect(menu(AppRole.admin), containsAll({...sending, '/campaigns'}));
-    expect(menu(AppRole.md), containsAll(sending));
+    const companySending = {'/settings/whatsapp', '/settings/lead-sheet'};
+    const sharedSending = {'/mass-email', '/settings/email-templates'};
+    expect(
+      menu(AppRole.admin),
+      containsAll({...companySending, ...sharedSending, '/campaigns'}),
+    );
+    expect(menu(AppRole.md), containsAll({...companySending, ...sharedSending}));
     expect(
       menu(AppRole.sales),
       containsAll({
         '/campaigns',
+        '/mass-email',
         '/settings/email',
+        '/settings/email-templates',
         '/settings/calendar',
         '/settings/telephony',
       }),
     );
-    expect(menu(AppRole.sales).intersection(sending), isEmpty);
-    expect(menu(AppRole.purchase), contains('/settings/telephony'));
-    expect(menu(AppRole.purchase), isNot(contains('/settings/email')));
+    expect(menu(AppRole.sales).intersection(companySending), isEmpty);
+    expect(
+      menu(AppRole.purchase),
+      containsAll({
+        '/mass-email',
+        '/settings/email',
+        '/settings/email-templates',
+        '/settings/calendar',
+        '/settings/telephony',
+      }),
+    );
+    expect(menu(AppRole.purchase).intersection(companySending), isEmpty);
     expect(menu(AppRole.platformAdmin), isNot(contains('/settings/telephony')));
     expect([
       for (final item in settingsLinks(AppRole.admin)) item.path,

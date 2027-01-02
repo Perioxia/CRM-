@@ -217,13 +217,103 @@ class AboutScreen extends ConsumerWidget {
             'Agencies',
             'Mailbox on the record, a shared booking page, and a pipeline that does not live in a founder’s head.',
           ),
+          const _Heading('On the trial, from day one.'),
+          Text(
+            context.t(
+              'No feature gates for fourteen days. Run one real job through it, then decide.',
+            ),
+            style: TextStyle(color: context.desk.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          const _Titled(
+            'Pipeline',
+            'Leads and deals on one board, with due-today, rotting, and next-activity nags so open work does not go quiet.',
+          ),
+          const _Titled(
+            'WhatsApp',
+            'Send templates, log inbound replies, and run reminder cadences from the lead. No second inbox.',
+          ),
+          const _Titled(
+            'GST invoices',
+            'CGST/SGST or IGST on the invoice, a PDF download, and a pay link when Razorpay is connected.',
+          ),
+          const _Titled(
+            'Quote to cash',
+            'Accept a quote, raise a sales order, then invoice and deduct stock. One chain.',
+          ),
+          const _Titled(
+            'Mailbox',
+            'Send and log Gmail or Outlook on the record. Push meetings to Google or Microsoft Calendar. Public booking page.',
+          ),
+          const _Titled(
+            'Hindi',
+            'Switch the board, leads, and invoices to Hindi from the sidebar. English stays the default.',
+          ),
           const _Heading('One plan. The whole book.'),
-          const _Bullet('Unlimited leads, deals, and pipeline stages'),
-          const _Bullet('WhatsApp templates, inbound logging, and cadences'),
-          const _Bullet('Quotes, sales orders, and GST invoices'),
-          const _Bullet('Gmail or Outlook, and a shared booking page'),
-          const _Bullet('Hindi on the sales screens'),
-          const _Bullet('Razorpay payment links when you connect an account'),
+          Text(
+            context.t(
+              'Start free. Pick a paid plan only after a real job has gone from ping to paid invoice.',
+            ),
+            style: TextStyle(color: context.desk.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    context.t('Trial copy'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: context.desk.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.end,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        '₹0',
+                        style: Theme.of(context).textTheme.headlineLarge
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          context.t('for 14 days'),
+                          style: TextStyle(color: context.desk.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const _Bullet('Unlimited leads, deals, and pipeline stages'),
+                  const _Bullet(
+                    'WhatsApp templates, inbound logging, and cadences',
+                  ),
+                  const _Bullet('Quotes, sales orders, and GST invoices'),
+                  const _Bullet('Gmail or Outlook, and a shared booking page'),
+                  const _Bullet('Hindi on the sales screens'),
+                  const _Bullet(
+                    'Razorpay payment links when you connect an account',
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.t('No card required'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.desk.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const _Heading('Before you start.'),
           for (final (question, answer) in const [
             (

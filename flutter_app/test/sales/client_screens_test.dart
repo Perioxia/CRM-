@@ -1,11 +1,33 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/network/api_client.dart';
 import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/core/theme/app_theme.dart';
+import 'package:perioxia_crm/data/models/user.dart';
+import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
 import 'package:perioxia_crm/features/clients/presentation/client_detail_screen.dart';
 import 'package:perioxia_crm/features/clients/presentation/clients_list_screen.dart';
+import 'package:perioxia_crm/features/md/presentation/md_invoices_screen.dart';
 
 import 'fixtures.dart';
 import 'harness.dart';
+
+class _MdAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+    status: AuthStatus.authenticated,
+    user: User(
+      id: 1,
+      email: 'md@example.com',
+      fullName: 'MD User',
+      role: 'md',
+      companyId: 1,
+    ),
+  );
+}
 
 const _detail = ClientDetailScreen(clientId: 1);
 
@@ -109,5 +131,84 @@ void main() {
     expect(find.byTooltip('Add Task'), findsNothing);
     await showInPage(tester, find.text('Additional Details'));
     expect(find.widgetWithText(TextField, 'GSTIN'), findsNothing);
+  });
+
+  testWidgets('MD sees View all on client invoices opening MdInvoicesScreen filtered', (
+    tester,
+  ) async {
+    final server = salesServer()
+      ..get('/api/md/invoices', {
+        'invoices': [
+          {
+            'db_id': 1,
+            'id': 'INV-100',
+            'client': 'Sahyadri Clinic',
+            'amount': '₹5,000.00',
+            'status': 'Paid',
+            'paymentStatus': 'Paid',
+            'dueDate': '2026-12-31',
+            'sales_rep_name': 'QA Sales',
+          },
+          {
+            'db_id': 2,
+            'id': 'INV-200',
+            'client': 'Other Corp',
+            'amount': '₹3,000.00',
+            'status': 'Pending',
+            'paymentStatus': 'Unpaid',
+            'dueDate': '2026-12-31',
+            'sales_rep_name': 'QA Sales',
+          },
+        ],
+        'total': 2,
+      });
+
+    // Sales does not see View all.
+    await pumpScreen(tester, server, _detail, role: AppRole.sales);
+    await showInPage(tester, find.text('Orders & Invoices'));
+    expect(find.text('View all'), findsNothing);
+
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const ClientDetailScreen(clientId: 1),
+        ),
+        GoRoute(
+          path: '/md-invoices',
+          builder: (_, state) => MdInvoicesScreen(
+            initialSearch: state.uri.queryParameters['search'],
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    final container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        httpAdapterProvider.overrideWithValue(server),
+        authProvider.overrideWith(_MdAuth.new),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: AppTheme.light,
+          supportedLocales: supportedLocales,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tapInPage(tester, find.text('View all'));
+    expect(find.text('INV-100'), findsOneWidget);
+    expect(find.text('INV-200'), findsNothing);
+    expect(find.byType(MdInvoicesScreen), findsOneWidget);
   });
 }

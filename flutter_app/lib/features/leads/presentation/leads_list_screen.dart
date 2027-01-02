@@ -119,7 +119,25 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: context.t('Add Lead'),
-        onPressed: () => showSheet(context, const CreateLeadSheet()),
+        onPressed: () {
+          final currentUserId = ref.read(authProvider).user?.id;
+          showSheet(
+            context,
+            CreateLeadSheet(
+              onCreated: (ownerId) {
+                if (!mounted) return;
+                final target = ownerId == null
+                    ? _Ownership.open
+                    : (currentUserId != null && ownerId == currentUserId)
+                    ? _Ownership.claimed
+                    : _Ownership.all;
+                if (_ownership != target) {
+                  _filter(() => _ownership = target);
+                }
+              },
+            ),
+          );
+        },
         child: const Icon(Icons.add),
       ),
       body: LiveRefresh(

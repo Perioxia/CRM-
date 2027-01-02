@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/core/theme/desk_colors.dart';
+import 'package:perioxia_crm/data/models/deal.dart';
+import 'package:perioxia_crm/features/deals/presentation/deal_activity_page.dart';
 
 import '../pipeline/support.dart';
 import 'support.dart';
@@ -161,5 +164,119 @@ void main() {
     expect(server.writes.single.json, {
       'custom_fields': {field['field_key']: '9'},
     });
+  });
+
+  test('Deal.fromJson parses weighted_value', () {
+    final deal = Deal.fromJson({
+      ...fixture('deal'),
+      'weighted_value': '12500.50',
+    });
+    expect(deal.weightedValue, 12500.5);
+  });
+
+  testWidgets(
+    'deal detail shows weighted value, semantic pills, and empty trained factors',
+    (tester) async {
+      final server = _server();
+      server.ok('GET /api/deals/1', {
+        ...fixture('deal'),
+        'weighted_value': 45000,
+      });
+      server.ok('GET /api/deals/1/score', {
+        'score': 75,
+        'breakdown': [
+          {
+            'field': 'amount',
+            'operator': 'gte',
+            'value': 10000,
+            'points': 15,
+            'matched': true,
+          },
+          {
+            'field': 'source',
+            'operator': 'eq',
+            'value': 'Cold',
+            'points': -5,
+            'matched': true,
+          },
+        ],
+      });
+      server.ok('GET /api/deals/1/prediction', {
+        'probability': 0.2,
+        'model': 'logistic',
+        'factors': <Object>[],
+      });
+      await pumpApp(tester, server, AppRole.sales, '/deals/1');
+
+      await tester.scrollUntilVisible(
+        find.text('Weighted value'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Weighted value'), findsOneWidget);
+      expect(find.text('₹45,000'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('No contributing factors.'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      const desk = DeskColors.light;
+      expect(tester.widget<Text>(find.text('75')).style!.color, desk.success);
+      expect(tester.widget<Text>(find.text('+15')).style!.color, desk.success);
+      expect(tester.widget<Text>(find.text('-5')).style!.color, desk.error);
+      expect(tester.widget<Text>(find.text('20%')).style!.color, desk.textMuted);
+      expect(find.text('No contributing factors.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('ActivityTile maps all 8 icons and localized labels', (
+    tester,
+  ) async {
+    const items = [
+      ('email', 'Email', Icons.mail_outline),
+      ('call', 'Call', Icons.call_outlined),
+      ('meeting', 'Meeting', Icons.event_outlined),
+      ('task', 'Task', Icons.check_circle_outline),
+      ('note', 'Note', Icons.note_outlined),
+      ('follow_up', 'Follow-up', Icons.event_repeat_outlined),
+      ('whatsapp', 'WhatsApp', Icons.chat_outlined),
+      ('audit', 'Update', Icons.history),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              for (final (kind, _, _) in items)
+                ActivityTile(ActivityItem(kind: kind, title: 'T $kind')),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final (kind, label, icon) in items) {
+      expect(find.byIcon(icon), findsOneWidget);
+      expect(find.textContaining(label), findsOneWidget);
+      expect(find.text('T $kind'), findsOneWidget);
+    }
+  });
+
+  testWidgets('account detail wraps ListView in RefreshIndicator and links LinkedIn', (
+    tester,
+  ) async {
+    final server = _server()
+      ..ok('GET /api/accounts/1', {
+        ...fixture('account'),
+        'linkedin_url': 'linkedin.com/company/acme',
+      });
+    await pumpApp(tester, server, AppRole.sales, '/accounts/1');
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+    final linkedin = find.text('linkedin.com/company/acme');
+    expect(linkedin, findsOneWidget);
+    expect(
+      find.ancestor(of: linkedin, matching: find.byType(InkWell)),
+      findsWidgets,
+    );
   });
 }

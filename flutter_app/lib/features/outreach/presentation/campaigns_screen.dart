@@ -202,7 +202,7 @@ class CampaignDetailScreen extends ConsumerWidget {
         'Email "{name}" to {audience} now? This cannot be undone.',
         {
           'name': campaign.name,
-          'audience': context.t(audienceOptions[campaign.audience]!),
+          'audience': context.t(audienceLabel(campaign.audience)),
         },
       ),
       confirm: context.t('Send'),

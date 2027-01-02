@@ -20,6 +20,14 @@ String _number(Object? raw) {
 Map<String, dynamic> _map(Object? raw) =>
     raw is Map<String, dynamic> ? raw : const {};
 
+Object? _pick(Map<String, dynamic> source, String lowerKey) {
+  if (source.containsKey(lowerKey)) return source[lowerKey];
+  for (final entry in source.entries) {
+    if (entry.key.toLowerCase() == lowerKey) return entry.value;
+  }
+  return null;
+}
+
 /// `"A" (#1), "B" (#2) …` for the first [count] of [rows].
 String _preview(
   List<dynamic> rows,
@@ -52,9 +60,9 @@ List<SummaryLine> summarizeTool(
   }
   switch (action) {
     case 'business_snapshot':
-      final leads = _map(result['leads']);
-      final tasks = _map(result['tasks']);
-      final invoices = _map(result['invoices']);
+      final leads = _map(_pick(result, 'leads'));
+      final tasks = _map(_pick(result, 'tasks'));
+      final invoices = _map(_pick(result, 'invoices'));
       return [
         (
           'Leads: {total} total — {won} won, {lost} lost, {active} still active.',

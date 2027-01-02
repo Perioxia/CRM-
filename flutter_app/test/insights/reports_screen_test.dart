@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/app_theme.dart';
+import 'package:perioxia_crm/features/dashboard/presentation/sales_reports_screen.dart';
 import 'package:perioxia_crm/features/insights/csv_share.dart';
 import 'package:perioxia_crm/features/insights/presentation/md_custom_report_screen.dart';
 import 'package:perioxia_crm/features/insights/presentation/saved_reports_screen.dart';
+import 'package:perioxia_crm/shared/widgets/status_badge.dart';
 
 import 'support.dart';
 
@@ -202,5 +204,37 @@ void main() {
     server.failures.clear();
     await tapVisible(tester, find.text('Retry'));
     await scrollTo(tester, find.widgetWithText(ListTile, 'GST register'));
+  });
+
+  testWidgets('pinned dashboard widgets show visualization badges', (
+    tester,
+  ) async {
+    await _open(tester, reportServer());
+    final kpiBadge = find.descendant(
+      of: find.byType(StatusBadge),
+      matching: find.text('KPI'),
+    );
+    final chartBadge = find.descendant(
+      of: find.byType(StatusBadge),
+      matching: find.text('Chart'),
+    );
+    await scrollTo(tester, kpiBadge);
+    expect(kpiBadge, findsOneWidget);
+    await scrollTo(tester, chartBadge);
+    expect(chartBadge, findsOneWidget);
+  });
+
+  testWidgets('sales reports shows Active and Stalled KPI subtitles', (
+    tester,
+  ) async {
+    final server = AdminServer({'/api/leads/dashboard': admin('leads_dashboard')});
+    await pumpScreen(
+      tester,
+      const SalesReportsScreen(),
+      server,
+      role: AppRole.sales,
+    );
+    expect(find.text('In pipeline'), findsOneWidget);
+    expect(find.text('No activity 14d+'), findsOneWidget);
   });
 }

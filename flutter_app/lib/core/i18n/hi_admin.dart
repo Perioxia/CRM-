@@ -352,4 +352,17 @@ const hiAdmin = <String, String>{
   'Password is incorrect': 'पासवर्ड गलत है',
   'Make someone else an admin before deleting your account':
       'खाता हटाने से पहले किसी और को एडमिन बनाएँ',
+  'Updated {time}': 'अपडेट {time}',
+  'Refresh': 'ताज़ा करें',
+  'Pending approvals': 'लंबित मंज़ूरियाँ',
+  'Queue is clear': 'कतार खाली है',
+  '{percent}% of companies': '{percent}% कंपनियाँ',
+  'View plans': 'प्लान देखें',
+  'Plan distribution': 'प्लान वितरण',
+  'Company status': 'कंपनी स्थिति',
+  'No recent activity': 'कोई हालिया गतिविधि नहीं',
+  'Reporting manager': 'रिपोर्टिंग मैनेजर',
+  'No matching performance records': 'कोई मिलता-जुलता प्रदर्शन रिकॉर्ड नहीं',
+  'Avg Conversions/Member': 'औसत रूपांतरण/सदस्य',
+  'Supervisor': 'सुपरवाइज़र',
 };

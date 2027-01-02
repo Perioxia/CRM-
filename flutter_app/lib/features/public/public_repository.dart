@@ -30,8 +30,10 @@ class PublicFormInfo {
     return PublicFormInfo(
       headline: _key<String?>(json, 'headline'),
       companyName: _key<String?>(json, 'company_name'),
-      hostName: booking ? _key<String>(json, 'host_name') : null,
-      durationMinutes: booking ? _key<int>(json, 'duration_minutes') : null,
+      hostName: booking ? (json['host_name'] as String?) ?? '' : null,
+      durationMinutes: booking
+          ? (json['duration_minutes'] as num?)?.toInt() ?? 60
+          : null,
     );
   }
 
@@ -226,8 +228,10 @@ final publicDocumentProvider = FutureProvider.autoDispose
 
 /// Whether the link itself is wrong, as opposed to the server being
 /// unreachable.
-bool isDeadLink(Object error) =>
-    error is DioException && error.response?.statusCode == 404;
+bool isDeadLink(Object error) {
+  final code = error is DioException ? error.response?.statusCode : null;
+  return code == 404 || code == 410;
+}
 
 /// The web pages' wording for a refused submission.
 String submitError(

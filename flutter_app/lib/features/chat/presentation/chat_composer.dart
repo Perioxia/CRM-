@@ -46,6 +46,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
   final _text = TextEditingController();
   ChatUpload? _file;
   String? _problem;
+  int? _problemLimit;
 
   @override
   void dispose() {
@@ -61,13 +62,22 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
       picked = await ref.read(chatFilePickerProvider)();
     } catch (error) {
       debugPrint('Picking a file failed: ${error.runtimeType}');
-      if (mounted) setState(() => _problem = 'Could not read the file');
+      if (mounted) {
+        setState(() {
+          _problem = 'Could not read the file';
+          _problemLimit = null;
+        });
+      }
       return;
     }
     if (picked == null || !mounted) return;
     final problem = chatFileProblem(picked.name, picked.size, limits);
+    final limit = problem == 'File is too large'
+        ? chatFileLimit(picked.name, limits)
+        : null;
     setState(() {
       _problem = problem;
+      _problemLimit = limit;
       _file = problem == null ? picked : null;
     });
   }
@@ -81,6 +91,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
     setState(() {
       _file = null;
       _problem = null;
+      _problemLimit = null;
     });
   }
 
@@ -127,7 +138,9 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                 child: Text(
-                  context.t(_problem!),
+                  _problemLimit == null
+                      ? context.t(_problem!)
+                      : '${context.t(_problem!)} · ${formatBytes(_problemLimit!)}',
                   style: TextStyle(fontSize: 12, color: context.desk.error),
                 ),
               ),

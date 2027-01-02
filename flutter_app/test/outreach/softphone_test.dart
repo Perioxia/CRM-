@@ -104,6 +104,19 @@ void main() {
     expect(phone.platform.log.last, 'stop');
   });
 
+  test('places a call with dealId and forwards deal_id', () async {
+    final phone = await registered();
+    await phone.controller.placeCall(
+      dealId: 42,
+      toPhone: '9800000002',
+      label: 'Big Deal',
+    );
+    expect(
+      writes(phone.server).last,
+      'POST /api/telephony/twilio/calls {"deal_id":42,"to_phone":"9800000002"}',
+    );
+  });
+
   test('no microphone: no call log and no dialling', () async {
     final phone = await registered();
     phone.platform.microphone = false;

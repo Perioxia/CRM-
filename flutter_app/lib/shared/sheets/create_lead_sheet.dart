@@ -13,7 +13,10 @@ import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
 class CreateLeadSheet extends ConsumerStatefulWidget {
-  const CreateLeadSheet({super.key});
+  const CreateLeadSheet({super.key, this.onCreated});
+
+  /// Called with the created lead's owner id (or null when open to claim).
+  final ValueChanged<int?>? onCreated;
 
   @override
   ConsumerState<CreateLeadSheet> createState() => _CreateLeadSheetState();
@@ -51,6 +54,11 @@ class _CreateLeadSheetState extends ConsumerState<CreateLeadSheet> {
     if (_name.text.trim().isEmpty) {
       throw const ApiException(message: 'Name is required');
     }
+    final mine = ref.read(myTeamsProvider).value;
+    final effectiveTeamId =
+        teamId ??
+        mine?.activeTeamId ??
+        (mine != null && mine.teams.isNotEmpty ? mine.teams.first.id : null);
     String? filled(TextEditingController field) =>
         field.text.trim().isEmpty ? null : field.text.trim();
     _ownerId = await ref.read(leadRepositoryProvider).createLead({
@@ -61,13 +69,14 @@ class _CreateLeadSheetState extends ConsumerState<CreateLeadSheet> {
       if (_source.isNotEmpty) 'source': _source,
       'service_type': ?filled(_service),
       'notes': ?filled(_note),
-      'team_id': ?teamId,
+      'team_id': ?effectiveTeamId,
       'assigned_to_id': ?_assigneeId,
     });
   }
 
   void _created() {
     ref.read(leadsRevisionProvider.notifier).bump();
+    widget.onCreated?.call(_ownerId);
     final messenger = ScaffoldMessenger.of(context);
     final message = context.t(
       _ownerId == null
@@ -159,7 +168,17 @@ class _CreateLeadSheetState extends ConsumerState<CreateLeadSheet> {
             ),
           ],
           data: (mine) {
-            final teamId = _teamId ?? mine.activeTeamId;
+            final defaultTeamId =
+                mine.activeTeamId ??
+                (mine.teams.isNotEmpty ? mine.teams.first.id : null);
+            final teamId = _teamId ?? defaultTeamId;
+            if (_teamId == null && defaultTeamId != null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && _teamId == null) {
+                  setState(() => _teamId = defaultTeamId);
+                }
+              });
+            }
             return [
               if (mine.teams.length > 1)
                 DropdownButtonFormField<int>(

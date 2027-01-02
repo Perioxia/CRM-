@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/router/access.dart';
+import 'package:perioxia_crm/data/models/catalog.dart';
+import 'package:perioxia_crm/features/invoices/presentation/invoice_form_screen.dart';
 
 import 'harness.dart';
 
@@ -22,6 +25,7 @@ void main() {
     await open(tester, server, AppRole.md, '/purchase-monitoring');
     expect(find.text('5 draft invoices need attention'), findsOneWidget);
     expect(find.text('Total invoices'), findsOneWidget);
+    expect(find.byType(LineChart), findsOneWidget);
     // MD may watch but not open invoice management.
     expect(find.byTooltip('Invoices'), findsNothing);
 
@@ -44,8 +48,15 @@ void main() {
     await open(tester, server, AppRole.purchase, '/purchase-sales');
     expect(find.text('Neel Motors'), findsOneWidget);
     expect(find.text('Pending review'), findsWidgets);
+    expect(find.widgetWithText(ChoiceChip, 'All (2)'), findsOneWidget);
+    expect(
+      find.widgetWithText(ChoiceChip, 'Pending review (2)'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(ChoiceChip, 'Approved (2)'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Rejected (2)'), findsOneWidget);
 
-    await tapOn(tester, find.widgetWithText(ChoiceChip, 'Rejected'));
+    await tapOn(tester, find.widgetWithText(ChoiceChip, 'Rejected (2)'));
     expect(server.requests.last.query['status'], 'Cancelled');
 
     await tester.enterText(find.byType(TextField), 'sahyadri');
@@ -55,7 +66,7 @@ void main() {
     expect(find.text('Neel Motors'), findsNothing);
 
     server.on('GET /api/purchase/sales', {'sales': <Object>[], 'total': 0});
-    await tapOn(tester, find.widgetWithText(ChoiceChip, 'All'));
+    await tapOn(tester, find.widgetWithText(ChoiceChip, 'All (2)'));
     expect(find.text('Nothing to review'), findsOneWidget);
   });
 
@@ -212,5 +223,26 @@ void main() {
     await tapOn(tester, find.text('New invoice'));
     expect(find.text('Retry'), findsOneWidget);
     expect(find.text('Choose client'), findsNothing);
+  });
+
+  testWidgets('InvoiceFormScreen locks client selector when client is pre-selected', (
+    tester,
+  ) async {
+    final server = CatalogServer();
+    await open(tester, server, AppRole.purchase, '/purchase-invoices');
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(
+      MaterialPageRoute(
+        builder: (_) => const InvoiceFormScreen(
+          client: ClientOption(id: 4, name: 'Neel Motors'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Neel Motors'),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
   });
 }

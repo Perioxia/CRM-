@@ -12,6 +12,32 @@ import 'package:perioxia_crm/features/insights/providers/insights_providers.dart
 import 'package:perioxia_crm/features/leads/providers/leads_provider.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
+const _stepOrder = [
+  'sample_data',
+  'import_csv',
+  'invite_teammate',
+  'connect_whatsapp',
+  'connect_email',
+  'create_form',
+  'send_quote',
+];
+
+List<({String key, String label, bool done})> _sortedSteps(
+  List<({String key, String label, bool done})> steps,
+) {
+  int rank(String key) {
+    final i = _stepOrder.indexOf(key);
+    return i == -1 ? _stepOrder.length : i;
+  }
+
+  final indexed = steps.indexed.toList()
+    ..sort((a, b) {
+      final byRank = rank(a.$2.key).compareTo(rank(b.$2.key));
+      return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+    });
+  return [for (final entry in indexed) entry.$2];
+}
+
 /// The web's setup list on the sales, manager and MD dashboards. Hidden once
 /// the company has finished or dismissed it.
 class OnboardingChecklist extends ConsumerWidget {
@@ -57,7 +83,7 @@ class OnboardingChecklist extends ConsumerWidget {
             context.t('A short setup so nothing sits unread. Skip any time.'),
             style: TextStyle(fontSize: 12, color: context.desk.textSecondary),
           ),
-          for (final step in status.steps) _Step(step: step),
+          for (final step in _sortedSteps(status.steps)) _Step(step: step),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: WriteBuilder(

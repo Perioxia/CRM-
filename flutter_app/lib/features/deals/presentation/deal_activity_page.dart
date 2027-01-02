@@ -6,12 +6,15 @@ import 'package:perioxia_crm/data/models/deal.dart';
 import 'package:perioxia_crm/data/repositories/deal_repository.dart';
 import 'package:perioxia_crm/shared/widgets/paged_list.dart';
 
-IconData _icon(String kind) => switch (kind) {
-  'email' => Icons.mail_outline,
-  'call' => Icons.call_outlined,
-  'meeting' => Icons.event_outlined,
-  'task' => Icons.check_circle_outline,
-  _ => Icons.history,
+const _kinds = {
+  'email': ('Email', Icons.mail_outline),
+  'call': ('Call', Icons.call_outlined),
+  'meeting': ('Meeting', Icons.event_outlined),
+  'task': ('Task', Icons.check_circle_outline),
+  'note': ('Note', Icons.note_outlined),
+  'follow_up': ('Follow-up', Icons.event_repeat_outlined),
+  'whatsapp': ('WhatsApp', Icons.chat_outlined),
+  'audit': ('Update', Icons.history),
 };
 
 class ActivityTile extends StatelessWidget {
@@ -20,12 +23,19 @@ class ActivityTile extends StatelessWidget {
   final ActivityItem item;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(_icon(item.kind)),
-    title: Text(item.title),
-    subtitle: Text([?item.body, formatDateTime(item.occurredAt)].join('\n')),
-  );
+  Widget build(BuildContext context) {
+    final kind = _kinds[item.kind];
+    final meta = [
+      context.t(kind?.$1 ?? item.kind),
+      formatDateTime(item.occurredAt),
+    ].join(' · ');
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(kind?.$2 ?? Icons.history),
+      title: Text(item.title),
+      subtitle: Text([?item.body, meta].join('\n')),
+    );
+  }
 }
 
 /// Every timeline entry of a deal, newest first.

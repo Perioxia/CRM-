@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/router/access.dart';
@@ -75,6 +78,30 @@ void main() {
     await _confirm(tester, 'Send');
     expect(writes(server), ['POST /api/campaigns/1/send']);
     expect(find.text('Sent 2, skipped 1, failed 3'), findsOneWidget);
+  });
+
+  testWidgets('sends a campaign with audience ids without crashing', (
+    tester,
+  ) async {
+    final draft = {
+      ...sample('campaign') as Map,
+      'status': 'draft',
+      'audience': 'ids',
+    };
+    final server = outreachServer()
+      ..routes['/api/campaigns/1'] = draft
+      ..replies['/api/campaigns/1/send'] = {
+        'sent': 1,
+        'skipped': 0,
+        'failed': 0,
+        'campaign': draft,
+      };
+    await pumpScreen(tester, const CampaignDetailScreen(campaignId: 1), server);
+    await tapVisible(tester, _button('Send'));
+    expect(find.textContaining('Selected records'), findsWidgets);
+    await _confirm(tester, 'Send');
+    expect(writes(server), ['POST /api/campaigns/1/send']);
+    expect(find.text('Sent 1, skipped 0, failed 0'), findsOneWidget);
   });
 
   testWidgets('deletes a campaign after confirming', (tester) async {
@@ -298,6 +325,71 @@ void main() {
     ]);
   });
 
+  testWidgets('saving Twilio or Exotel refreshes the configuration banner', (
+    tester,
+  ) async {
+    final unconfigured = <String, Object?>{
+      'configured': false,
+      'caller_id': null,
+      'sid': null,
+      'subdomain': 'api.exotel.com',
+      'has_agent_phone': false,
+      'provider': null,
+      'twilio': {
+        'configured': false,
+        'account_sid': null,
+        'api_key_sid': null,
+        'twiml_app_sid': null,
+        'phone_number': null,
+        'default_user_id': null,
+        'ring_mobile_default': true,
+      },
+    };
+    final configured = <String, Object?>{
+      ...unconfigured,
+      'configured': true,
+      'twilio': {
+        ...(unconfigured['twilio'] as Map<String, Object?>),
+        'configured': true,
+        'account_sid': 'AC123',
+      },
+    };
+    final server = _UpdatingTelephonyServer(
+      samples,
+      initial: unconfigured,
+      afterSave: configured,
+      initialMe: {
+        ...(sample('telephony_me') as Map<String, Object?>),
+        'twilio_configured': false,
+      },
+      afterSaveMe: {
+        ...(sample('telephony_me') as Map<String, Object?>),
+        'twilio_configured': true,
+      },
+    );
+    await pumpScreen(tester, const TelephonySettingsScreen(), server);
+    expect(
+      find.text(
+        'Company Twilio is not configured yet. Ask an admin or MD to finish Settings → Telephony.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Not configured yet.'), findsNWidgets(2));
+
+    await _type(tester, 'Auth token', 'the-token');
+    await tapVisible(tester, _button('Save Twilio'));
+    await _confirm(tester, 'Save Twilio');
+    await _clearSnack(tester);
+    expect(
+      find.text(
+        'Company Twilio is configured. Call from a lead or client page.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Twilio is configured.'), findsOneWidget);
+    expect(find.text('Exotel is configured.'), findsOneWidget);
+  });
+
   testWidgets('a refused connect shows the reason', (tester) async {
     final server = outreachServer()
       ..routes['/api/mailbox'] = {
@@ -312,4 +404,35 @@ void main() {
     await tapVisible(tester, _button('Connect Gmail'));
     expect(find.text('OAuth provider not configured'), findsOneWidget);
   });
+}
+
+class _UpdatingTelephonyServer extends AdminServer {
+  _UpdatingTelephonyServer(
+    super.routes, {
+    required Map<String, Object?> initial,
+    required this.afterSave,
+    required Map<String, Object?> initialMe,
+    required this.afterSaveMe,
+  }) {
+    routes['/api/telephony/connection'] = initial;
+    routes['/api/telephony/me'] = initialMe;
+    replies['/api/telephony/connection'] = afterSave;
+  }
+
+  final Map<String, Object?> afterSave;
+  final Map<String, Object?> afterSaveMe;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    if (options.method == 'PUT' &&
+        options.uri.path == '/api/telephony/connection') {
+      routes['/api/telephony/connection'] = afterSave;
+      routes['/api/telephony/me'] = afterSaveMe;
+    }
+    return super.fetch(options, requestStream, cancelFuture);
+  }
 }

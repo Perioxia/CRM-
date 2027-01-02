@@ -18,10 +18,30 @@ const _definitions = {
     comparison: 'End of Period vs Safety Threshold',
     threshold: '₹50k buffer',
   ),
+  'Major Account Churn Signal': (
+    metric: 'Engagement Score',
+    comparison: 'Current Week vs Previous Week',
+    threshold: '>30% drop',
+  ),
+  'Conversion Rate Dip': (
+    metric: 'Conversion Rate %',
+    comparison: 'Current vs Q3 Baseline',
+    threshold: '<20%',
+  ),
   'Stalled Deals in Negotiation': (
     metric: 'Days in Stage',
     comparison: 'Current avg vs Target',
     threshold: '>14 days',
+  ),
+  'Abnormal Discounting': (
+    metric: 'Discount %',
+    comparison: 'Current avg vs Historical avg',
+    threshold: '>15%',
+  ),
+  'Lead Inflow Spike': (
+    metric: 'New Leads/Day',
+    comparison: 'Current vs 30-day avg',
+    threshold: '>+25%',
   ),
 };
 
@@ -140,21 +160,43 @@ class MdMonitoringTab extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.warning_amber_outlined,
+                          color: _severity(context, alert.severity),
+                        ),
+                        Text(
+                          alert.title,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        StatusBadge(
+                          label: alert.severity,
+                          color: _severity(context, alert.severity),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Icon(
-                    Icons.warning_amber_outlined,
-                    color: _severity(context, alert.severity),
-                  ),
-                  Text(
-                    alert.title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  StatusBadge(
-                    label: alert.severity,
-                    color: _severity(context, alert.severity),
+                    switch (movement.direction) {
+                      'Worsening' => Icons.trending_up,
+                      'Improving' => Icons.trending_down,
+                      _ => Icons.trending_flat,
+                    },
+                    size: 18,
+                    color: switch (movement.direction) {
+                      'Worsening' => context.desk.error,
+                      'Improving' => context.desk.success,
+                      _ => context.desk.textMuted,
+                    },
                   ),
                 ],
               ),

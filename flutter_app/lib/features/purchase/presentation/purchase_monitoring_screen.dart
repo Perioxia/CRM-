@@ -7,6 +7,7 @@ import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/invoice.dart';
 import 'package:perioxia_crm/features/auth/providers/auth_provider.dart';
+import 'package:perioxia_crm/features/insights/presentation/charts.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
 import 'package:perioxia_crm/features/purchase/presentation/metric_grid.dart';
 import 'package:perioxia_crm/features/purchase/providers/purchase_providers.dart';
@@ -129,30 +130,19 @@ class _Trend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final highest = points.fold(1, (max, p) => p.value > max ? p.value : max);
     return SectionCard(
       title: 'Activity (7 days)',
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (final point in points)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Column(
-                    children: [
-                      Text('${point.value}'),
-                      Container(
-                        height: 4 + 60 * point.value / highest,
-                        color: context.desk.accent.withValues(alpha: 0.4),
-                      ),
-                      FittedBox(child: Text(context.t(point.day))),
-                    ],
-                  ),
-                ),
-              ),
+        TrendChart(
+          labels: [for (final point in points) context.t(point.day)],
+          series: [
+            ChartSeries(
+              context.t('Activity (7 days)'),
+              [for (final point in points) point.value],
+              context.desk.accent,
+            ),
           ],
+          area: true,
         ),
       ],
     );

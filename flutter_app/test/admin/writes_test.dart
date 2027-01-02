@@ -4,6 +4,7 @@ import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/data/repositories/leave_repository.dart';
 import 'package:perioxia_crm/features/auth/presentation/two_factor_settings_screen.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_approvals_screen.dart';
+import 'package:perioxia_crm/features/company_admin/presentation/admin_hierarchy_screen.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_settings_screen.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_team_detail_screen.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_teams_screen.dart';
@@ -282,6 +283,85 @@ void main() {
         'POST /api/admin/transfer-requests/$id/approve {status: approved}',
       ]);
     });
+
+    testWidgets('initialTab opens Transfers and role picker includes Admin', (
+      tester,
+    ) async {
+      final server = _server(routes);
+      await pumpScreen(
+        tester,
+        const AdminApprovalsScreen(initialTab: 'transfers'),
+        server,
+      );
+      expect(find.text('Temp mgr'), findsOneWidget);
+
+      await tester.tap(find.text('Signups'));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Approve'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Sales'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Admin'), findsOneWidget);
+      await tester.tap(find.text('Admin').last);
+      await tester.pumpAndSettle();
+      await _confirm(tester, 'Cancel');
+    });
+  });
+
+  testWidgets('hierarchy reassign offers all managers and sends chosen id', (
+    tester,
+  ) async {
+    final server = AdminServer({
+      '/api/admin/hierarchy': {
+        'teams': [
+          {
+            'id': 1,
+            'name': 'QA Alpha',
+            'manager': {'id': 2, 'name': 'QA Manager'},
+            'members': [
+              {'id': 3, 'name': 'QA Sales', 'role': 'sales'},
+            ],
+            'member_count': 1,
+          },
+          {
+            'id': 2,
+            'name': 'QA Beta',
+            'manager': {'id': 8, 'name': 'Beta Lead'},
+            'members': [],
+            'member_count': 0,
+          },
+        ],
+      },
+    });
+    await pumpScreen(tester, const AdminHierarchyScreen(), server);
+    await tapVisible(tester, find.byTooltip('Reassign QA Sales'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Select team'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('QA Beta').last);
+    await tester.pumpAndSettle();
+    // Defaults to target team's manager.
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Beta Lead'),
+      ),
+      findsOneWidget,
+    );
+    await _confirm(tester, 'Reassign');
+    expect(_writes(server), [
+      'POST /api/admin/teams/2/members {user_id: 3}',
+      'DELETE /api/admin/teams/1/members/3',
+      'PUT /api/admin/users/3 {team_id: 2, manager_id: 8}',
+    ]);
   });
 
   testWidgets('saving company settings sends the GSTIN under gst_number', (

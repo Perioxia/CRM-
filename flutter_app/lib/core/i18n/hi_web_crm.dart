@@ -114,4 +114,10 @@ const hiWebCrm = <String, String>{
   'Personal data erased': 'निजी डेटा मिटा दिया गया',
   'Privacy': 'गोपनीयता',
   'Upload': 'अपलोड',
+  'Select a template…': 'टेम्पलेट चुनें…',
+  'Send session message': 'सेशन संदेश भेजें',
+  'Message sent': 'संदेश भेज दिया गया',
+  'Variable {key}': 'वेरिएबल {key}',
+  'Weighted value': 'भारित मूल्य',
+  'No contributing factors.': 'कोई प्रभावी कारक नहीं।',
 };

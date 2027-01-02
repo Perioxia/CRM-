@@ -63,11 +63,12 @@ class _Team extends ConsumerWidget {
     WriteRunner run,
     TeamPerson member,
   ) async {
-    final choice = await showDialog<({AdminTeamDetail team, bool report})>(
+    final choice = await showDialog<({AdminTeamDetail team, int? managerId})>(
       context: context,
       builder: (_) => _ReassignDialog(
         member: member.name,
         from: team.name,
+        allTeams: teams,
         targets: [
           for (final other in teams)
             if (other.id != team.id) other,
@@ -82,11 +83,11 @@ class _Team extends ConsumerWidget {
         try {
           await repo.addTeamMember(choice.team.id, member.id);
           await repo.removeTeamMember(team.id, member.id);
-          if (choice.report) {
+          if (choice.managerId != null) {
             await repo.setManagerOf(
               member.id,
               teamId: choice.team.id,
-              managerId: choice.team.managerId,
+              managerId: choice.managerId,
             );
           }
         } catch (_) {
@@ -149,11 +150,13 @@ class _ReassignDialog extends StatefulWidget {
   const _ReassignDialog({
     required this.member,
     required this.from,
+    required this.allTeams,
     required this.targets,
   });
 
   final String member;
   final String from;
+  final List<AdminTeamDetail> allTeams;
   final List<AdminTeamDetail> targets;
 
   @override
@@ -162,7 +165,17 @@ class _ReassignDialog extends StatefulWidget {
 
 class _ReassignDialogState extends State<_ReassignDialog> {
   AdminTeamDetail? _target;
-  bool _report = true;
+  int? _managerId;
+
+  Map<int?, String> _managerOptions(BuildContext context) {
+    final options = <int?, String>{null: context.t('None')};
+    for (final team in widget.allTeams) {
+      if (team.managerId != null && team.managerName != null) {
+        options.putIfAbsent(team.managerId, () => team.managerName!);
+      }
+    }
+    return options;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -189,21 +202,21 @@ class _ReassignDialogState extends State<_ReassignDialog> {
               null: context.t('Select team'),
               for (final team in widget.targets) team.id: team.name,
             },
-            onChanged: (id) => setState(
-              () => _target = widget.targets
+            onChanged: (id) => setState(() {
+              _target = widget.targets
                   .where((team) => team.id == id)
-                  .firstOrNull,
-            ),
+                  .firstOrNull;
+              _managerId = _target?.managerId;
+            }),
           ),
-          if (target?.managerName != null)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                context.t('Report to {name}', {'name': target!.managerName}),
-              ),
-              value: _report,
-              onChanged: (value) => setState(() => _report = value!),
-            ),
+          const SizedBox(height: 12),
+          Picker<int?>(
+            label: 'Reporting manager',
+            value: _managerId,
+            translate: false,
+            options: _managerOptions(context),
+            onChanged: (id) => setState(() => _managerId = id),
+          ),
         ],
       ),
       actions: [
@@ -216,7 +229,7 @@ class _ReassignDialogState extends State<_ReassignDialog> {
               ? null
               : () => Navigator.pop(context, (
                   team: target,
-                  report: _report && target.managerId != null,
+                  managerId: _managerId,
                 )),
           child: Text(context.t('Reassign')),
         ),

@@ -97,7 +97,10 @@ class _SalesReportsScreenState extends ConsumerState<SalesReportsScreen> {
         count('Lost', data.lostLeads),
         count('Stalled', data.stalledLeads),
         (label: 'Win rate', value: '${data.conversionRate}%', color: null),
-      ]),
+      ], subtitles: const {
+        'Active': 'In pipeline',
+        'Stalled': 'No activity 14d+',
+      }),
       heading('Revenue'),
       StatGrid([
         money('Total', data.totalRevenue),

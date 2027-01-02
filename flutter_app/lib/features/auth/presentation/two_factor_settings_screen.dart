@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/repositories/auth_repository.dart';
@@ -10,7 +11,7 @@ import 'package:perioxia_crm/features/settings/presentation/settings_widgets.dar
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
-typedef _Status = ({bool enabled, int codesLeft});
+typedef _Status = ({bool enabled, int codesLeft, String? confirmedAt});
 
 final _twoFactorStatusProvider = FutureProvider.autoDispose<_Status>((
   ref,
@@ -19,6 +20,7 @@ final _twoFactorStatusProvider = FutureProvider.autoDispose<_Status>((
   return (
     enabled: json['enabled'] as bool,
     codesLeft: json['recovery_codes_remaining'] as int,
+    confirmedAt: json['confirmed_at'] as String?,
   );
 });
 
@@ -209,6 +211,12 @@ class _TwoFactorSettingsScreenState
                       : '2FA is off.',
                 ),
               ),
+              if (status.enabled && (status.confirmedAt ?? '').isNotEmpty)
+                Muted(
+                  context.t('Enabled on {date}', {
+                    'date': formatDateTime(status.confirmedAt),
+                  }),
+                ),
               if (status.enabled)
                 Muted(
                   context.t('{count} recovery code(s) remaining.', {

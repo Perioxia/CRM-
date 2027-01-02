@@ -246,6 +246,10 @@ class _Details extends ConsumerWidget {
               ? '—'
               : '${deal.effectiveProbability}%',
         ),
+        InfoRow(
+          'Weighted value',
+          deal.weightedValue == null ? '—' : formatInr(deal.weightedValue),
+        ),
         InfoRow('Expected Close', formatDate(deal.expectedClose)),
         if (deal.closedAt != null)
           InfoRow('Closed on', formatDate(deal.closedAt)),
@@ -336,6 +340,44 @@ const _operators = {
   'lte': '≤',
 };
 
+Color _bandColor(BuildContext context, num fraction) {
+  if (fraction >= 0.66) return context.desk.success;
+  if (fraction >= 0.33) return context.desk.warning;
+  return context.desk.textMuted;
+}
+
+class _ColoredValueRow extends StatelessWidget {
+  const _ColoredValueRow(this.label, this.value, this.positive);
+
+  final String label;
+  final String value;
+  final bool positive;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(color: context.desk.textSecondary),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          value,
+          style: TextStyle(
+            color: positive ? context.desk.success : context.desk.error,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _Score extends ConsumerWidget {
   const _Score(this.dealId);
 
@@ -351,20 +393,25 @@ class _Score extends ConsumerWidget {
         data: (score) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              '${score.score}',
-              style: Theme.of(context).textTheme.headlineSmall,
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Tag(
+                '${score.score}',
+                _bandColor(context, score.score / 100),
+              ),
             ),
+            const SizedBox(height: 6),
             if (!score.hasRules)
               Text(context.t('No scoring rules configured.'))
             else if (score.matched.isEmpty)
               Text(context.t('No rules matched.')),
             for (final rule in score.matched)
-              InfoRow(
+              _ColoredValueRow(
                 '${rule.field.replaceAll('_', ' ')} '
                 '${_operators[rule.operator] ?? rule.operator.replaceAll('_', ' ')} '
                 '${rule.value ?? ''}',
                 rule.points >= 0 ? '+${rule.points}' : '${rule.points}',
+                rule.points >= 0,
               ),
           ],
         ),
@@ -385,28 +432,35 @@ class _Prediction extends ConsumerWidget {
       AsyncView<DealPrediction>(
         value: ref.watch(dealPredictionProvider(dealId)),
         onRetry: () => ref.invalidate(dealPredictionProvider(dealId)),
-        data: (prediction) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '${(prediction.probability * 100).round()}%',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            if (prediction.isBaseline)
-              Text(
-                context.t(
-                  'Baseline estimate. No prediction model has been trained yet.',
+        data: (prediction) {
+          final pct = (prediction.probability * 100).round();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Tag('$pct%', _bandColor(context, prediction.probability)),
+              ),
+              const SizedBox(height: 6),
+              if (prediction.isBaseline)
+                Text(
+                  context.t(
+                    'Baseline estimate. No prediction model has been trained yet.',
+                  ),
+                )
+              else if (prediction.factors.isEmpty)
+                Text(context.t('No contributing factors.')),
+              for (final factor in prediction.factors)
+                _ColoredValueRow(
+                  '${factor.feature.replaceAll('_', ' ')}: ${factor.value}',
+                  factor.contribution >= 0
+                      ? '+${factor.contribution}'
+                      : '${factor.contribution}',
+                  factor.contribution >= 0,
                 ),
-              ),
-            for (final factor in prediction.factors)
-              InfoRow(
-                '${factor.feature.replaceAll('_', ' ')}: ${factor.value}',
-                factor.contribution >= 0
-                    ? '+${factor.contribution}'
-                    : '${factor.contribution}',
-              ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     ],
   );

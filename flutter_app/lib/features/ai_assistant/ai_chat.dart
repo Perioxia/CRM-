@@ -218,15 +218,23 @@ class AiChat extends Notifier<AiChatState> {
         // The server waits on an AI model and may run several tools.
         options: Options(receiveTimeout: const Duration(seconds: 60)),
       );
-      final data = response.data as Map<String, dynamic>;
-      reply = AiTurn(
-        fromUser: false,
-        text: data['message'] as String,
-        steps: [
-          for (final step in data['executed_actions'] as List)
-            AiStep.fromJson(step as Map<String, dynamic>),
-        ],
-      );
+      final rawData = response.data;
+      final data = rawData is Map<String, dynamic>
+          ? rawData
+          : const <String, dynamic>{};
+      final rawActions = data['executed_actions'] ?? data['executedActions'];
+      final steps = [
+        if (rawActions is List)
+          for (final step in rawActions)
+            if (step is Map<String, dynamic>) AiStep.fromJson(step),
+      ];
+      final rawMessage = data['message'];
+      final text = rawMessage is String && rawMessage.trim().isNotEmpty
+          ? rawMessage
+          : steps.isNotEmpty
+          ? 'Done — see tool results below.'
+          : 'Done.';
+      reply = AiTurn(fromUser: false, text: text, steps: steps);
     } catch (error) {
       reply = AiTurn(fromUser: false, text: errorMessage(error), failed: true);
     }
