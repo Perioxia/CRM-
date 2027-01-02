@@ -11,6 +11,7 @@ from app.models.core.company import Company
 from app.models.core.team_membership import TeamMembership
 from app.models.core.team import Team
 from app.utils.security import decode_access_token
+from app.services.auth.account_access import sign_in_block
 
 
 def is_platform_admin(user: User) -> bool:
@@ -75,6 +76,9 @@ def _load_current_user(db: Session, email: str, claimed_version: Any) -> User:
 
     if not user.is_active or user.status.value == "disabled":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is disabled")
+    blocked = sign_in_block(db, user)
+    if blocked:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=blocked)
 
     if user.company_id is not None:
         company = db.query(Company).filter(Company.id == user.company_id).first()

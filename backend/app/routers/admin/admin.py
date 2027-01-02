@@ -24,7 +24,7 @@ from app.models.core.company_settings import CompanySettings
 from app.models.core.company import Company
 from app.services.finance.invoice_totals import company_tax_rate
 from app.services.auth import account_deletion
-from app.services.company import team_deletion
+from app.services.company import team_deletion, team_members
 from app.utils.email_service import send_invite_email
 from app.schemas.admin import (
     DashboardResponse,
@@ -44,6 +44,8 @@ from app.models.core.enums import TransferRequestStatus, UserStatus
 
 router = APIRouter()
 logger = logging.getLogger("uvicorn.error")
+
+LAST_ADMIN_DETAIL = "Your company needs an active admin. Make someone else an admin first."
 
 
 # ===============================
@@ -247,17 +249,24 @@ def update_user(
     before_state = {"role": user.role, "team_id": user.team_id, "status": user.status}
     
     target_role = body.role if body.role is not None else user.role
-    target_team = body.team_id if body.team_id is not None else user.team_id
-    if target_team is not None and target_team <= 0:
-        target_team = None
+    target_team = user.team_id
+    if body.team_id is not None:
+        target_team = body.team_id if body.team_id > 0 else None
 
+    memberships = team_members.team_ids_of(db, user)
+    leaving = frozenset()
     joining_team = False
-    if body.team_id is not None and target_team:
-        if not apply_company_scope(db.query(Team), Team, current_user).filter(Team.id == target_team).first():
+    if body.team_id is not None:
+        if target_team and not apply_company_scope(db.query(Team), Team, current_user).filter(Team.id == target_team).first():
             raise HTTPException(status_code=404, detail="Team not found")
-        joining_team = not db.query(TeamMembership).filter(
-            TeamMembership.user_id == user.id, TeamMembership.team_id == target_team
-        ).first()
+        if target_team != user.team_id or body.from_team_id:
+            if target_team is None:
+                leaving = frozenset(memberships)
+            else:
+                from_team = body.from_team_id or user.team_id
+                if from_team and from_team != target_team:
+                    leaving = frozenset({from_team}) & memberships
+        joining_team = bool(target_team) and target_team not in memberships
 
     new_status = None
     if body.status is not None:
@@ -266,17 +275,24 @@ def update_user(
         except ValueError:
             raise HTTPException(status_code=400, detail="Status must be active, pending or disabled")
     
+    leaves_admin = target_role != "admin" or new_status not in (None, UserStatus.ACTIVE)
+    if leaves_admin and account_deletion.is_only_active_admin(db, user):
+        raise HTTPException(status_code=400, detail=LAST_ADMIN_DETAIL)
+
     # 1-Manager-Per-Team Constraint
-    validate_manager_constraints_for_user(db, user, target_role, target_team)
-    if joining_team and target_role == "manager":
-        ensure_one_manager_per_team(db, target_team, exclude_user_id=user.id)
-    
+    validate_manager_constraints_for_user(db, user, target_role, target_team, leaving=leaving)
+
+    moved = body.team_id is not None and (joining_team or bool(leaving) or target_team != user.team_id)
     if body.role is not None:
         user.role = body.role
     if body.team_id is not None:
         user.team_id = target_team
+    for team_id in leaving:
+        team_members.leave_team(db, user, team_id)
     if joining_team:
         db.add(TeamMembership(company_id=user.company_id, team_id=target_team, user_id=user.id))
+    if moved and body.manager_id is None:
+        team_members.report_to_team_manager(db, user, target_team)
     if new_status is not None:
         user.status = new_status
         user.is_active = new_status != UserStatus.DISABLED
@@ -350,6 +366,9 @@ def disable_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
+    if account_deletion.is_only_active_admin(db, user):
+        raise HTTPException(status_code=400, detail=LAST_ADMIN_DETAIL)
+
     # Check for open tasks that need reassignment (company-scoped)
     task_q = apply_company_scope(db.query(Task), Task, current_user)
     open_tasks = task_q.filter(
@@ -537,6 +556,41 @@ def get_team(
     }
 
 
+def _set_team_manager(db: Session, current_user: User, team: Team, manager_id: Optional[int]) -> None:
+    manager = None
+    if manager_id is not None:
+        manager = _tenant_users(db, current_user).filter(User.id == manager_id).first()
+        if not manager:
+            raise HTTPException(status_code=404, detail="User not found")
+        if manager.role != "manager" or manager.status == UserStatus.DISABLED:
+            raise HTTPException(status_code=400, detail="Choose an active manager")
+
+    members = (
+        apply_company_scope(db.query(User), User, current_user)
+        .join(TeamMembership, TeamMembership.user_id == User.id)
+        .filter(TeamMembership.team_id == team.id)
+        .all()
+    )
+    previous = [m for m in members if m.role == "manager" and m.id != manager_id]
+    for user in previous:
+        team_members.leave_team(db, user, team.id)
+    if manager:
+        if manager.id not in {m.id for m in members}:
+            db.add(TeamMembership(company_id=team.company_id, team_id=team.id, user_id=manager.id))
+        if manager.team_id is None:
+            manager.team_id = team.id
+        db.flush()
+    for member in members:
+        if member.team_id == team.id:
+            team_members.report_to_team_manager(db, member, team.id)
+
+    create_audit_log(
+        db, current_user, "team_manager_changed", "team",
+        entity_id=str(team.id), entity_name=team.name,
+        before_value={"manager_ids": [u.id for u in previous]}, after_value={"manager_id": manager_id}
+    )
+
+
 @router.put("/teams/{team_id}", response_model=MessageResponse)
 def update_team(
     team_id: int,
@@ -557,9 +611,12 @@ def update_team(
             entity_id=str(team.id), entity_name=body.name,
             before_value={"name": old_name}, after_value={"name": body.name}
         )
-    
+
+    if "manager_id" in body.model_fields_set:
+        _set_team_manager(db, current_user, team, body.manager_id)
+
     db.commit()
-    
+
     return {"message": f"Team {team_id} updated"}
 
 
@@ -663,17 +720,7 @@ def remove_team_member(
         after_value={"user_id": user_id, "team_id": None}
     )
     
-    db.delete(membership)
-
-    # Legacy compatibility: if primary team was this one, pick another membership (if any) else null.
-    if user.team_id == team_id:
-        next_membership = (
-            apply_company_scope(db.query(TeamMembership), TeamMembership, current_user)
-            .filter(TeamMembership.user_id == user_id)
-            .order_by(TeamMembership.id.desc())
-            .first()
-        )
-        user.team_id = next_membership.team_id if next_membership else None
+    team_members.leave_team(db, user, team_id)
     db.commit()
     
     return {"message": f"{user.full_name} removed from {team.name}"}
@@ -764,6 +811,9 @@ def reject_user(
     if user.status != "pending":
         raise HTTPException(status_code=400, detail="User is not pending approval")
     
+    if account_deletion.is_last_admin(db, user):
+        raise HTTPException(status_code=400, detail=LAST_ADMIN_DETAIL)
+
     user_name = user.full_name
     user_email = user.email
     
@@ -1363,18 +1413,19 @@ def approve_transfer_request(
         raise HTTPException(status_code=404, detail="Target user not found")
     
     old_team_id = target_user.team_id
+    memberships = team_members.team_ids_of(db, target_user)
+    from_team = request.current_team_id or old_team_id
+    joining_team = request.target_team_id not in memberships
+    if joining_team and target_user.role == "manager":
+        ensure_one_manager_per_team(db, request.target_team_id, exclude_user_id=target_user.id)
+
     target_user.team_id = request.target_team_id
-    
-    # Add membership in new team (multi-team aware)
-    existing_membership = db.query(TeamMembership).filter(
-        TeamMembership.user_id == target_user.id, TeamMembership.team_id == request.target_team_id
-    ).first()
-    if not existing_membership:
-        if target_user.role == "manager":
-            ensure_one_manager_per_team(db, request.target_team_id, exclude_user_id=target_user.id)
-            
+    if from_team and from_team != request.target_team_id and from_team in memberships:
+        team_members.leave_team(db, target_user, from_team)
+    if joining_team:
         db.add(TeamMembership(company_id=target_user.company_id, team_id=request.target_team_id, user_id=target_user.id))
-    
+    team_members.report_to_team_manager(db, target_user, request.target_team_id)
+
     # Update request status
     request.status = TransferRequestStatus.APPROVED
     request.admin_comment = update.admin_comment

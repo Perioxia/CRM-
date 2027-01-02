@@ -23,6 +23,7 @@ from app.models.core.company import Company
 from app.models.core.team import Team
 from app.models.core.team_membership import TeamMembership
 from app.models.core.user import User
+from app.services.auth.account_access import sign_in_block
 from app.services.chat import files
 from app.services.chat.crypto import ChatDecryptError, decrypt_body, encrypt_body
 
@@ -58,6 +59,8 @@ def account_is_usable(db: Session, user_id: int, token_version: int | None = Non
     if user is None or not user.is_active or getattr(user.status, "value", user.status) == "disabled":
         return None
     if token_version is not None and int(user.token_version or 0) != int(token_version):
+        return None
+    if sign_in_block(db, user):
         return None
     if user.company_id is None:
         return None

@@ -1,5 +1,5 @@
 'use client';
-import { BarChart, Bar, Cell, XAxis, Tooltip, CartesianGrid } from 'recharts';
+import { BarChart, Bar, Cell, XAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
 
 const COLORS = ['#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd', '#10b981'];
 
@@ -21,10 +21,10 @@ export default function PipelineChart({
     }
 
     return (
-        <div className="w-full overflow-x-auto">
-            <BarChart width={720} height={120} data={data} barSize={barSize}>
+        <ResponsiveContainer width="100%" height={120} initialDimension={{ width: 320, height: 120 }}>
+            <BarChart data={data} barSize={barSize}>
                 <CartesianGrid strokeDasharray="2 2" vertical={false} stroke="var(--color-border)" opacity={0.3} />
-                <XAxis dataKey={xDataKey} stroke="var(--color-text-muted)" fontSize={10} tickLine={false} axisLine={false} />
+                <XAxis dataKey={xDataKey} stroke="var(--color-text-muted)" fontSize={10} tickLine={false} axisLine={false} interval={0} />
                 <Tooltip cursor={{ fill: 'var(--color-surface-elevated)', opacity: 0.5 }} contentStyle={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)', fontSize: '10px' }} />
                 <Bar dataKey={barDataKey} radius={[2, 2, 0, 0]} minPointSize={0}>
                     {data.map((entry, index) => (
@@ -32,6 +32,6 @@ export default function PipelineChart({
                     ))}
                 </Bar>
             </BarChart>
-        </div>
+        </ResponsiveContainer>
     );
 }

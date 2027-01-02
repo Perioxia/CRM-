@@ -32,6 +32,8 @@ from app.utils.dependencies import get_current_user, is_platform_admin
 from app.utils.email_service import send_otp_email
 from app.utils import totp
 from app.services.auth import account_deletion
+from app.services.auth.account_access import sign_in_block
+from app.models.core.enums import UserRole
 from app.utils.totp_crypto import decrypt_secret, hash_recovery_code
 from sqlalchemy import func as sa_func
 from app.models.core.invite import Invite, InviteStatus
@@ -153,7 +155,7 @@ def _mfa_challenge_or_none(db: Session, user: User) -> Optional[dict]:
 
 
 def _check_company_status(user: User, db: Session) -> None:
-    """Block login if the user's company is not active. Platform admins bypass."""
+    """Block login if the company is not active or the account may not sign in. Platform admins bypass."""
     if user.company_id is None:
         return
     company = db.query(Company).filter(Company.id == user.company_id).first()
@@ -171,6 +173,9 @@ def _check_company_status(user: User, db: Session) -> None:
             trial_ends_at = trial_ends_at.replace(tzinfo=timezone.utc)
         if trial_ends_at < datetime.now(timezone.utc):
             raise HTTPException(status_code=403, detail="Trial expired — please upgrade")
+    blocked = sign_in_block(db, user)
+    if blocked:
+        raise HTTPException(status_code=403, detail=blocked)
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
@@ -451,7 +456,7 @@ def refresh(request: Request, response: Response, body: RefreshRequest | None = 
         raise credentials_exception
 
     user = db.query(User).filter(User.id == record.user_id).first()
-    if user is None or not user.is_active or user.status == "disabled":
+    if user is None or not user.is_active or user.status == "disabled" or sign_in_block(db, user):
         raise credentials_exception
 
     record.revoked = True
@@ -654,6 +659,12 @@ def accept_invite(
                 detail="Invite has expired. Please request a new invite."
             )
     
+    if invite.role not in {role.value for role in UserRole}:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This invitation has an invalid role. Ask your admin for a new one."
+        )
+
     # Check if user with this email already exists
     existing_user = db.query(User).filter(User.email == invite.email).first()
     if existing_user:

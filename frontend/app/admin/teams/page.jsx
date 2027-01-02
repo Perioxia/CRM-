@@ -151,9 +151,9 @@ export default function AdminTeamsPage() {
         if (isSubmitting) return;
         try {
             setIsSubmitting(true);
-            // Changing manager usually means adding them to team or updating team record
-            // The backend admin.py uses PUT /admin/users/{user_id} to set team_id
-            await api.put(`/admin/users/${selectedNewManager}`, { team_id: selectedTeam.id, role: 'manager' });
+            await api.put(`/admin/teams/${selectedTeam.id}`, {
+                manager_id: selectedNewManager ? Number(selectedNewManager) : null,
+            });
             fetchTeamDetail(selectedTeam.id);
             fetchTeams();
             setShowChangeManagerModal(false);
@@ -258,7 +258,7 @@ export default function AdminTeamsPage() {
                                     </div>
                                 </div>
                                 <button
-                                    onClick={() => { setSelectedNewManager(selectedTeam.managerId || ''); setShowChangeManagerModal(true); }}
+                                    onClick={() => { setSelectedNewManager(selectedTeam.manager?.id || ''); setShowChangeManagerModal(true); }}
                                     className="text-[12px] font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
                                 >
                                     Change

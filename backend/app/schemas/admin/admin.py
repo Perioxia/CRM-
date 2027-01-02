@@ -1,6 +1,15 @@
-from pydantic import BaseModel, EmailStr
-from typing import Optional, List
+from pydantic import AfterValidator, BaseModel, EmailStr
+from typing import Annotated, Optional, List
 from datetime import datetime
+
+from app.models.core.enums import UserRole
+
+
+def _role_name(value: str) -> str:
+    return UserRole(value.strip().lower()).value
+
+
+RoleName = Annotated[str, AfterValidator(_role_name)]
 
 
 # ===============================
@@ -63,8 +72,9 @@ class UserListResponse(BaseModel):
 
 class UserUpdateRequest(BaseModel):
     full_name: Optional[str] = None
-    role: Optional[str] = None
+    role: Optional[RoleName] = None
     team_id: Optional[int] = None
+    from_team_id: Optional[int] = None  # with team_id: which team is being left, if not the primary one
     manager_id: Optional[int] = None
     status: Optional[str] = None
     twilio_phone_number: Optional[str] = None
@@ -75,7 +85,7 @@ class InviteRequest(BaseModel):
     email: EmailStr
     full_name: str
     phone: str
-    role: str
+    role: RoleName
     team_id: Optional[int] = None
     manager_id: Optional[int] = None
 

@@ -5,6 +5,7 @@ from typing import Optional, List
 from datetime import datetime, timedelta, timezone
 
 from app.database import get_db
+from app.services.company import team_members
 from app.services.sales.recycle import hide_deleted_lead_rows
 from app.utils.dependencies import get_current_user, apply_company_scope, ensure_company_access, is_platform_admin, get_active_team_id
 from app.models.core.user import User
@@ -217,17 +218,7 @@ def manager_remove_team_member(
         raise HTTPException(status_code=404, detail="User not found in this team")
 
     before_primary = target_user.team_id
-    db.delete(membership)
-
-    # Legacy compatibility: if primary team was this one, pick another membership else null.
-    if target_user.team_id == team_id:
-        next_membership = (
-            apply_company_scope(db.query(TeamMembership), TeamMembership, current_user)
-            .filter(TeamMembership.user_id == user_id)
-            .order_by(TeamMembership.id.desc())
-            .first()
-        )
-        target_user.team_id = next_membership.team_id if next_membership else None
+    team_members.leave_team(db, target_user, team_id)
 
     # Audit (company scoped)
     db.add(
