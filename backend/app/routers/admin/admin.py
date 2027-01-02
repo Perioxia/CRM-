@@ -555,6 +555,41 @@ def get_team(
     }
 
 
+def _set_team_manager(db: Session, current_user: User, team: Team, manager_id: Optional[int]) -> None:
+    manager = None
+    if manager_id is not None:
+        manager = _tenant_users(db, current_user).filter(User.id == manager_id).first()
+        if not manager:
+            raise HTTPException(status_code=404, detail="User not found")
+        if manager.role != "manager" or manager.status == UserStatus.DISABLED:
+            raise HTTPException(status_code=400, detail="Choose an active manager")
+
+    members = (
+        apply_company_scope(db.query(User), User, current_user)
+        .join(TeamMembership, TeamMembership.user_id == User.id)
+        .filter(TeamMembership.team_id == team.id)
+        .all()
+    )
+    previous = [m for m in members if m.role == "manager" and m.id != manager_id]
+    for user in previous:
+        team_members.leave_team(db, user, team.id)
+    if manager:
+        if manager.id not in {m.id for m in members}:
+            db.add(TeamMembership(company_id=team.company_id, team_id=team.id, user_id=manager.id))
+        if manager.team_id is None:
+            manager.team_id = team.id
+        db.flush()
+    for member in members:
+        if member.team_id == team.id:
+            team_members.report_to_team_manager(db, member, team.id)
+
+    create_audit_log(
+        db, current_user, "team_manager_changed", "team",
+        entity_id=str(team.id), entity_name=team.name,
+        before_value={"manager_ids": [u.id for u in previous]}, after_value={"manager_id": manager_id}
+    )
+
+
 @router.put("/teams/{team_id}", response_model=MessageResponse)
 def update_team(
     team_id: int,
@@ -575,9 +610,12 @@ def update_team(
             entity_id=str(team.id), entity_name=body.name,
             before_value={"name": old_name}, after_value={"name": body.name}
         )
-    
+
+    if "manager_id" in body.model_fields_set:
+        _set_team_manager(db, current_user, team, body.manager_id)
+
     db.commit()
-    
+
     return {"message": f"Team {team_id} updated"}
 
 
