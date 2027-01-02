@@ -169,6 +169,7 @@ const ROLE_NAVIGATION = {
             href: '/settings',
             icon: 'Settings',
             children: [
+                { name: 'Billing', href: '/settings/billing' },
                 { name: 'Email', href: '/settings/email' },
                 { name: 'Telephony', href: '/settings/telephony' },
                 { name: 'Lead sheet', href: '/settings/lead-sheet' },

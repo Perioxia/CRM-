@@ -39,6 +39,9 @@ const renewLogin = createRenewer({
 });
 
 // Response interceptor: renew an expired login once and retry, otherwise handle 401 globally
+// The server sends this to a company admin whose plan has lapsed (services/billing/lapse.py).
+const PAYMENT_OVERDUE = 'Subscription payment overdue. Renew your plan to continue.';
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -50,6 +53,12 @@ api.interceptors.response.use(
       error.config._authRetried = true;
       const renewed = await renewLogin().then(() => true, () => false);
       if (renewed) return api(error.config);
+    }
+
+    if (error.response?.status === 403 && error.response.data?.detail === PAYMENT_OVERDUE) {
+      if (typeof window !== 'undefined' && window.location.pathname !== '/settings/billing') {
+        window.location.href = '/settings/billing';
+      }
     }
 
     if (error.response?.status === 401) {

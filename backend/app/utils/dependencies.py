@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func as sa_func
 from typing import Optional, Any
 from datetime import datetime, timezone
+from app.services.billing.lapse import lapse_detail
 from app.database import get_db
 from app.models.core.user import User
 from app.models.core.company import Company
@@ -60,7 +61,7 @@ def _credentials_exception() -> HTTPException:
     )
 
 
-def _load_current_user(db: Session, email: str, claimed_version: Any) -> User:
+def _load_current_user(db: Session, email: str, claimed_version: Any, path: str) -> User:
     """Database part of get_current_user: find the account and enforce user and company status.
     Blocking queries, so get_current_user runs this in the thread pool."""
     user = db.query(User).filter(sa_func.lower(User.email) == email.lower()).first()
@@ -98,6 +99,9 @@ def _load_current_user(db: Session, email: str, claimed_version: Any) -> User:
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Trial expired. Please upgrade to continue."
                 )
+    unpaid = lapse_detail(db, user, path)
+    if unpaid:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=unpaid)
     return user
 
 
@@ -107,6 +111,7 @@ def _apply_tenant(db: Session) -> None:
 
 
 async def get_current_user(
+    request: Request,
     token: Optional[str] = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ) -> User:
@@ -122,7 +127,9 @@ async def get_current_user(
     if email is None:
         raise _credentials_exception()
 
-    user = await run_in_threadpool(_load_current_user, db, email, payload.get("ver", 0))
+    user = await run_in_threadpool(
+        _load_current_user, db, email, payload.get("ver", 0), request.url.path
+    )
 
     # The tenant lives in ContextVars, so bind it here in the request's own context (a sync
     # dependency would bind it in a copied thread context the endpoint never sees). Applying it

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 @dataclass
@@ -35,6 +35,23 @@ _EVENT_KIND = {
 
 def classify(event_name: str) -> str:
     return _EVENT_KIND.get(event_name, "ignored")
+
+
+def parse_event(headers: dict, body: dict) -> WebhookResult:
+    """A verified Razorpay event. The event id is a header; older test payloads carry it in the body."""
+    lowered = {str(key).lower(): value for key, value in headers.items()}
+    event_id = lowered.get("x-razorpay-event-id") or body.get("id")
+    if not event_id:
+        raise ValueError("Event id missing")
+    entity = ((body.get("payload") or {}).get("subscription") or {}).get("entity") or {}
+    current_end = entity.get("current_end")
+    return WebhookResult(
+        event_id=str(event_id),
+        kind=classify(body.get("event", "")),
+        provider_subscription_id=entity.get("id"),
+        period_end=datetime.fromtimestamp(current_end, timezone.utc) if current_end else None,
+        crm_invoice_id=crm_invoice_id_from_payload(body),
+    )
 
 
 def crm_invoice_id_from_payload(body: dict) -> str | None:

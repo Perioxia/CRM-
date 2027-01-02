@@ -9,10 +9,26 @@ const PLATFORM_API = '/api/platform';
 export default function PlansPage() {
     const [plans, setPlans] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [notice, setNotice] = useState('');
 
     useEffect(() => {
         fetchPlans();
     }, []);
+
+    const savePlanId = async (event, planId) => {
+        event.preventDefault();
+        const value = new FormData(event.currentTarget).get('razorpay_plan_id').trim();
+        const response = await fetch(`${PLATFORM_API}/plans/${planId}`, {
+            method: 'PATCH',
+            headers: {
+                Authorization: `Bearer ${localStorage.getItem('platform_token')}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ razorpay_plan_id: value || null }),
+        });
+        setNotice(response.ok ? 'Saved' : 'Could not save the plan id');
+        if (response.ok) await fetchPlans();
+    };
 
     const fetchPlans = async () => {
         try {
@@ -38,8 +54,10 @@ export default function PlansPage() {
                 <h1 className="font-display text-[1.75rem] font-semibold text-primary tracking-tight">
                     Subscription plans
                 </h1>
-                <p className="text-[15px] text-muted mt-1">Catalog from the API (read-only)</p>
+                <p className="text-[15px] text-muted mt-1">Set each plan’s Razorpay plan id so company admins can pay for it online.</p>
             </div>
+
+            {notice && <p className="text-[14px] text-secondary">{notice}</p>}
 
             {loading ? (
                 <div className="flex items-center justify-center py-16">
@@ -90,6 +108,16 @@ export default function PlansPage() {
                                     </div>
                                 ))}
                             </div>
+                            <form onSubmit={(event) => savePlanId(event, plan.id)} className="mt-3 flex gap-2">
+                                <input
+                                    name="razorpay_plan_id"
+                                    aria-label={`Razorpay plan id for ${plan.name}`}
+                                    placeholder="Razorpay plan id"
+                                    defaultValue={plan.razorpay_plan_id || ''}
+                                    className="min-w-0 flex-1 px-2 py-1.5 text-sm rounded border border-border bg-surface text-primary"
+                                />
+                                <button type="submit" className="btn btn-primary">Save</button>
+                            </form>
                         </div>
                     ))}
                 </div>

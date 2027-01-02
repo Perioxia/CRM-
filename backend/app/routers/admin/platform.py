@@ -2,9 +2,10 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func as sa_func
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, load_only
 
+from app.services.billing.lapse import UNPAID_STATUSES
 from app.database import get_db
 from app.models.core.user import User
 from app.models.core.company import Company
@@ -14,7 +15,7 @@ from app.models.sales.task import Task
 from app.models.finance.invoice import Invoice
 from app.models.sales.audit import AuditLog
 from app.models.core.company_settings import CompanySettings
-from app.models.billing import Plan
+from app.models.billing import Plan, Subscription
 from app.utils.security import create_access_token, decode_access_token, verify_password
 
 router = APIRouter()
@@ -307,6 +308,11 @@ def update_company_status(
     if company.status == "pending" and new_status == "active":
         db.query(User).filter(User.company_id == company_id, User.status == "pending").update({"status": "active", "is_active": True})
     company.status = new_status
+    if new_status == "active":
+        # The platform admin restoring a company also clears a non-payment suspension.
+        db.query(Subscription).filter(
+            Subscription.company_id == company_id, Subscription.status.in_(UNPAID_STATUSES)
+        ).update({"status": "active", "current_period_end": None}, synchronize_session=False)
     company.updated_at = datetime.now(timezone.utc)
     db.commit()
     _create_platform_audit(db, current_user, f"company_status_changed:{new_status}", company_id=company_id)
@@ -320,6 +326,7 @@ def get_plans(current_user: User = Depends(get_current_platform_admin), db: Sess
         {"id": p.id, "name": p.name, "price_monthly": float(p.price_monthly), "currency": p.currency,
          "max_users": p.max_users, "max_teams": p.max_teams, "max_storage_gb": p.max_storage_gb,
          "max_api_requests_per_day": p.max_api_requests_per_day,
+         "razorpay_plan_id": p.razorpay_plan_id,
          "is_active": p.is_active} for p in plans
     ]}
 
@@ -330,6 +337,7 @@ class PlanUpdate(BaseModel):
     max_teams: int | None = None
     max_storage_gb: int | None = None
     max_api_requests_per_day: int | None = None
+    razorpay_plan_id: str | None = Field(None, max_length=255)
     is_active: bool | None = None
 
 

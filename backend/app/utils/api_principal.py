@@ -4,6 +4,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.services.billing.lapse import MEMBER_DETAIL, payment_lapsed
 from app.database import get_db
 from app.models.core.api_key import ApiKey
 from app.models.core.company import Company
@@ -63,6 +64,8 @@ def get_api_principal(
         )
     company = db.query(Company).filter(Company.id == key.company_id).first()
     _company_usable(company)
+    if payment_lapsed(db, company.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MEMBER_DETAIL)
     key.last_used_at = datetime.now(timezone.utc)
     assert_and_count_quota(db, key.company_id)
     db.commit()

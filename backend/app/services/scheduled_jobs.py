@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.services.billing.lapse import payment_lapsed
 from app.models.core.company import Company
 from app.models.core.enums import CompanyStatus
 from app.services.predictions.convert import train_convert
@@ -100,6 +101,8 @@ def active_company_ids(db: Session) -> list[int]:
         if status == CompanyStatus.TRIAL and trial_ends_at is not None:
             if trial_ends_at.replace(tzinfo=trial_ends_at.tzinfo or timezone.utc) < now:
                 continue
+        if payment_lapsed(db, company_id):
+            continue
         ids.append(company_id)
     return ids
 

@@ -1,6 +1,6 @@
 import hmac, hashlib, json
 from app.config import settings
-from app.services.billing.base import BillingProvider, WebhookResult, classify, crm_invoice_id_from_payload
+from app.services.billing.base import BillingProvider, WebhookResult, parse_event
 
 
 class NullProvider(BillingProvider):
@@ -18,14 +18,7 @@ class NullProvider(BillingProvider):
         expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
         if not sig or not hmac.compare_digest(sig, expected):
             raise ValueError("Invalid webhook signature")
-        body = json.loads(raw_body)
-        sub_id = (body.get("payload", {}).get("subscription", {}).get("entity", {}).get("id"))
-        return WebhookResult(
-            event_id=body["id"],
-            kind=classify(body.get("event", "")),
-            provider_subscription_id=sub_id,
-            crm_invoice_id=crm_invoice_id_from_payload(body),
-        )
+        return parse_event(headers, json.loads(raw_body))
 
     def cancel(self, subscription) -> None:
         return None

@@ -31,6 +31,7 @@ from app.models.core.mfa_recovery_code import MfaRecoveryCode
 from app.utils.dependencies import get_current_user, is_platform_admin
 from app.utils.email_service import send_otp_email
 from app.utils import totp
+from app.services.billing.lapse import lapse_detail
 from app.services.auth import account_deletion
 from app.services.auth.account_access import sign_in_block
 from app.models.core.enums import UserRole
@@ -173,7 +174,7 @@ def _check_company_status(user: User, db: Session) -> None:
             trial_ends_at = trial_ends_at.replace(tzinfo=timezone.utc)
         if trial_ends_at < datetime.now(timezone.utc):
             raise HTTPException(status_code=403, detail="Trial expired — please upgrade")
-    blocked = sign_in_block(db, user)
+    blocked = sign_in_block(db, user) or lapse_detail(db, user, "/api/auth/")
     if blocked:
         raise HTTPException(status_code=403, detail=blocked)
 
