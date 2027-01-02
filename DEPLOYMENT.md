@@ -40,6 +40,16 @@ cd migrate/backend && ln -s /home/ubuntu/CRM-/backend/.env .env
 /home/ubuntu/CRM-/backend/venv/bin/pip install 'name==version'
 ```
 
+## Release with migration 048 (WhatsApp files, billing, guest bookings)
+
+Before approving the deploy, run the database migration (`048_whatsapp_media_read`) as above. The deploy stops until it has run.
+
+Straight after the deploy:
+
+- **WhatsApp:** inbound messages are refused until each company pastes its new webhook address (Settings → WhatsApp) into Gupshup. Tell companies that use WhatsApp before you deploy. The address is derived from `SECRET_KEY`, so changing that key changes it.
+- **Billing:** put each plan's Razorpay plan id in the platform console (Plans). In Razorpay, point `subscription.charged`, `subscription.activated`, `subscription.cancelled`, `subscription.halted` and `payment_link.paid` at `/api/billing/webhook`. A company that has paid before and lapses loses access 7 days after its paid period ends; its admin can still sign in and pay.
+- **Uploads:** WhatsApp files are stored in `backend/uploads/whatsapp/`, so include it in backups. nginx must accept request bodies of at least 16 MB.
+
 ## Scheduled jobs (one-time server step)
 
 The backend has no scheduler. Reminders, daily digests, Google Sheet pulls, scheduled report emails, webhook retries, score refreshes and prediction training run only when `backend/scripts/run_scheduled_jobs.py` is started, which two systemd timers in `deploy/systemd/` do:
