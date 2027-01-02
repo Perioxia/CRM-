@@ -196,7 +196,7 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
     final tax = _parseAmount(_tax.text);
     return {
       'client_id': _client!.id,
-      if (!widget.purchase) 'price_book_id': ?bookId,
+      'price_book_id': ?bookId,
       'items': [
         for (final line in _lines)
           {
@@ -204,10 +204,9 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
             'quantity': int.parse(line.quantity.text.trim()),
             'unit_price': _parseAmount(line.unitPrice.text),
             'hsn': line.hsn.text.trim().isEmpty ? null : line.hsn.text.trim(),
-            if (!widget.purchase) ...{
-              'product_id': line.product?.id,
-              'stock_item_id': line.stock?.id,
-            },
+            'product_id': line.product?.id,
+            // Purchase invoices take nothing out of stock.
+            if (!widget.purchase) 'stock_item_id': line.stock?.id,
           },
       ],
       // Left out, the server works GST out itself; 0 would mean no tax.

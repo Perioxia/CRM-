@@ -321,7 +321,13 @@ def test_qa_manager_task_and_unassigned_lead(client, org, db):
     assert all(row["id"] != lead_id for row in still_open["items"])
 
 
-def test_qa_sales_purchase_and_md_see_the_same_work(client, org):
+def test_qa_sales_purchase_and_md_see_the_same_work(client, org, monkeypatch):
+    emailed = []
+    monkeypatch.setattr("app.services.finance.invoice_email.is_configured", lambda: True)
+    monkeypatch.setattr(
+        "app.services.finance.invoice_email.send_email_with_attachments",
+        lambda **message: emailed.append(message["to_email"]) is None,
+    )
     """testing.md §4–§6 — lead, deal, quote, order, purchase, MD."""
     _as(client, org.admin.email)
     product = client.post("/api/products", json={
@@ -469,6 +475,7 @@ def test_qa_sales_purchase_and_md_see_the_same_work(client, org):
     assert opened.json()["id"] == draft_id or opened.json().get("db_id") == draft_id
     sent = client.post(f"/api/purchase/invoices/{draft_id}/send")
     assert sent.status_code == 200, sent.text
+    assert len(emailed) == 1
     paid = client.post(
         f"/api/purchase/invoices/{draft_id}/mark-paid",
         params={"payment_date": datetime.now(timezone.utc).date().isoformat(), "payment_method": "upi"},

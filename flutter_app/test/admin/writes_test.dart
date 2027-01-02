@@ -284,13 +284,13 @@ void main() {
       ]);
     });
 
-    testWidgets('initialTab opens Transfers and role picker includes Admin', (
+    testWidgets('tab opens Transfers and role picker includes Admin', (
       tester,
     ) async {
       final server = _server(routes);
       await pumpScreen(
         tester,
-        const AdminApprovalsScreen(initialTab: 'transfers'),
+        const AdminApprovalsScreen(tab: 'transfers'),
         server,
       );
       expect(find.text('Temp mgr'), findsOneWidget);

@@ -148,6 +148,37 @@ void main() {
     expect(server.sent('GET', _doc).length, 2);
   });
 
+  for (final (status, button, confirm, action) in const [
+    ('Draft', 'Send to client', 'Send', 'send'),
+    ('Pending', 'Send reminder', 'Send reminder', 'send-reminder'),
+  ]) {
+    testWidgets('$action shows why no email went', (tester) async {
+      const why = 'Email is not set up on this server, so nothing was sent.';
+      final server = CatalogServer()
+        ..on('GET $_doc', _invoiceWith(status))
+        ..on('POST $_doc/$action', {'detail': why}, 503);
+      await open(tester, server, AppRole.purchase, '/purchase-invoice/1');
+      await tapOn(tester, find.text(button));
+      await tapOn(tester, inDialog(confirm));
+      expect(find.text(why), findsOneWidget);
+      expect(find.text(button), findsOneWidget);
+    });
+  }
+
+  for (final status in const ['Pending', 'Overdue']) {
+    testWidgets('an approved $status invoice can be emailed', (tester) async {
+      final server = CatalogServer()
+        ..on('GET $_doc', _invoiceWith(status))
+        ..on('POST $_doc/send', {'message': 'Emailed'});
+      await open(tester, server, AppRole.purchase, '/purchase-invoice/1');
+      await tapOn(tester, find.text('Send to client'));
+      expect(find.textContaining('moves to Pending'), findsNothing);
+      await tapOn(tester, inDialog('Send'));
+      expect(server.writes.single.path, '$_doc/send');
+      expect(find.text('Emailed'), findsOneWidget);
+    });
+  }
+
   testWidgets('mark paid sends date, method and reference once', (
     tester,
   ) async {
@@ -207,8 +238,15 @@ void main() {
     await tapOn(tester, inDialog('Create'));
     expect(server.writes.single.json, {
       'client_id': 4,
+      'price_book_id': 1,
       'items': [
-        {'description': 'Pipe', 'quantity': 1, 'unit_price': 10.5, 'hsn': null},
+        {
+          'description': 'Pipe',
+          'quantity': 1,
+          'unit_price': 10.5,
+          'hsn': null,
+          'product_id': null,
+        },
       ],
       'tax': 1.89,
       'discount': 0,

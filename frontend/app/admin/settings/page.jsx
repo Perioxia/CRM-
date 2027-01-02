@@ -540,7 +540,7 @@ export default function AdminSettingsPage() {
                             )}
                         </div>
                         <p className="text-xs text-slate-400">
-                            Emails go to the assignee when SMTP is configured. Point a daily cron at POST /api/reminders/run. WhatsApp is not sent yet.
+                            Emails go to the assignee when SMTP is configured. The server sends reminders automatically once your administrator has turned on scheduled jobs.
                         </p>
 
                         <div className="pt-4 mt-4 border-t border-slate-200 dark:border-slate-700">

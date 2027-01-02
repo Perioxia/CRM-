@@ -133,6 +133,7 @@ class InvoiceDoc {
       lines = jsonList(json, 'items').map(InvoiceLine.fromJson).toList(),
       subtotal = jsonField<num>(json, 'subtotal'),
       tax = jsonField<num>(json, 'tax'),
+      discount = jsonField<num>(json, 'discount'),
       cgst = jsonField<num?>(json, 'cgst'),
       sgst = jsonField<num?>(json, 'sgst'),
       igst = jsonField<num?>(json, 'igst'),
@@ -154,6 +155,7 @@ class InvoiceDoc {
   final List<InvoiceLine> lines;
   final num subtotal;
   final num tax;
+  final num discount;
   final num? cgst;
   final num? sgst;
   final num? igst;

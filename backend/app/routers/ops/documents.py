@@ -80,20 +80,20 @@ def upload_document(
             
         entity_name = entity.name
         entity_type = "lead"
-    elif client_id:
-        entity = apply_company_scope(db.query(Client), Client, current_user).filter(Client.id == client_id).first()
-        if not entity:
+    if client_id:
+        client = apply_company_scope(db.query(Client), Client, current_user).filter(Client.id == client_id).first()
+        if not client:
             raise HTTPException(status_code=404, detail="Client not found or access denied")
             
         # Scoping: Sales must own the client
-        if current_user.role == "sales" and entity.assigned_to_id != current_user.id:
+        if current_user.role == "sales" and client.assigned_to_id != current_user.id:
             raise HTTPException(status_code=403, detail="You can only upload documents to your own clients")
         # Scoping: Manager must manage the client's team
-        if current_user.role == "manager" and (active_team_id is None or entity.team_id != active_team_id):
+        if current_user.role == "manager" and (active_team_id is None or client.team_id != active_team_id):
             raise HTTPException(status_code=403, detail="You can only upload documents to your team's clients")
             
-        entity_name = entity.name
-        entity_type = "client"
+        if entity is None:
+            entity, entity_name, entity_type = client, client.name, "client"
 
     # Validate file type and size before writing to disk.
     file_ext = os.path.splitext(file.filename)[1].lower()

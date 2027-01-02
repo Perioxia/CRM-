@@ -22,7 +22,8 @@ const _allowed = <AppRole, List<String>>{
   ],
   AppRole.md: [
     '/dashboard', '/revenue', '/teams', '/employee-lookup/2', '/leads', //
-    '/md-invoices', '/md-points', '/md-reports', '/performance', '/stock',
+    '/md-invoices', '/md-points', '/md-reports', '/performance', '/stock', //
+    '/sales-approvals',
   ],
   AppRole.purchase: [
     '/dashboard', '/purchase-sales/1', '/purchase-invoices', //
@@ -184,7 +185,11 @@ void main() {
     expect(menu(AppRole.sales), contains('/follow-ups'));
     expect(menu(AppRole.sales), isNot(contains('/team')));
     expect(menu(AppRole.manager), containsAll(['/team', '/reports']));
-    expect(menu(AppRole.md), containsAll(['/revenue', '/md-invoices']));
+    expect(
+      menu(AppRole.md),
+      containsAll(['/revenue', '/md-invoices', '/sales-approvals']),
+    );
+    expect(menu(AppRole.admin), isNot(contains('/sales-approvals')));
     expect(menu(AppRole.md), isNot(contains('/purchase-sales')));
     expect(menu(AppRole.purchase), contains('/purchase-monitoring'));
     expect(menu(AppRole.admin), isNot(contains('/leads')));

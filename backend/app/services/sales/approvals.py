@@ -65,10 +65,11 @@ def refresh_deal_approval(
     *,
     deal: Deal,
     amount,
-    actor: User,
+    actor: Optional[User],
     notify: bool = True,
 ) -> None:
-    if is_approver(actor):
+    """`actor` is None for an API key, which never approves."""
+    if actor is not None and is_approver(actor):
         return
     amount_threshold, _ = thresholds(db, deal.company_id)
     if not deal_amount_requires_approval(amount, amount_threshold):
@@ -85,6 +86,16 @@ def refresh_deal_approval(
         deal.approval_status = ApprovalStatus.PENDING.value
         if notify:
             _notify_pending(db, deal.company_id, "deal", deal.title, deal.id)
+
+
+def refresh_deal_approval_after_update(
+    db: Session, *, deal: Deal, previous_amount, actor: Optional[User]
+) -> None:
+    """A decided deal asks again only when its amount actually changed."""
+    decided = deal.approval_status in (ApprovalStatus.APPROVED.value, ApprovalStatus.REJECTED.value)
+    if decided and deal.amount == previous_amount:
+        return
+    refresh_deal_approval(db, deal=deal, amount=deal.amount, actor=actor)
 
 
 def max_line_discount_percent(
@@ -200,7 +211,6 @@ def reject_quote(db: Session, quote: Quote, approver: User) -> Quote:
 
 
 def _notify_pending(db: Session, company_id: int, kind: str, label: str, entity_id: int) -> None:
-    link = f"/admin/approvals?tab={kind}s"
     title = f"Approval needed: {kind} {label}"
     message = f"A {kind} is waiting for admin/MD approval."
     for role in ("admin", "md"):
@@ -211,7 +221,7 @@ def _notify_pending(db: Session, company_id: int, kind: str, label: str, entity_
             title=title,
             message=message,
             type="warning",
-            link=link,
+            link=f"/{role}/approvals?tab={kind}s",
             category="approvals",
             dedupe_window_seconds=3600,
             dedupe_match_message=False,

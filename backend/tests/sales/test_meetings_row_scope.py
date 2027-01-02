@@ -245,11 +245,13 @@ def test_list_bucket_overdue_and_summary_overlap(client, db):
     db.commit()
     db.refresh(lead)
     now = datetime.now(timezone.utc)
-    today = now.date()
-    later_today = datetime(today.year, today.month, today.day, 23, 59, 58, tzinfo=timezone.utc)
-    earlier_today = datetime(today.year, today.month, today.day, 0, 0, 1, tzinfo=timezone.utc)
+    ist = timezone(timedelta(hours=5, minutes=30))
+    today = now.astimezone(ist).date()
+    # Stored, like every meeting time, as UTC.
+    later_today = datetime(today.year, today.month, today.day, 23, 59, 58, tzinfo=ist).astimezone(timezone.utc)
+    earlier_today = datetime(today.year, today.month, today.day, 0, 0, 1, tzinfo=ist).astimezone(timezone.utc)
     if not (earlier_today < now < later_today):
-        pytest.skip("UTC now is too close to midnight for today/upcoming/overdue overlap")
+        pytest.skip("It is too close to Indian midnight for today/upcoming/overdue overlap")
     week_ago_plus = now - timedelta(days=8)
     db.add_all([
         Meeting(

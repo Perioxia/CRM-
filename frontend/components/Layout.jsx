@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
+import { isCustomerPath } from '../lib/publicPaths.cjs';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 
@@ -13,14 +14,7 @@ export default function Layout({ children }) {
     const isPublic = ['/', '/login', '/signup'].includes(pathname)
         || pathname.startsWith('/platform')
         || pathname.startsWith('/admin')
-        || pathname === '/f'
-        || pathname.startsWith('/f/')
-        || pathname === '/w'
-        || pathname.startsWith('/w/')
-        || pathname === '/p'
-        || pathname.startsWith('/p/')
-        || pathname === '/book'
-        || pathname.startsWith('/book/')
+        || isCustomerPath(pathname)
         || pathname === '/privacy'
         || (pathname === '/settings/security' && !user);
 

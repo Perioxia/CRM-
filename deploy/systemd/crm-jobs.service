@@ -1,0 +1,11 @@
+[Unit]
+Description=Perioxia CRM: reminders, digests, sheet pulls, scheduled reports, webhook retries
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/CRM-/backend
+ExecStart=/home/ubuntu/CRM-/backend/venv/bin/python scripts/run_scheduled_jobs.py reminders reports webhooks
+TimeoutStartSec=30min

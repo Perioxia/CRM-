@@ -64,6 +64,7 @@ def send_notification(
     Returns True when a row is inserted, False when skipped by dedupe rules.
     """
     category = normalize_notification_category(category)
+    title = title[: Notification.title.type.length]
     if dedupe_window_seconds is not None and dedupe_window_seconds < 0:
         dedupe_window_seconds = 0
 

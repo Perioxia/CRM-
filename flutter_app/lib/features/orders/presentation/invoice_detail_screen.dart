@@ -45,6 +45,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                 lines: doc.lines,
                 subtotal: doc.subtotal,
                 taxRows: doc.taxRows,
+                discount: doc.discount,
                 total: doc.total,
               ),
               InvoiceFacts(doc),

@@ -26,6 +26,7 @@ from app.services.sales.whatsapp import (
 from app.services.sales.lead_access import ensure_can_work_lead, scope_activity_list
 from app.services.sales.lead_activity import mark_lead_contacted
 from app.services.sales.recycle import hide_deleted_lead_rows
+from app.services.sales.record_access import ensure_can_view_client
 from app.utils.datetime_json import isoformat_utc
 from app.utils.dependencies import (
     apply_company_scope,
@@ -417,6 +418,7 @@ def send_template(
         if record is None:
             raise HTTPException(status_code=404, detail="Not found")
         ensure_company_access(record, current_user)
+        ensure_can_view_client(record, current_user, active_team_id)
         phone = record.phone
         client_id = record.id
 
@@ -517,6 +519,7 @@ def session_send(
         if record is None:
             raise HTTPException(status_code=404, detail="Not found")
         ensure_company_access(record, current_user)
+        ensure_can_view_client(record, current_user, active_team_id)
         client_id = record.id
         phone = record.phone
 

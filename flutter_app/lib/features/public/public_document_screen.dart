@@ -214,6 +214,7 @@ class _PublicDocumentState extends ConsumerState<PublicDocumentScreen> {
         const Divider(height: 24),
         amount('Subtotal', doc.subtotal),
         for (final (label, value) in taxes) amount(label, value),
+        if (doc.discount != 0) amount('Discount', doc.discount),
         amount('Total', doc.total, strong: true),
         if ((doc.sellerGstin ?? '').isNotEmpty ||
             (doc.buyerGstin ?? '').isNotEmpty ||

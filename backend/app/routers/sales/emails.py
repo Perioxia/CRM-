@@ -18,6 +18,7 @@ from app.services.sales.lead_access import (
     scope_activity_list,
     scope_activity_rows,
 )
+from app.services.sales.record_access import ensure_can_view_client, ensure_can_view_deal
 from app.utils.dependencies import apply_company_scope, ensure_company_access, get_active_team_id, get_current_user
 
 router = APIRouter()
@@ -72,11 +73,13 @@ def create_email(
         client = apply_company_scope(db.query(Client), Client, current_user).filter(Client.id == payload.client_id).first()
         if client is None:
             raise HTTPException(status_code=400, detail="client_id not found in your company")
+        ensure_can_view_client(client, current_user, active_team_id)
         to_email = to_email or (client.email or "").strip() or None
     if payload.deal_id is not None:
         deal = apply_company_scope(db.query(Deal), Deal, current_user).filter(Deal.id == payload.deal_id).first()
         if deal is None:
             raise HTTPException(status_code=400, detail="deal_id not found in your company")
+        ensure_can_view_deal(deal, current_user, active_team_id)
         ensure_can_work_lead_id(db, current_user, active_team_id, deal.lead_id)
         if lead is None and deal.lead_id:
             lead = apply_company_scope(db.query(Lead), Lead, current_user).filter(Lead.id == deal.lead_id).first()

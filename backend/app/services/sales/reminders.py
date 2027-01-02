@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models.core.company_settings import CompanySettings
 from app.models.core.enums import TaskStatus
-from app.models.core.enums import TaskStatus
 from app.models.core.user import User
 from app.models.sales.deal import Deal
 from app.models.sales.follow_up import FollowUp
@@ -36,7 +35,13 @@ def _email(user: User | None, subject: str, body: str) -> None:
     send_email(user.email, subject, f"<p>{escape(body)}</p>")
 
 
-def run_due_reminders(db: Session, now: datetime | None = None) -> dict:
+def _in_company(query, model, company_id: int | None):
+    return query if company_id is None else query.filter(model.company_id == company_id)
+
+
+def run_due_reminders(db: Session, now: datetime | None = None, company_id: int | None = None) -> dict:
+    """Commits after each item: mail and WhatsApp cannot be recalled, so a later failure must not resend them."""
+    only = company_id
     now = now or datetime.utcnow()
     cutoff = _end_of_day(now.date())
     task_count = 0
@@ -45,7 +50,7 @@ def run_due_reminders(db: Session, now: datetime | None = None) -> dict:
     flags: dict[int, tuple[bool, bool]] = {}
 
     tasks = (
-        hide_deleted_lead_rows(db.query(Task), Task.lead_id)
+        _in_company(hide_deleted_lead_rows(db.query(Task), Task.lead_id), Task, only)
         .options(joinedload(Task.assigned_to))
         .filter(
             Task.reminded_at.is_(None),
@@ -75,10 +80,11 @@ def run_due_reminders(db: Session, now: datetime | None = None) -> dict:
         )
         _email(task.assigned_to, title, message)
         task.reminded_at = now
+        db.commit()
         task_count += 1
 
     follow_ups = (
-        hide_deleted_lead_rows(db.query(FollowUp), FollowUp.lead_id)
+        _in_company(hide_deleted_lead_rows(db.query(FollowUp), FollowUp.lead_id), FollowUp, only)
         .options(joinedload(FollowUp.created_by), joinedload(FollowUp.lead))
         .filter(
             FollowUp.reminded_at.is_(None),
@@ -113,10 +119,11 @@ def run_due_reminders(db: Session, now: datetime | None = None) -> dict:
         if (item.channel or "").lower() == "whatsapp" and send_cadence_whatsapp(db, item):
             whatsapp_count += 1
         item.reminded_at = now
+        db.commit()
         follow_count += 1
 
     deals_due = (
-        db.query(Deal)
+        _in_company(db.query(Deal), Deal, only)
         .options(joinedload(Deal.assigned_to))
         .filter(
             Deal.due_reminded_at.is_(None),
@@ -147,10 +154,11 @@ def run_due_reminders(db: Session, now: datetime | None = None) -> dict:
         )
         _email(assignee, title, message)
         deal.due_reminded_at = now
+        db.commit()
         deal_count += 1
 
     wa_follow_ups = (
-        hide_deleted_lead_rows(db.query(FollowUp), FollowUp.lead_id)
+        _in_company(hide_deleted_lead_rows(db.query(FollowUp), FollowUp.lead_id), FollowUp, only)
         .options(joinedload(FollowUp.lead))
         .filter(
             FollowUp.reminded_at.is_(None),
@@ -167,11 +175,11 @@ def run_due_reminders(db: Session, now: datetime | None = None) -> dict:
         if send_cadence_whatsapp(db, item):
             whatsapp_count += 1
         item.reminded_at = now
+        db.commit()
 
-    digest_count = run_daily_digests(db, now=now)
-    sheet_count = sync_due_sheets(db)
-
+    digest_count = run_daily_digests(db, now=now, company_id=only)
     db.commit()
+    sheet_count, sheet_errors = sync_due_sheets(db, company_id=only)
     return {
         "tasks": task_count,
         "follow_ups": follow_count,
@@ -179,4 +187,5 @@ def run_due_reminders(db: Session, now: datetime | None = None) -> dict:
         "whatsapp": whatsapp_count,
         "digests": digest_count,
         "sheets": sheet_count,
+        "errors": sheet_errors,
     }

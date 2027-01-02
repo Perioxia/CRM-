@@ -10,7 +10,7 @@ export default function ClientGstinField({ clientId, gstin, canEdit, onSaved }) 
     const save = async () => {
         setSaving(true);
         try {
-            await api.put(`/clients/${clientId}`, { gstin: value.trim() || null });
+            await api.put(`/clients/${clientId}`, { gstin: value.trim() });
             onSaved?.(value.trim().toUpperCase() || '');
         } catch (err) {
             const detail = err.response?.data?.detail;

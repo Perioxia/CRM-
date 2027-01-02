@@ -187,6 +187,7 @@ const ROLE_NAVIGATION = {
         { name: 'Revenue', href: '/md/revenue', icon: 'DollarSign' },
         { name: 'Teams', href: '/md/teams', icon: 'Users' },
         { name: 'Employee Lookup', href: '/md/employee-lookup', icon: 'UserSearch' },
+        { name: 'Approvals', href: '/md/approvals', icon: 'UserCheck' },
         { name: 'Appointments', href: '/md/appointments', icon: 'Calendar' },
         { name: 'Conversations', href: '/md/conversations', icon: 'MessageCircle' },
         { name: 'AI Assistant', href: '/md/assistant', icon: 'Sparkles' },

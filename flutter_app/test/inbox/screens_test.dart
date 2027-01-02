@@ -327,7 +327,8 @@ void main() {
           (fixtureMap('notifications')['notifications'] as List).first
               as Map<String, dynamic>;
       api.ok('POST /api/notifications/${item['id']}/read', {'message': 'ok'});
-      await pumpInbox(tester, api, '/notifications', role: AppRole.md);
+      // A manager has no approvals screen, so the tap stays on this list.
+      await pumpInbox(tester, api, '/notifications', role: AppRole.manager);
       await tester.tap(find.text(item['title'] as String).first);
       await settle(tester);
       await tester.tap(find.text(item['title'] as String).first);
@@ -422,7 +423,11 @@ void main() {
         appPathForWebLink('/settings/security', AppRole.platformAdmin),
         '/settings/2fa',
       );
-      expect(appPathForWebLink('/admin/approvals', AppRole.md), isNull);
+      expect(
+        appPathForWebLink('/md/approvals?tab=quotes', AppRole.md),
+        '/sales-approvals?tab=quotes',
+      );
+      expect(appPathForWebLink('/admin/approvals', AppRole.sales), isNull);
       expect(appPathForWebLink('/purchase/stock', AppRole.purchase), '/stock');
       expect(appPathForWebLink('/unknown/page', AppRole.sales), isNull);
       expect(appPathForWebLink(null, AppRole.sales), isNull);

@@ -199,6 +199,30 @@ const hi = <String, String>{
   'Auto from line rates (edit to override)':
       'लाइन दर से अपने आप (बदलने के लिए संपादित करें)',
   'Discount (₹)': 'छूट (₹)',
+  'Discount': 'छूट',
+  'Send Invoice': 'इनवॉइस भेजें',
+  'Mark as Paid': 'भुगतान हुआ दर्ज करें',
+  'Send Reminder': 'रिमाइंडर भेजें',
+  'Payment reminder sent': 'भुगतान रिमाइंडर भेज दिया गया',
+  'Failed to send reminder': 'रिमाइंडर नहीं भेजा जा सका',
+  'Your report could not be emailed, and it was not saved. Please try again later.': 'आपकी रिपोर्ट ईमेल नहीं हो सकी और सहेजी भी नहीं गई। कृपया बाद में फिर कोशिश करें।',
+  'Failed to submit report. Please try again.':
+      'रिपोर्ट जमा नहीं हो सकी। कृपया फिर कोशिश करें।',
+  'Invoice sent': 'इनवॉइस भेज दिया गया',
+  'Failed to send invoice': 'इनवॉइस नहीं भेजा जा सका',
+  'Marked as paid & recorded in ledger':
+      'भुगतान हुआ दर्ज किया गया और लेजर में जोड़ा गया',
+  'Failed to mark as paid': 'भुगतान दर्ज नहीं हो सका',
+  'This client has no email address. Add one to the client and try again.': 'इस ग्राहक का कोई ईमेल पता नहीं है। ग्राहक में ईमेल जोड़ें और फिर कोशिश करें।',
+  'Email is not set up on this server, so nothing was sent.':
+      'इस सर्वर पर ईमेल सेट अप नहीं है, इसलिए कुछ नहीं भेजा गया।',
+  'The email could not be sent. Please try again.':
+      'ईमेल नहीं भेजा जा सका। कृपया फिर कोशिश करें।',
+  'This invoice is already paid': 'इस इनवॉइस का भुगतान पहले ही हो चुका है',
+  'This invoice is cancelled': 'यह इनवॉइस रद्द है',
+  'This invoice has not been sent yet': 'यह इनवॉइस अभी भेजा नहीं गया है',
+  'This invoice is still a draft. Approve or send it first.':
+      'यह इनवॉइस अभी ड्राफ़्ट है। पहले इसे स्वीकृत करें या भेजें।',
   'Order Memo': 'ऑर्डर नोट',
   'Specify order details or special requests...':
       'ऑर्डर विवरण या विशेष अनुरोध लिखें...',
@@ -343,4 +367,21 @@ const hi = <String, String>{
   'MD': 'एमडी',
   'Admin': 'एडमिन',
   'Purchase': 'खरीद',
+  'Approvals': 'अनुमोदन',
+  'Approve': 'स्वीकृत करें',
+  'Reject': 'अस्वीकार करें',
+  'Open deal': 'सौदा खोलें',
+  'Quote approved': 'कोटेशन स्वीकृत हुआ',
+  'Quote rejected': 'कोटेशन अस्वीकृत हुआ',
+  'Deal approved': 'सौदा स्वीकृत हुआ',
+  'Deal rejected': 'सौदा अस्वीकृत हुआ',
+  'Could not load approvals.': 'स्वीकृतियाँ लोड नहीं हो सकीं।',
+  'Could not save the decision.': 'निर्णय सहेजा नहीं जा सका।',
+  'Could not download PDF.': 'PDF डाउनलोड नहीं हो सका।',
+  'No quotes waiting for approval.': 'स्वीकृति के लिए कोई कोटेशन बाकी नहीं।',
+  'No deals waiting for approval.': 'स्वीकृति के लिए कोई सौदा बाकी नहीं।',
+  'Approve or reject the quotes and deals waiting for you.':
+      'आपकी प्रतीक्षा कर रहे कोटेशन और सौदों को स्वीकृत या अस्वीकार करें।',
+  'Approve or reject registrations, transfers, quotes and deals.':
+      'पंजीकरण, ट्रांसफ़र, कोटेशन और सौदों को स्वीकृत या अस्वीकार करें।',
 };

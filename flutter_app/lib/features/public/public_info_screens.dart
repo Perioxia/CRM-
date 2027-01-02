@@ -83,7 +83,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            '${context.t('Last updated:')} 26 August 2026',
+            '${context.t('Last updated:')} 1 January 2027',
             style: TextStyle(fontSize: 12, color: context.desk.textSecondary),
           ),
           const _Heading('Who we are'),
@@ -102,6 +102,36 @@ class PrivacyPolicyScreen extends ConsumerWidget {
           const _Bullet(
             "Your sign-in token, held on your device in the operating system's secure storage (Keychain / Keystore) so you stay signed in.",
           ),
+          const _Heading('Team chat, files and calls'),
+          Text(
+            context.t(
+              'Team chat messages, and any photos, videos, audio or documents you attach, are stored on our servers and shown to the people in that conversation. Message text and file names are encrypted in our database; attached files are stored as uploaded. Chat is not end-to-end encrypted: our server can read it.',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.t(
+              "Chat messages and files are not deleted automatically, and what you sent stays with your company's records after your own account is deleted. They are not sent to an AI provider.",
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.t(
+              "Voice calls connect the two devices directly where possible. To set one up, your app or browser contacts connection servers run by Cloudflare and Google, which see your IP address; the other person's device can see it too. We record who called whom and when, but no audio.",
+            ),
+          ),
+          const _Heading('AI assistant'),
+          Text(
+            context.t(
+              "When you send a message to the AI assistant, our server passes it to an AI provider, OpenAI or Google (Gemini), to work out the reply. Sent with it are up to the last 12 messages of that assistant conversation (which can include information from your company's records), your role, your user and team ID numbers, and the name of the screen.",
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.t(
+              'Anything you type is included, such as customer names or phone numbers. We keep your assistant requests and replies, and delete them if your account is deleted.',
+            ),
+          ),
           const _Heading('What we do not do'),
           const _Bullet('No advertising SDK and no ad identifiers.'),
           const _Bullet('No third-party analytics SDK.'),
@@ -110,7 +140,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
           const _Heading('Sub-processors'),
           Text(
             context.t(
-              'We use these services only for features your company chooses to enable, and only on the backend — the mobile app talks only to the Perioxia API over HTTPS:',
+              'We use these services only for the features that need them. Our servers contact them, and apart from voice calls the mobile app talks only to the Perioxia API over HTTPS:',
             ),
           ),
           const SizedBox(height: 8),
@@ -118,6 +148,12 @@ class PrivacyPolicyScreen extends ConsumerWidget {
           const _Bullet('Gupshup — WhatsApp messaging.'),
           const _Bullet(
             'Google and Microsoft — optional mailbox and calendar connections you authorise.',
+          ),
+          const _Bullet(
+            'OpenAI or Google (Gemini) — the AI assistant, when you use it.',
+          ),
+          const _Bullet(
+            'Cloudflare and Google — connection setup for voice calls.',
           ),
           const _Heading('Your rights'),
           Text(

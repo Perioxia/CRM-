@@ -72,6 +72,7 @@ export default function PublicInvoicePage() {
             dueDate: data.due_date || '',
             subtotal: fmt(data.subtotal),
             tax: fmt(data.tax),
+            discount: Number(data.discount) ? fmt(data.discount) : null,
             cgst: fmt(data.cgst),
             sgst: fmt(data.sgst),
             igst: fmt(data.igst),

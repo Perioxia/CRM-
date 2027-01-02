@@ -210,6 +210,25 @@ const hi = {
   "Tax Offset (₹)": "कर समायोजन (₹)",
   "Auto from line rates (edit to override)": "लाइन दर से अपने आप (बदलने के लिए संपादित करें)",
   "Discount (₹)": "छूट (₹)",
+  Discount: "छूट",
+  "Send Invoice": "इनवॉइस भेजें",
+  "Mark as Paid": "भुगतान हुआ दर्ज करें",
+  "Send Reminder": "रिमाइंडर भेजें",
+  "Payment reminder sent": "भुगतान रिमाइंडर भेज दिया गया",
+  "Failed to send reminder": "रिमाइंडर नहीं भेजा जा सका",
+  "Your report could not be emailed, and it was not saved. Please try again later.": "आपकी रिपोर्ट ईमेल नहीं हो सकी और सहेजी भी नहीं गई। कृपया बाद में फिर कोशिश करें।",
+  "Failed to submit report. Please try again.": "रिपोर्ट जमा नहीं हो सकी। कृपया फिर कोशिश करें।",
+  "Invoice sent": "इनवॉइस भेज दिया गया",
+  "Failed to send invoice": "इनवॉइस नहीं भेजा जा सका",
+  "Marked as paid & recorded in ledger": "भुगतान हुआ दर्ज किया गया और लेजर में जोड़ा गया",
+  "Failed to mark as paid": "भुगतान दर्ज नहीं हो सका",
+  "This client has no email address. Add one to the client and try again.": "इस ग्राहक का कोई ईमेल पता नहीं है। ग्राहक में ईमेल जोड़ें और फिर कोशिश करें।",
+  "Email is not set up on this server, so nothing was sent.": "इस सर्वर पर ईमेल सेट अप नहीं है, इसलिए कुछ नहीं भेजा गया।",
+  "The email could not be sent. Please try again.": "ईमेल नहीं भेजा जा सका। कृपया फिर कोशिश करें।",
+  "This invoice is already paid": "इस इनवॉइस का भुगतान पहले ही हो चुका है",
+  "This invoice is cancelled": "यह इनवॉइस रद्द है",
+  "This invoice has not been sent yet": "यह इनवॉइस अभी भेजा नहीं गया है",
+  "This invoice is still a draft. Approve or send it first.": "यह इनवॉइस अभी ड्राफ़्ट है। पहले इसे स्वीकृत करें या भेजें।",
   "Order Memo": "ऑर्डर नोट",
   "Specify order details or special requests...": "ऑर्डर विवरण या विशेष अनुरोध लिखें...",
   "Admin/Tax (+)": "कर (+)",
@@ -357,6 +376,45 @@ const hi = {
   MD: "एमडी",
   Admin: "एडमिन",
   Purchase: "खरीद",
+  // --- Quote and deal approvals ---
+  Approvals: "अनुमोदन",
+  Approve: "स्वीकृत करें",
+  Reject: "अस्वीकार करें",
+  "Open deal": "सौदा खोलें",
+  "Quote approved": "कोटेशन स्वीकृत हुआ",
+  "Quote rejected": "कोटेशन अस्वीकृत हुआ",
+  "Deal approved": "सौदा स्वीकृत हुआ",
+  "Deal rejected": "सौदा अस्वीकृत हुआ",
+  "Could not load approvals.": "स्वीकृतियाँ लोड नहीं हो सकीं।",
+  "Could not save the decision.": "निर्णय सहेजा नहीं जा सका।",
+  "Could not download PDF.": "PDF डाउनलोड नहीं हो सका।",
+  "No quotes waiting for approval.": "स्वीकृति के लिए कोई कोटेशन बाकी नहीं।",
+  "No deals waiting for approval.": "स्वीकृति के लिए कोई सौदा बाकी नहीं।",
+  "Approve or reject the quotes and deals waiting for you.": "आपकी प्रतीक्षा कर रहे कोटेशन और सौदों को स्वीकृत या अस्वीकार करें।",
+  "Approve or reject registrations, transfers, quotes and deals.": "पंजीकरण, ट्रांसफ़र, कोटेशन और सौदों को स्वीकृत या अस्वीकार करें।",
+
+
+  // --- Completing a follow-up ---
+  Complete: "पूरा करें",
+  Completed: "पूरा हुआ",
+  "Complete Follow-up": "फ़ॉलो-अप पूरा करें",
+  Outcome: "नतीजा",
+  "Could not complete the follow-up": "फ़ॉलो-अप पूरा नहीं हो सका",
+
+  // --- Privacy policy: chat, calls and the AI assistant ---
+  "Team chat, files and calls":
+    "टीम चैट, फ़ाइलें और कॉल",
+  "Team chat messages, and any photos, videos, audio or documents you attach, are stored on our servers and shown to the people in that conversation. Message text and file names are encrypted in our database; attached files are stored as uploaded. Chat is not end-to-end encrypted: our server can read it.":
+    "टीम चैट के संदेश और आपकी जोड़ी हुई फ़ोटो, वीडियो, ऑडियो या दस्तावेज़ हमारे सर्वर पर रखे जाते हैं और उस बातचीत के लोगों को दिखाए जाते हैं। संदेश का पाठ और फ़ाइलों के नाम हमारे डेटाबेस में एन्क्रिप्टेड रहते हैं; जोड़ी गई फ़ाइलें जैसी अपलोड की गईं वैसी ही रखी जाती हैं। चैट एंड-टू-एंड एन्क्रिप्टेड नहीं है: हमारा सर्वर इसे पढ़ सकता है।",
+  "Chat messages and files are not deleted automatically, and what you sent stays with your company's records after your own account is deleted. They are not sent to an AI provider.":
+    "चैट संदेश और फ़ाइलें अपने-आप नहीं हटाई जातीं, और आपका खाता हटने के बाद भी आपकी भेजी चीज़ें आपकी कंपनी के रिकॉर्ड में रहती हैं। ये किसी AI प्रदाता को नहीं भेजी जातीं।",
+  "Voice calls connect the two devices directly where possible. To set one up, your app or browser contacts connection servers run by Cloudflare and Google, which see your IP address; the other person's device can see it too. We record who called whom and when, but no audio.":
+    "वॉइस कॉल जहाँ संभव हो दोनों डिवाइस को सीधे जोड़ती है। कॉल जोड़ने के लिए आपका ऐप या ब्राउज़र Cloudflare और Google के कनेक्शन सर्वर से संपर्क करता है, जिन्हें आपका IP पता दिखता है; सामने वाले का डिवाइस भी इसे देख सकता है। हम यह दर्ज करते हैं कि किसने किसे और कब कॉल किया, पर कोई ऑडियो नहीं।",
+  "When you send a message to the AI assistant, our server passes it to an AI provider, OpenAI or Google (Gemini), to work out the reply. Sent with it are up to the last 12 messages of that assistant conversation (which can include information from your company's records), your role, your user and team ID numbers, and the name of the screen.":
+    "जब आप AI सहायक को संदेश भेजते हैं, तो जवाब तैयार करने के लिए हमारा सर्वर उसे एक AI प्रदाता, OpenAI या Google (Gemini), को भेजता है। साथ में उस सहायक बातचीत के पिछले 12 तक संदेश (जिनमें आपकी कंपनी के रिकॉर्ड की जानकारी हो सकती है), आपकी भूमिका, आपके उपयोगकर्ता और टीम के ID नंबर और स्क्रीन का नाम भेजे जाते हैं।",
+  "Anything you type is included, such as customer names or phone numbers. We keep your assistant requests and replies, and delete them if your account is deleted.":
+    "आप जो भी लिखते हैं वह शामिल होता है, जैसे ग्राहकों के नाम या फ़ोन नंबर। हम सहायक से किए आपके अनुरोध और उसके जवाब रखते हैं, और आपका खाता हटने पर उन्हें हटा देते हैं।",
+  "AI assistant": "AI सहायक",
 };
 
 module.exports = hi;

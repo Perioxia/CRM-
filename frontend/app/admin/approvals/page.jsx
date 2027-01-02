@@ -1,7 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import api from '@/services/api';
+import { useT } from '@/contexts/LocaleContext';
+import { SalesApprovalList, usePendingSalesApprovals } from '@/components/approvals/SalesApprovals';
 import {
     UserCheck,
     UserX,
@@ -13,7 +16,10 @@ import {
     MessageSquare
 } from 'lucide-react';
 
-export default function AdminApprovalsPage() {
+function AdminApprovals() {
+    const t = useT();
+    const requestedTab = useSearchParams().get('tab');
+    const salesQueue = usePendingSalesApprovals();
     const [loading, setLoading] = useState(true);
     const [approvals, setApprovals] = useState([]);
     const [transferRequests, setTransferRequests] = useState([]);
@@ -23,7 +29,7 @@ export default function AdminApprovalsPage() {
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [showTransferModal, setShowTransferModal] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [activeTab, setActiveTab] = useState('registrations'); // registrations | transfers
+    const [activeTab, setActiveTab] = useState('registrations'); // registrations | transfers | quotes | deals
 
     // Form state for approval
     const [assignedRole, setAssignedRole] = useState('');
@@ -34,18 +40,27 @@ export default function AdminApprovalsPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const [teams, setTeams] = useState([]);
+    const isSalesTab = activeTab === 'quotes' || activeTab === 'deals';
+
+    useEffect(() => {
+        if (requestedTab) setActiveTab(requestedTab);
+    }, [requestedTab]);
+
+    const [managers, setManagers] = useState([]);
 
     const fetchApprovals = async () => {
         try {
             setLoading(true);
-            const [approvalsRes, transfersRes, teamsRes] = await Promise.all([
+            const [approvalsRes, transfersRes, teamsRes, managersRes] = await Promise.all([
                 api.get('/admin/approvals'),
                 api.get('/admin/transfer-requests?status=pending'),
-                api.get('/admin/teams')
+                api.get('/admin/teams'),
+                api.get('/admin/users?role=manager&status=active&limit=500')
             ]);
             setApprovals(approvalsRes.data.approvals || []);
             setTransferRequests(transfersRes.data.requests || []);
             setTeams(teamsRes.data.teams || []);
+            setManagers(managersRes.data.users.map(u => ({ id: u.user_id, name: u.name })));
         } catch (err) {
             console.error('Failed to fetch approvals', err);
         } finally {
@@ -62,10 +77,15 @@ export default function AdminApprovalsPage() {
         a.email.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
+    // A team accepts only its own manager.
+    const managerOptions = assignedTeam
+        ? teams.filter(t => String(t.id) === assignedTeam && t.manager).map(t => t.manager)
+        : managers;
+
     const handleApprove = (user) => {
         setSelectedUser(user);
-        setAssignedRole(user.requestedRole);
-        setAssignedTeam(user.requestedTeam || '');
+        setAssignedRole(user.role);
+        setAssignedTeam('');
         setAssignedManager('');
         setShowApproveModal(true);
     };
@@ -80,19 +100,12 @@ export default function AdminApprovalsPage() {
         if (isSubmitting) return;
         try {
             setIsSubmitting(true);
-            const roleMap = {
-                'Sales Executive': 'sales',
-                'Manager': 'manager',
-                'MD': 'md',
-                'Purchase': 'purchase',
-                'Admin': 'admin'
-            };
-
             await api.post(`/admin/approvals/${selectedUser.id}/approve`);
             // Also update role and team since the approve endpoint just sets status to active
             await api.put(`/admin/users/${selectedUser.id}`, {
-                role: roleMap[assignedRole] || assignedRole.toLowerCase(),
-                team_id: assignedTeam || undefined
+                role: assignedRole,
+                team_id: assignedTeam || undefined,
+                manager_id: assignedRole === 'sales' && assignedManager ? Number(assignedManager) : undefined
             });
 
             fetchApprovals();
@@ -134,6 +147,7 @@ export default function AdminApprovalsPage() {
             setIsSubmitting(true);
             const endpoint = isApproval ? 'approve' : 'reject';
             await api.post(`/admin/transfer-requests/${selectedTransfer.id}/${endpoint}`, {
+                status: isApproval ? 'approved' : 'rejected',
                 admin_comment: adminComment
             });
             fetchApprovals();
@@ -155,11 +169,11 @@ export default function AdminApprovalsPage() {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-[28px] font-semibold tracking-tight text-slate-900 dark:text-white leading-tight">User Approvals</h1>
-                    <p className="text-[15px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Approve or reject new member registrations.</p>
+                    <h1 className="text-[28px] font-semibold tracking-tight text-slate-900 dark:text-white leading-tight">{t('Approvals')}</h1>
+                    <p className="text-[15px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">{t('Approve or reject registrations, transfers, quotes and deals.')}</p>
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
-                    <span className="text-[13px] font-semibold text-amber-700 dark:text-amber-400">{approvals.length + transferRequests.length} Pending Actions</span>
+                    <span className="text-[13px] font-semibold text-amber-700 dark:text-amber-400">{approvals.length + transferRequests.length + (salesQueue.data ? salesQueue.data.quotes_total + salesQueue.data.deals_total : 0)} Pending Actions</span>
                 </div>
             </div>
 
@@ -177,19 +191,32 @@ export default function AdminApprovalsPage() {
                 >
                     Team Transfers ({transferRequests.length})
                 </button>
+                {[['quotes', 'Quotes'], ['deals', 'Deals']].map(([id, label]) => (
+                    <button
+                        key={id}
+                        onClick={() => setActiveTab(id)}
+                        className={`px-6 py-3 text-[14px] font-bold transition-all border-b-2 ${activeTab === id ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}
+                    >
+                        {t(label)}{salesQueue.data ? ` (${salesQueue.data[`${id}_total`]})` : ''}
+                    </button>
+                ))}
             </div>
 
             {/* Search */}
-            <div className="relative max-w-md">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search by name or email..."
-                    className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[13px] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-            </div>
+            {!isSalesTab && (
+                <div className="relative max-w-md">
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search by name or email..."
+                        className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[13px] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                </div>
+            )}
+
+            {isSalesTab && <SalesApprovalList kind={activeTab} queue={salesQueue} />}
 
             {/* Registrations View */}
             {activeTab === 'registrations' && (
@@ -275,8 +302,8 @@ export default function AdminApprovalsPage() {
                                 {transferRequests.map((req) => (
                                     <tr key={req.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                                         <td className="px-5 py-3.5">
-                                            <div className="font-medium text-slate-800 dark:text-slate-200">{req.user?.full_name}</div>
-                                            <div className="text-[11px] text-slate-500 uppercase font-bold">{req.user?.role}</div>
+                                            <div className="font-medium text-slate-800 dark:text-slate-200">{req.target_user?.full_name}</div>
+                                            <div className="text-[11px] text-slate-500 uppercase font-bold">{req.target_user?.role}</div>
                                         </td>
                                         <td className="px-5 py-3.5">
                                             <div className="flex items-center gap-2">
@@ -345,17 +372,21 @@ export default function AdminApprovalsPage() {
                                     className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-[14px] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 >
                                     <option value="">Select role...</option>
-                                    <option value="Sales Executive">Sales Executive</option>
-                                    <option value="Manager">Manager</option>
-                                    <option value="MD">Managing Director</option>
-                                    <option value="Purchase">Purchase</option>
+                                    <option value="sales">Sales Executive</option>
+                                    <option value="manager">Manager</option>
+                                    <option value="md">Managing Director</option>
+                                    <option value="purchase">Purchase</option>
+                                    {selectedUser.role === 'admin' && <option value="admin">Admin</option>}
                                 </select>
                             </div>
                             <div>
                                 <label className="block text-[12px] font-medium text-slate-600 dark:text-slate-400 mb-1">Team</label>
                                 <select
                                     value={assignedTeam}
-                                    onChange={(e) => setAssignedTeam(e.target.value)}
+                                    onChange={(e) => {
+                                        setAssignedTeam(e.target.value);
+                                        setAssignedManager('');
+                                    }}
                                     className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-[14px] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 >
                                     <option value="">No team</option>
@@ -364,7 +395,7 @@ export default function AdminApprovalsPage() {
                                     ))}
                                 </select>
                             </div>
-                            {assignedRole === 'Sales Executive' && (
+                            {assignedRole === 'sales' && (
                                 <div>
                                     <label className="block text-[12px] font-medium text-slate-600 dark:text-slate-400 mb-1">Reporting Manager</label>
                                     <select
@@ -373,9 +404,9 @@ export default function AdminApprovalsPage() {
                                         className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-[14px] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                     >
                                         <option value="">Select manager...</option>
-                                        <option value="mgr1">James Wilson</option>
-                                        <option value="mgr2">Sarah Thompson</option>
-                                        <option value="mgr3">Michael Brown</option>
+                                        {managerOptions.map(m => (
+                                            <option key={m.id} value={m.id}>{m.name}</option>
+                                        ))}
                                     </select>
                                 </div>
                             )}
@@ -453,8 +484,8 @@ export default function AdminApprovalsPage() {
                         </div>
                         <p className="text-[14px] text-slate-600 dark:text-slate-400 mb-4">
                             {showTransferModal === 'approve' 
-                                ? `Confirming transfer for ${selectedTransfer.user?.full_name} to ${selectedTransfer.target_team?.name}.`
-                                : `Rejecting transfer request for ${selectedTransfer.user?.full_name}.`
+                                ? `Confirming transfer for ${selectedTransfer.target_user?.full_name} to ${selectedTransfer.target_team?.name}.`
+                                : `Rejecting transfer request for ${selectedTransfer.target_user?.full_name}.`
                             }
                         </p>
 
@@ -501,5 +532,13 @@ function ApprovalsSkeleton() {
             <div className="h-10 w-96 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
             <div className="h-[400px] bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
         </div>
+    );
+}
+
+export default function AdminApprovalsPage() {
+    return (
+        <Suspense fallback={<ApprovalsSkeleton />}>
+            <AdminApprovals />
+        </Suspense>
     );
 }

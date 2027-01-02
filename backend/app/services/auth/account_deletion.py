@@ -8,13 +8,14 @@ import secrets
 
 from sqlalchemy.orm import Session
 
-from app.models.core.enums import UserRole, UserStatus
+from app.models.core.enums import TransferRequestStatus, UserRole, UserStatus
 from app.models.core.mfa_recovery_code import MfaRecoveryCode
 from app.models.core.oauth_identity import OAuthIdentity
 from app.models.core.otp import OTPCode
 from app.models.core.refresh_token import RefreshToken
 from app.models.core.team_membership import TeamMembership
 from app.models.core.user import User
+from app.models.hr.transfer_request import TeamTransferRequest
 from app.models.sales.ai_conversation import AIConversation
 from app.models.sales.audit import AuditLog
 from app.models.sales.calendar import CalendarConnection
@@ -27,6 +28,12 @@ from app.models.sales.task import Task
 from app.utils.security import get_password_hash
 
 DELETED_NAME = "Deleted user"
+DELETED_EMAIL = "deleted-{}@deleted.invalid"
+
+
+def not_deleted():
+    """Filter that leaves out deleted accounts, whose rows stay only for the history."""
+    return ~User.email.like(DELETED_EMAIL.format("%"))
 
 
 def is_last_admin(db: Session, user: User) -> bool:
@@ -41,7 +48,9 @@ def is_last_admin(db: Session, user: User) -> bool:
     return colleagues.count() > 0 and colleagues.filter(User.role == UserRole.ADMIN).count() == 0
 
 
-def delete_account(db: Session, user: User) -> None:
+def delete_account(db: Session, user: User, deleted_by: User | None = None) -> None:
+    """`deleted_by` is the admin doing it; leave it out when people delete themselves."""
+    by_admin = deleted_by is not None and deleted_by.id != user.id
     db.query(OTPCode).filter(OTPCode.email == user.email.lower()).delete(synchronize_session=False)
     for model in (
         RefreshToken,
@@ -60,17 +69,25 @@ def delete_account(db: Session, user: User) -> None:
             {"assigned_to_id": None}, synchronize_session=False
         )
 
+    db.query(User).filter(User.manager_id == user.id).update(
+        {"manager_id": None}, synchronize_session=False
+    )
+    db.query(TeamTransferRequest).filter(
+        TeamTransferRequest.user_id == user.id,
+        TeamTransferRequest.status == TransferRequestStatus.PENDING,
+    ).update({"status": TransferRequestStatus.REJECTED}, synchronize_session=False)
+
     db.add(AuditLog(
         company_id=user.company_id,
-        admin_id=user.id,
-        admin_name=DELETED_NAME,
-        action="account_deleted",
+        admin_id=deleted_by.id if by_admin else user.id,
+        admin_name=deleted_by.full_name if by_admin else DELETED_NAME,
+        action="user_deleted" if by_admin else "account_deleted",
         entity_type="user",
         entity_id=str(user.id),
     ))
 
     user.full_name = DELETED_NAME
-    user.email = f"deleted-{user.id}@deleted.invalid"
+    user.email = DELETED_EMAIL.format(user.id)
     user.phone = None
     user.twilio_phone_number = None
     user.twilio_ring_mobile = None

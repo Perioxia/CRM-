@@ -17,11 +17,18 @@ from app.models.sales.deal import Deal
 from app.models.sales.lead import Lead
 from app.models.sales.pipeline import Pipeline, PipelineStage
 from app.services.sales.api_keys import ApiPrincipal
+from app.services.sales.approvals import (
+    ApprovalRequired,
+    assert_deal_approved_for_close,
+    refresh_deal_approval,
+    refresh_deal_approval_after_update,
+)
 from app.services.sales.pipeline_seed import ensure_default_pipeline
 from app.services.finance.gst import compute_gst, normalize_gstin
 from app.services.sales.lead_fields import clean_lead_fields
 from app.services.sales.product_lines import record_stock_out
 from app.utils.helpers import normalize_email, normalize_phone
+from app.utils.money import ensure_money_fits
 from app.utils.api_principal import get_api_principal, require_api_write
 
 router = APIRouter()
@@ -442,6 +449,7 @@ def get_deal(deal_id: int, db: Session = Depends(get_db), principal: ApiPrincipa
 def create_deal(body: DealWrite, db: Session = Depends(get_db), principal: ApiPrincipal = Depends(require_api_write)):
     if body.amount is not None and body.amount < 0:
         raise HTTPException(status_code=400, detail="amount must be >= 0")
+    ensure_money_fits(body.amount, "amount")
     if body.probability is not None and not (0 <= body.probability <= 100):
         raise HTTPException(status_code=400, detail="probability must be between 0 and 100")
     _fk_in_company(db, Lead, principal.company_id, body.lead_id, "lead_id")
@@ -460,6 +468,8 @@ def create_deal(body: DealWrite, db: Session = Depends(get_db), principal: ApiPr
         client_id=body.client_id,
     )
     db.add(deal)
+    db.flush()
+    refresh_deal_approval(db, deal=deal, amount=deal.amount, actor=None)
     db.commit()
     db.refresh(deal)
     return _deal_json(deal, stage)
@@ -476,6 +486,7 @@ def patch_deal(
     data = body.model_dump(exclude_unset=True)
     if "amount" in data and data["amount"] is not None and data["amount"] < 0:
         raise HTTPException(status_code=400, detail="amount must be >= 0")
+    ensure_money_fits(data.get("amount"), "amount")
     if "probability" in data and data["probability"] is not None and not (0 <= data["probability"] <= 100):
         raise HTTPException(status_code=400, detail="probability must be between 0 and 100")
     _fk_in_company(db, Lead, principal.company_id, data.get("lead_id"), "lead_id")
@@ -490,8 +501,17 @@ def patch_deal(
         if stage_row is None:
             raise HTTPException(status_code=400, detail="stage does not belong to pipeline")
         stage = stage_row
+    previous_amount, previous_stage_id = deal.amount, deal.stage_id
     for field, value in data.items():
         setattr(deal, field, value)
+    if "amount" in data:
+        refresh_deal_approval_after_update(db, deal=deal, previous_amount=previous_amount, actor=None)
+    if deal.stage_id != previous_stage_id:
+        try:
+            assert_deal_approved_for_close(deal, stage)
+        except ApprovalRequired as err:
+            db.rollback()
+            raise HTTPException(status_code=400, detail=str(err))
     db.commit()
     db.refresh(deal)
     return _deal_json(deal, stage)

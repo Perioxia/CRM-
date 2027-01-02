@@ -16,6 +16,7 @@ from app.models.sales.lead import Lead
 from app.routers.sales.calls import _serialize as serialize_call
 from app.services.sales.activity_parents import naive_utc_now, require_parent_in_company
 from app.services.sales.lead_access import ensure_can_work_lead_id
+from app.services.sales.record_access import ensure_can_link
 from app.services.sales.lead_activity import mark_lead_contacted
 from app.services.sales.telephony import (
     apply_webhook,
@@ -278,6 +279,7 @@ def twilio_create_call(
         lead_id=payload.lead_id, client_id=payload.client_id, deal_id=payload.deal_id,
     )
     ensure_can_work_lead_id(db, current_user, active_team_id, payload.lead_id)
+    ensure_can_link(db, current_user, active_team_id, client_id=payload.client_id, deal_id=payload.deal_id)
     lead = client = deal = None
     if payload.lead_id is not None:
         lead = apply_company_scope(db.query(Lead), Lead, current_user).filter(Lead.id == payload.lead_id).first()
@@ -348,6 +350,7 @@ def click_to_call(
         lead_id=payload.lead_id, client_id=payload.client_id, deal_id=payload.deal_id,
     )
     ensure_can_work_lead_id(db, current_user, active_team_id, payload.lead_id)
+    ensure_can_link(db, current_user, active_team_id, client_id=payload.client_id, deal_id=payload.deal_id)
     lead = client = deal = None
     if payload.lead_id is not None:
         lead = apply_company_scope(db.query(Lead), Lead, current_user).filter(Lead.id == payload.lead_id).first()

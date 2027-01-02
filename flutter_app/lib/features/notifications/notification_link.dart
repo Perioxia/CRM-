@@ -46,7 +46,7 @@ String? appPathForWebLink(String? link, AppRole? role) {
     'settings' when parts.length > 1 && parts[1] == 'security' =>
       '/settings/2fa',
     'approvals' => Uri(
-      path: '/admin-approvals',
+      path: role == AppRole.md ? '/sales-approvals' : '/admin-approvals',
       queryParameters: tab == null ? null : {'tab': tab},
     ).toString(),
     'requests' => '/platform-requests',

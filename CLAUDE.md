@@ -54,7 +54,7 @@ Roles are `sales`, `manager`, `md`, `purchase`, `admin` and platform admin. The 
 **Frontend.**
 - Role-prefixed routes (`app/sales/*`, `app/manager/*`, `app/md/*`, ...) are thin re-exports of shared components in `components/`. Build a component once and re-export it per role.
 - Role nav is `ROLE_NAVIGATION` in `components/Sidebar.jsx`. Path helpers are in `lib/objectPaths.cjs`.
-- A new public route must be allow-listed in four places: `src/middleware.ts`, `components/RouteGuard.jsx`, `components/Layout.jsx`, and the 401 interceptor in `services/api.js`.
+- A new customer-facing public route goes in `lib/publicPaths.cjs`. Any other public route must be allow-listed in four places: `src/middleware.ts`, `components/RouteGuard.jsx`, `components/Layout.jsx`, and the 401 interceptor in `services/api.js`.
 - `next.config.mjs` proxies `/api/*` to `BACKEND_URL`, so the browser calls only its own origin.
 - Styling uses the "Ledger Desk" Tailwind tokens (`bg-page`, `bg-surface`, `border-border`, `text-primary`, `text-muted`, `btn btn-primary`). Don't add a second style.
 - i18n is English and Hindi. Add every new visible label to `lib/i18n/hi.cjs`, keyed by the English string.

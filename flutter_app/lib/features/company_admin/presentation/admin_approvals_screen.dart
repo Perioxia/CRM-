@@ -5,6 +5,7 @@ import 'package:perioxia_crm/core/i18n/i18n.dart';
 import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/data/models/admin_company.dart';
 import 'package:perioxia_crm/data/repositories/company_admin_repository.dart';
+import 'package:perioxia_crm/features/approvals/presentation/sales_approval_list.dart';
 import 'package:perioxia_crm/features/company_admin/presentation/admin_widgets.dart';
 import 'package:perioxia_crm/features/company_admin/providers/company_admin_providers.dart';
 import 'package:perioxia_crm/features/settings/presentation/settings_widgets.dart';
@@ -15,15 +16,16 @@ import 'package:perioxia_crm/shared/widgets/search_field.dart';
 
 int _approvalTabIndex(String? tab) => switch (tab?.toLowerCase()) {
   'transfers' => 1,
-  'signups' || 'deals' || 'quotes' || _ => 0,
+  'quotes' => 2,
+  'deals' => 3,
+  _ => 0,
 };
 
 class AdminApprovalsScreen extends ConsumerStatefulWidget {
-  const AdminApprovalsScreen({super.key, this.initialTab});
+  const AdminApprovalsScreen({super.key, this.tab});
 
-  /// Optional tab name (`signups`, `transfers`, `deals`, `quotes`).
-  /// Only `signups` and `transfers` tabs currently exist; others default to 0.
-  final String? initialTab;
+  /// `transfers`, `quotes`, or `deals`, from a notification link.
+  final String? tab;
 
   @override
   ConsumerState<AdminApprovalsScreen> createState() =>
@@ -56,15 +58,19 @@ class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
-      initialIndex: _approvalTabIndex(widget.initialTab),
+      length: 4,
+      initialIndex: _approvalTabIndex(widget.tab),
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.t('Approvals')),
           bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: context.t('Signups')),
               Tab(text: context.t('Transfers')),
+              Tab(text: context.t('Quotes')),
+              Tab(text: context.t('Deals')),
             ],
           ),
         ),
@@ -93,6 +99,8 @@ class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
               ],
             ),
             _transfers(),
+            const SalesApprovalList(deals: false),
+            const SalesApprovalList(deals: true),
           ],
         ),
       ),

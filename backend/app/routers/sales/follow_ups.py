@@ -6,6 +6,8 @@ from typing import Optional, List
 from datetime import datetime, date, timedelta, timezone
 
 from app.database import get_db
+from app.utils.india_time import india_date
+from app.services.sales.activity_parents import naive_utc_now
 from app.services.sales.lead_access import ensure_can_work_lead
 from app.services.sales.lead_activity import refresh_next_follow_up
 from app.services.sales.recycle import hide_deleted_lead_rows
@@ -75,6 +77,10 @@ class FollowUpRescheduleBody(BaseModel):
     reason: Optional[str] = None
 
 
+def _lead_label(lead: Lead) -> str:
+    return f"{lead.name} - {lead.company}" if lead.company else lead.name
+
+
 def _parse_ymd_date(value: str, field_name: str):
     try:
         return datetime.strptime(value, "%Y-%m-%d").date()
@@ -118,7 +124,7 @@ def list_follow_ups(
     result = []
     for fu in follow_ups:
         lead = leads.get(fu.lead_id)
-        lead_name = f"{lead.name} - {lead.company}" if lead else "Unknown Lead"
+        lead_name = _lead_label(lead) if lead else "Unknown Lead"
         result.append({
             "id": fu.id,
             "lead_id": fu.lead_id,
@@ -139,7 +145,7 @@ def get_todays_follow_ups(
     active_team_id: Optional[int] = Depends(get_active_team_id),
 ):
     """Get follow-ups scheduled for today"""
-    today = datetime.now(timezone.utc).date()
+    today = india_date(naive_utc_now())
     fu_query = apply_company_scope(db.query(FollowUp), FollowUp, current_user)
     fu_query = _apply_follow_up_role_scope(fu_query, db, current_user, active_team_id)
     follow_ups = fu_query.filter(
@@ -155,6 +161,7 @@ def get_todays_follow_ups(
         lead = leads.get(fu.lead_id)
         result.append({
             "id": fu.id,
+            "lead_id": fu.lead_id,
             "lead_name": lead.name if lead else "Unknown",
             "company": lead.company if lead else "",
             "time": fu.scheduled_time.strftime("%I:%M %p") if fu.scheduled_time else "No time set",
@@ -176,7 +183,7 @@ def get_overdue_follow_ups(
     active_team_id: Optional[int] = Depends(get_active_team_id),
 ):
     """Get overdue follow-ups"""
-    today = datetime.now(timezone.utc).date()
+    today = india_date(naive_utc_now())
     fu_query = apply_company_scope(db.query(FollowUp), FollowUp, current_user)
     fu_query = _apply_follow_up_role_scope(fu_query, db, current_user, active_team_id)
     follow_ups = fu_query.filter(
@@ -193,6 +200,7 @@ def get_overdue_follow_ups(
         days_overdue = (today - fu.scheduled_date).days if fu.scheduled_date else 0
         result.append({
             "id": fu.id,
+            "lead_id": fu.lead_id,
             "lead_name": lead.name if lead else "Unknown",
             "company": lead.company if lead else "",
             "scheduled_date": fu.scheduled_date.strftime("%Y-%m-%d") if fu.scheduled_date else None,
@@ -225,7 +233,7 @@ def get_follow_up(
     return {
         "id": fu.id,
         "lead_id": fu.lead_id,
-        "lead_name": f"{lead.name} - {lead.company}" if lead else "Unknown",
+        "lead_name": _lead_label(lead) if lead else "Unknown",
         "scheduled_date": fu.scheduled_date.strftime("%Y-%m-%d") if fu.scheduled_date else None,
         "scheduled_time": fu.scheduled_time.strftime("%I:%M %p") if fu.scheduled_time else None,
         "status": fu.status,

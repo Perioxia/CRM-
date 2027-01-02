@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import api from '../../../../services/api';
+import { useT } from '../../../../contexts/LocaleContext';
 import InvoiceGstSummary from '../../../../components/invoices/InvoiceGstSummary';
 import ShareLinkControls from '../../../../components/portal/ShareLinkControls';
 import {
@@ -22,8 +23,8 @@ import {
 } from 'lucide-react';
 
 export default function InvoiceDetailPage() {
-    const router = useRouter();
     const params = useParams();
+    const t = useT();
     const [loading, setLoading] = useState(true);
     const [invoice, setInvoice] = useState(null);
     const [actionLoading, setActionLoading] = useState(false);
@@ -69,6 +70,7 @@ export default function InvoiceDetailPage() {
                     amount: fmt(d.total),
                     subtotal: fmt(d.subtotal),
                     tax: fmt(d.tax),
+                    discount: Number(d.discount) ? fmt(d.discount) : null,
                     cgst: fmt(d.cgst),
                     sgst: fmt(d.sgst),
                     igst: fmt(d.igst),
@@ -115,9 +117,24 @@ export default function InvoiceDetailPage() {
         setActionLoading(true);
         try {
             await api.post(`/purchase/invoices/${invoice.db_id}/send`);
-            alert('Invoice sent');
-            router.refresh();
-        } catch { alert('Failed'); }
+            alert(t('Invoice sent'));
+            window.location.reload();
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            alert(t(typeof detail === 'string' ? detail : 'Failed to send invoice'));
+        }
+        finally { setActionLoading(false); }
+    };
+
+    const handleReminder = async () => {
+        setActionLoading(true);
+        try {
+            await api.post(`/purchase/invoices/${invoice.db_id}/send-reminder`);
+            alert(t('Payment reminder sent'));
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            alert(t(typeof detail === 'string' ? detail : 'Failed to send reminder'));
+        }
         finally { setActionLoading(false); }
     };
 
@@ -131,16 +148,18 @@ export default function InvoiceDetailPage() {
             });
             await api.post(`/purchase/invoices/${invoice.db_id}/mark-paid?${params.toString()}`);
             setShowPaymentModal(false);
-            alert('Marked as paid & recorded in ledger');
-            router.refresh();
+            alert(t('Marked as paid & recorded in ledger'));
             window.location.reload();
-        } catch { alert('Failed to mark as paid'); }
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            alert(t(typeof detail === 'string' ? detail : 'Failed to mark as paid'));
+        }
         finally { setActionLoading(false); }
     };
 
     if (loading) return <DetailSkeleton />;
 
-    const isPending = invoice.status === 'Pending' || invoice.status === 'Sent';
+    const isOpen = ['Pending', 'Sent', 'Overdue'].includes(invoice.status);
     const isDraft = invoice.status === 'Draft';
 
     return (
@@ -269,29 +288,37 @@ export default function InvoiceDetailPage() {
                     </div>
 
                     {/* Approval Controls */}
-                    {(isPending || isDraft) && (
+                    {(isOpen || isDraft) && (
                         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-                            <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">Actions</h3>
+                            <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">{t('Actions')}</h3>
                             <div className="space-y-3">
-                                {isDraft && (
-                                    <button
-                                        onClick={handleSend}
-                                        disabled={actionLoading}
-                                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
-                                    >
-                                        <Send size={18} />
-                                        Send Invoice
-                                    </button>
-                                )}
-                                {isPending && (
-                                    <button
-                                        onClick={() => setShowPaymentModal(true)}
-                                        disabled={actionLoading}
-                                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
-                                    >
-                                        <CreditCard size={18} />
-                                        Mark as Paid
-                                    </button>
+                                <button
+                                    onClick={handleSend}
+                                    disabled={actionLoading}
+                                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                                >
+                                    <Send size={18} />
+                                    {t('Send Invoice')}
+                                </button>
+                                {isOpen && (
+                                    <>
+                                        <button
+                                            onClick={() => setShowPaymentModal(true)}
+                                            disabled={actionLoading}
+                                            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                                        >
+                                            <CreditCard size={18} />
+                                            {t('Mark as Paid')}
+                                        </button>
+                                        <button
+                                            onClick={handleReminder}
+                                            disabled={actionLoading}
+                                            className="btn btn-secondary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+                                        >
+                                            <Clock size={18} />
+                                            {t('Send Reminder')}
+                                        </button>
+                                    </>
                                 )}
                             </div>
                         </div>
