@@ -34,7 +34,17 @@ def test_health_503_when_db_probe_fails(client):
     assert body["database"] == "down"
 
 
-def test_production_boot_refuses_placeholder_secret(monkeypatch):
+@pytest.fixture
+def restored_settings():
+    """Reloading app.config makes a second settings object; put the one everything else holds back."""
+    import app.config as config
+
+    original = config.settings
+    yield
+    config.settings = original
+
+
+def test_production_boot_refuses_placeholder_secret(monkeypatch, restored_settings):
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("SECRET_KEY", "your-secret-key-change-in-production-min-32-chars")
     import app.config as config
@@ -48,7 +58,7 @@ def test_production_boot_refuses_placeholder_secret(monkeypatch):
     importlib.reload(config)
 
 
-def test_non_production_placeholder_secret_only_warns(monkeypatch):
+def test_non_production_placeholder_secret_only_warns(monkeypatch, restored_settings):
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("SECRET_KEY", "your-secret-key-change-in-production-min-32-chars")
     import app.config as config
