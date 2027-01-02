@@ -200,6 +200,7 @@ class WhatsAppConnection {
     required this.configured,
     required this.source,
     required this.cadenceTemplateId,
+    required this.webhookPath,
   });
 
   factory WhatsAppConnection.fromJson(Map<String, dynamic> json) =>
@@ -207,11 +208,13 @@ class WhatsAppConnection {
         configured: json['configured'] as bool,
         source: json['source'] as String?,
         cadenceTemplateId: json['cadence_template_id'] as int?,
+        webhookPath: json['webhook_path'] as String,
       );
 
   final bool configured;
   final String? source;
   final int? cadenceTemplateId;
+  final String webhookPath;
 }
 
 class WhatsAppProviderTemplate {

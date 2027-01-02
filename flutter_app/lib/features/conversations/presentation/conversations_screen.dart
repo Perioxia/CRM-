@@ -127,7 +127,11 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              body.isEmpty ? '—' : body,
+              body.isNotEmpty
+                  ? body
+                  : context.t(
+                      thread.lastMediaType == null ? '—' : 'Attachment',
+                    ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -151,6 +155,9 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
             ),
           ],
         ),
+        trailing: thread.unread > 0
+            ? Badge(label: Text('${thread.unread}'))
+            : null,
         onTap: () => _open(thread),
       ),
     );

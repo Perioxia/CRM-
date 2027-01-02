@@ -170,7 +170,7 @@ void main() {
     await pumpAt(tester, CatalogServer(), AppRole.sales, '/invoices/1');
     expect(find.text('Payment Timeline'), findsOneWidget);
     expect(find.text('Invoice Created'), findsOneWidget);
-    expect(find.text('Invoice Sent'), findsNothing);
+    expect(find.text('Invoice Sent'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^Net \d+$')), findsOneWidget);
   });
 

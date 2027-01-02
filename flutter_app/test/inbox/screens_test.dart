@@ -281,11 +281,15 @@ void main() {
       expect(find.widgetWithText(TextField, 'Hello'), findsOneWidget);
     });
 
-    testWidgets('a client thread is read only', (tester) async {
+    testWidgets('a client thread can be replied to', (tester) async {
       api.ok('GET /api/whatsapp/messages', open);
-      await pumpInbox(tester, api, '/conversations/thread?clientId=2&name=C');
-      expect(find.text('There is no lead to reply on.'), findsOneWidget);
-      expect(find.text('Send template'), findsNothing);
+      await pumpInbox(
+        tester,
+        api,
+        '/conversations/thread?clientId=2&name=C&phone=9811139723',
+      );
+      expect(find.byTooltip('Send'), findsOneWidget);
+      expect(find.byTooltip('Attach a file'), findsOneWidget);
       expect(api.to('GET /api/whatsapp/messages').single.uri.queryParameters, {
         'client_id': '2',
       });

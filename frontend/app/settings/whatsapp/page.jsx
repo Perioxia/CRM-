@@ -25,6 +25,7 @@ export default function WhatsAppSettingsPage() {
 
   const [items, setItems] = useState([]);
   const [name, setName] = useState('');
+  const [webhookUrl, setWebhookUrl] = useState('');
   const [providerId, setProviderId] = useState('');
   const [variableKeys, setVariableKeys] = useState('name');
   const [creating, setCreating] = useState(false);
@@ -42,6 +43,7 @@ export default function WhatsAppSettingsPage() {
         api.get('/whatsapp/templates'),
       ]);
       setConfigured(Boolean(conn.data.configured));
+      setWebhookUrl(`${window.location.origin}${conn.data.webhook_path}`);
       setSource(conn.data.source || '');
       setCadenceTemplateId(conn.data.cadence_template_id ? String(conn.data.cadence_template_id) : '');
       setItems(tpls.data.items || []);
@@ -119,7 +121,7 @@ export default function WhatsAppSettingsPage() {
           <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-2">WhatsApp templates</h1>
           <p className="text-sm text-slate-500 mt-1">
             Gupshup approved templates only. Connection {configured ? 'is ready' : 'is not configured'}.
-            Point Gupshup’s inbound webhook at <code className="text-xs">/api/whatsapp/webhook?source=YOUR_NUMBER</code>.
+            Point Gupshup’s inbound webhook at <code className="text-xs break-all">{webhookUrl}</code>. Keep this address private.
           </p>
         </div>
       </div>

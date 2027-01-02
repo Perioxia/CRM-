@@ -8,6 +8,8 @@ class WhatsAppThread {
   final String? lastBody;
   final DateTime? lastAt;
   final bool unanswered;
+  final int unread;
+  final String? lastMediaType;
 
   const WhatsAppThread({
     this.leadId,
@@ -17,6 +19,8 @@ class WhatsAppThread {
     this.lastBody,
     this.lastAt,
     required this.unanswered,
+    required this.unread,
+    this.lastMediaType,
   });
 
   String get title {
@@ -35,6 +39,8 @@ class WhatsAppThread {
     lastBody: json['last_body'] as String?,
     lastAt: parseApiDate(json['last_at']),
     unanswered: json['unanswered'] as bool,
+    unread: json['unread'] as int,
+    lastMediaType: json['last_media_type'] as String?,
   );
 }
 
@@ -46,6 +52,9 @@ class WhatsAppChatMessage {
   final String status;
   final String? error;
   final DateTime? createdAt;
+  final String? mediaUrl;
+  final String? mediaName;
+  final DateTime? readAt;
 
   const WhatsAppChatMessage({
     required this.id,
@@ -55,6 +64,9 @@ class WhatsAppChatMessage {
     required this.status,
     this.error,
     this.createdAt,
+    this.mediaUrl,
+    this.mediaName,
+    this.readAt,
   });
 
   bool get isInbound => direction.toLowerCase() == 'inbound';
@@ -69,6 +81,9 @@ class WhatsAppChatMessage {
         status: json['status'] as String,
         error: json['error'] as String?,
         createdAt: parseApiDate(json['created_at']),
+        mediaUrl: json['media_url'] as String?,
+        mediaName: json['media_name'] as String?,
+        readAt: parseApiDate(json['read_at']),
       );
 }
 

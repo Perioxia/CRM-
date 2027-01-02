@@ -14,6 +14,7 @@ import 'package:perioxia_crm/features/activity/presentation/email_compose.dart';
 import 'package:perioxia_crm/features/activity/presentation/paged_section.dart';
 import 'package:perioxia_crm/features/activity/presentation/sales_widgets.dart';
 import 'package:perioxia_crm/features/activity/providers/activity_providers.dart';
+import 'package:perioxia_crm/features/conversations/presentation/conversation_thread_screen.dart';
 import 'package:perioxia_crm/features/conversations/providers/conversations_provider.dart';
 import 'package:perioxia_crm/shared/sheets/sheet_frame.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
@@ -28,7 +29,10 @@ class _Entry extends StatelessWidget {
     this.body,
     this.meta = const [],
     this.error,
+    this.attachment,
   });
+
+  final Widget? attachment;
 
   final IconData icon;
   final String title;
@@ -49,6 +53,7 @@ class _Entry extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: Theme.of(context).textTheme.labelLarge),
+              ?attachment,
               if (body != null && body!.isNotEmpty) Text(body!),
               if (meta.isNotEmpty) MutedText(meta.join(' · ')),
               if (error != null && error!.isNotEmpty)
@@ -292,8 +297,17 @@ class WhatsAppPanel extends ConsumerWidget {
                           ? context.t('Received')
                           : '${context.t('Sent')} ${message.toPhone ?? ''}',
                       body: message.body,
-                      meta: [?message.status, formatDateTime(message.createdAt)],
+                      meta: [
+                        ?message.status,
+                        formatDateTime(message.createdAt),
+                      ],
                       error: message.error,
+                      attachment: message.mediaUrl == null
+                          ? null
+                          : WhatsAppAttachment(
+                              url: message.mediaUrl!,
+                              name: message.mediaName,
+                            ),
                     ),
                   if (thread.items.length >= _serverLimit)
                     MutedText(context.t('Showing the latest 100.')),
@@ -479,7 +493,7 @@ class _WhatsAppComposeState extends ConsumerState<_WhatsAppCompose> {
               if (list.isEmpty) {
                 return MutedText(
                   context.t(
-                    'No WhatsApp templates yet. An admin adds them on the web.',
+                    'No WhatsApp templates yet. An admin can add them in Settings → WhatsApp.',
                   ),
                 );
               }

@@ -1,8 +1,11 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:perioxia_crm/core/constants/app_constants.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/core/router/access.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/data/models/whatsapp_thread.dart';
@@ -57,8 +60,48 @@ class _ConversationThreadScreenState
 
   void _reload() => ref.invalidate(threadMessagesProvider(_query));
 
+  Future<void> _markRead(WhatsAppThreadMessages thread) async {
+    if (!thread.items.any((m) => m.isInbound && m.readAt == null)) return;
+    try {
+      await ref
+          .read(whatsAppRepositoryProvider)
+          .markRead(leadId: widget.leadId, clientId: widget.clientId);
+    } catch (error) {
+      // The badge stays until the thread is opened again.
+      debugPrint('Marking the thread read failed: ${error.runtimeType}');
+    }
+  }
+
+  Future<void> _attach() async {
+    final picked = await FilePicker.pickFile();
+    if (picked == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final sent = context.t('Message sent');
+    final container = ProviderScope.containerOf(context, listen: false);
+    final repository = ref.read(whatsAppRepositoryProvider);
+    try {
+      await repository.sendMedia(
+        name: picked.name,
+        bytes: await picked.readAsBytes(),
+        caption: _body.text.trim(),
+        leadId: widget.leadId,
+        clientId: widget.clientId,
+      );
+      if (mounted) _body.clear();
+      messenger.showSnackBar(SnackBar(content: Text(sent)));
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+    } finally {
+      container.read(activityRevisionProvider.notifier).bump();
+      if (mounted) _reload();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(threadMessagesProvider(_query), (_, next) {
+      if (next case AsyncData(:final value)) _markRead(value);
+    });
     final number = whatsAppNumber(widget.phone ?? '');
     final templates = ref.watch(whatsAppTemplatesProvider);
     return Scaffold(
@@ -118,10 +161,10 @@ class _ConversationThreadScreenState
     AsyncValue<List<WhatsAppTemplate>> templates,
   ) {
     final leadId = widget.leadId;
-    final note = leadId == null
+    final note = leadId == null && widget.clientId == null
         ? 'There is no lead to reply on.'
         : (widget.phone ?? '').isEmpty
-        ? 'This lead has no phone number.'
+        ? 'There is no phone number to reply to.'
         : null;
     if (note != null) {
       return Padding(
@@ -148,7 +191,7 @@ class _ConversationThreadScreenState
             data: (list) {
               if (list.isNotEmpty) {
                 return OutlinedButton.icon(
-                  onPressed: () => _sendTemplate(list, leadId!),
+                  onPressed: () => _sendTemplate(list),
                   icon: const Icon(Icons.description_outlined, size: 18),
                   label: Text(context.t('Send template')),
                 );
@@ -182,6 +225,11 @@ class _ConversationThreadScreenState
               builder: (context, run) => Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
+                  IconButton(
+                    tooltip: context.t('Attach a file'),
+                    onPressed: run == null ? null : _attach,
+                    icon: const Icon(Icons.attach_file),
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _body,
@@ -210,7 +258,8 @@ class _ConversationThreadScreenState
                                   .read(whatsAppRepositoryProvider)
                                   .sendSession(
                                     body: _body.text.trim(),
-                                    leadId: leadId!,
+                                    leadId: leadId,
+                                    clientId: widget.clientId,
                                   ),
                               onSuccess: _body.clear,
                             ).then((_) {
@@ -232,10 +281,7 @@ class _ConversationThreadScreenState
     );
   }
 
-  Future<void> _sendTemplate(
-    List<WhatsAppTemplate> templates,
-    int leadId,
-  ) async {
+  Future<void> _sendTemplate(List<WhatsAppTemplate> templates) async {
     final container = ProviderScope.containerOf(context, listen: false);
     await showModalBottomSheet<void>(
       context: context,
@@ -260,7 +306,8 @@ class _ConversationThreadScreenState
                                   .read(whatsAppRepositoryProvider)
                                   .sendTemplate(
                                     templateId: template.id,
-                                    leadId: leadId,
+                                    leadId: widget.leadId,
+                                    clientId: widget.clientId,
                                   );
                             } finally {
                               container
@@ -347,7 +394,8 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final body = message.body?.trim() ?? '';
-    final text = body.isNotEmpty
+    final media = message.mediaUrl;
+    final text = body.isNotEmpty || media != null
         ? body
         : message.templateId == null
         ? '—'
@@ -374,14 +422,20 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(text),
+            if (media != null)
+              WhatsAppAttachment(url: media, name: message.mediaName),
+            if (text.isNotEmpty) Text(text),
             if (message.failed)
               Text(
                 '${context.t('Not sent')}${message.error == null ? '' : ' — ${message.error}'}',
                 style: TextStyle(fontSize: 12, color: context.desk.error),
               ),
             Text(
-              formatDateTime(message.createdAt),
+              [
+                if (!message.isInbound && !message.failed)
+                  context.t(_statusLabel(message.status)),
+                formatDateTime(message.createdAt),
+              ].join(' · '),
               style: TextStyle(fontSize: 10, color: context.desk.textMuted),
             ),
           ],
@@ -389,4 +443,40 @@ class _Bubble extends StatelessWidget {
       ),
     );
   }
+}
+
+String _statusLabel(String status) => switch (status) {
+  'delivered' => 'Delivered',
+  'read' => 'Read',
+  _ => 'Sent',
+};
+
+/// A photo or file on a WhatsApp message, opened outside the app.
+class WhatsAppAttachment extends StatelessWidget {
+  const WhatsAppAttachment({super.key, required this.url, this.name});
+
+  final String url;
+  final String? name;
+
+  Future<void> _open(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.t('Could not open the file');
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(AppConstants.apiBaseUrl).resolve(url),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (error) {
+      debugPrint('Opening an attachment failed: ${error.runtimeType}');
+    }
+    if (!opened) messenger.showSnackBar(SnackBar(content: Text(failed)));
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: () => _open(context),
+    icon: const Icon(Icons.attach_file, size: 16),
+    label: Text(name ?? context.t('Attachment')),
+  );
 }

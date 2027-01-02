@@ -9,6 +9,7 @@ from app.models.sales.follow_up import FollowUp
 from app.models.sales.lead import Lead
 from app.models.sales.lead_form import LeadForm
 from app.models.sales.whatsapp import WhatsAppMessage
+from app.services.sales.whatsapp import webhook_key
 from app.utils.rate_limit import auth_limiter, public_form_limiter
 from tests.helpers.auth import create_active_user, login_user
 from tests.helpers.factories import create_company
@@ -39,6 +40,10 @@ def _connect(db, company_id, source="917834811114"):
     return row
 
 
+def _hook(client, company_id, payload):
+    return client.post("/api/whatsapp/webhook", params={"key": webhook_key(company_id)}, json=payload)
+
+
 def _inbound_payload(*, msg_id="ABE-1", source="919876543210", text="Hi from Ravi"):
     return {
         "app": "DemoApp",
@@ -61,7 +66,7 @@ def test_inbound_matches_lead_and_logs(client, db):
     _connect(db, company.id)
     lead_id = client.post("/api/leads", json={"name": "Ravi", "phone": "9876543210"}).json()["id"]
 
-    resp = client.post("/api/whatsapp/webhook", json=_inbound_payload())
+    resp = _hook(client, company.id, _inbound_payload())
     assert resp.status_code == 204, resp.text
     row = db.query(WhatsAppMessage).filter(WhatsAppMessage.company_id == company.id).one()
     assert row.direction == "inbound"
@@ -77,8 +82,8 @@ def test_inbound_duplicate_provider_id_is_noop(client, db):
     _connect(db, company.id)
     client.post("/api/leads", json={"name": "Ravi", "phone": "9876543210"})
     payload = _inbound_payload()
-    assert client.post("/api/whatsapp/webhook", json=payload).status_code == 204
-    assert client.post("/api/whatsapp/webhook", json=payload).status_code == 204
+    assert _hook(client, company.id, payload).status_code == 204
+    assert _hook(client, company.id, payload).status_code == 204
     assert db.query(WhatsAppMessage).filter(WhatsAppMessage.company_id == company.id).count() == 1
 
 
@@ -86,7 +91,7 @@ def test_inbound_unknown_destination_is_204_no_row(client, db):
     company, _ = _admin(client, db, "WIU")
     _connect(db, company.id, source="911111111111")
     payload = _inbound_payload()
-    assert client.post("/api/whatsapp/webhook", json=payload).status_code == 204
+    assert _hook(client, company.id, payload).status_code == 204
     assert db.query(WhatsAppMessage).filter(WhatsAppMessage.company_id == company.id).count() == 0
 
 
@@ -97,7 +102,7 @@ def test_inbound_does_not_attach_other_company_lead(client, db):
     db.add(Lead(company_id=other.id, name="Other Ravi", phone="9876543210"))
     db.commit()
 
-    assert client.post("/api/whatsapp/webhook", json=_inbound_payload()).status_code == 204
+    assert _hook(client, company_a.id, _inbound_payload()).status_code == 204
     row = db.query(WhatsAppMessage).filter(WhatsAppMessage.company_id == company_a.id).one()
     assert row.lead_id is None
 
@@ -184,7 +189,7 @@ def test_session_send_requires_open_window(mock_post, client, db):
     closed = client.post("/api/whatsapp/session-send", json={"lead_id": lead_id, "body": "Thanks"})
     assert closed.status_code == 400
 
-    assert client.post("/api/whatsapp/webhook", json=_inbound_payload()).status_code == 204
+    assert _hook(client, company.id, _inbound_payload()).status_code == 204
     listed = client.get("/api/whatsapp/messages", params={"lead_id": lead_id})
     assert listed.status_code == 200
     assert listed.json()["session_open"] is True

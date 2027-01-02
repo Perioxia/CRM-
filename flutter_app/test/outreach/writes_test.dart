@@ -240,6 +240,7 @@ void main() {
         'configured': true,
         'source': '917834811114',
         'cadence_template_id': null,
+        'webhook_path': '/api/whatsapp/webhook?key=1.abc',
       };
     await pumpScreen(tester, const WhatsAppSettingsScreen(), server);
     await _type(tester, 'Source WhatsApp number', '917834811114');

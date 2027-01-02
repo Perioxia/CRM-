@@ -114,11 +114,15 @@ class WhatsAppEntry {
     this.status,
     this.error,
     this.createdAt,
+    this.mediaUrl,
+    this.mediaName,
   });
 
   final int id;
   final String direction;
   final String? body;
+  final String? mediaUrl;
+  final String? mediaName;
   final String? toPhone;
   final String? status;
   final String? error;
@@ -132,5 +136,7 @@ class WhatsAppEntry {
     status: json['status'] as String?,
     error: json['error'] as String?,
     createdAt: parseApiDate(json['created_at']),
+    mediaUrl: json['media_url'] as String?,
+    mediaName: json['media_name'] as String?,
   );
 }

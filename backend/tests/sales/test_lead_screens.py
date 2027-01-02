@@ -8,6 +8,7 @@ from app.models.sales.lead_form import LeadForm
 from app.models.sales.note import Note
 from app.models.sales.territory import Territory, TerritoryRule
 from app.models.sales.whatsapp import WhatsAppMessage
+from app.services.sales.whatsapp import webhook_key
 from app.services.sales.territory import round_robin_sales_on_team
 from app.utils.rate_limit import public_form_limiter
 from tests.helpers.factories import create_client
@@ -138,7 +139,7 @@ def test_inbound_call_and_whatsapp_set_last_response(api, client, db, org):
 
     by_whatsapp = api.new_lead(phone="919000000077")
     source = db.query(CompanySettings).filter_by(company_id=org.company.id).one().whatsapp_source
-    client.post("/api/whatsapp/webhook", params={"source": source}, json={
+    client.post("/api/whatsapp/webhook", params={"key": webhook_key(org.company.id)}, json={
         "type": "message",
         "destination": source,
         "payload": {"id": "m1", "source": "919000000077", "type": "text", "payload": {"text": "hi"}},

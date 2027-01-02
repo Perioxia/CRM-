@@ -25,7 +25,7 @@ class WhatsAppSettingsScreen extends StatelessWidget {
       const SizedBox(height: 8),
       CopyRow(
         context.t('Point Gupshup’s inbound webhook at'),
-        '${AppConstants.apiBaseUrl}/api/whatsapp/webhook?source=${setup.connection.source ?? 'YOUR_NUMBER'}',
+        '${AppConstants.apiBaseUrl}${setup.connection.webhookPath}',
       ),
       SectionTitle(context.t('Gupshup connection')),
       _ConnectionForm(setup: setup),

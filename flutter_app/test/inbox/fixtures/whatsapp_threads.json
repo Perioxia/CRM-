@@ -8,7 +8,9 @@
    "last_direction": "inbound",
    "last_body": "Please share the quote",
    "last_at": "2026-12-31T10:46:34.783392Z",
-   "unanswered": true
+   "unanswered": true,
+   "unread": 1,
+   "last_media_type": null
   }
  ],
  "total": 1

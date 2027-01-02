@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import json
 import logging
 from datetime import datetime, timedelta
@@ -6,6 +8,7 @@ from typing import Optional
 import httpx
 from sqlalchemy.orm import Session
 
+from app.config import settings as app_settings
 from app.models.core.company_settings import CompanySettings
 from app.models.sales.client import Client
 from app.models.sales.lead import Lead
@@ -18,6 +21,32 @@ logger = logging.getLogger("app")
 GUPSHUP_TEMPLATE_URL = "https://api.gupshup.io/wa/api/v1/template/msg"
 GUPSHUP_MSG_URL = "https://api.gupshup.io/wa/api/v1/msg"
 SESSION_HOURS = 24
+MEDIA_TYPES = {"image": "image", "sticker": "image", "video": "video", "audio": "audio", "file": "document", "document": "document"}
+RECEIPT_RANK = {"failed": 0, "sent": 1, "delivered": 2, "read": 3}
+
+
+def _webhook_mac(company_id: int) -> str:
+    message = f"whatsapp-webhook:{company_id}".encode()
+    return hmac.new(app_settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()[:40]
+
+
+def webhook_key(company_id: int) -> str:
+    return f"{company_id}.{_webhook_mac(company_id)}"
+
+
+def company_for_webhook_key(db: Session, key: Optional[str]) -> Optional[CompanySettings]:
+    company_id, _, mac = (key or "").partition(".")
+    if not company_id.isdigit() or not hmac.compare_digest(mac.encode(), _webhook_mac(int(company_id)).encode()):
+        return None
+    return db.query(CompanySettings).filter(CompanySettings.company_id == int(company_id)).first()
+
+
+def provider_message_id(response_text: str) -> Optional[str]:
+    try:
+        value = json.loads(response_text).get("messageId")
+    except (ValueError, AttributeError):
+        return None
+    return str(value)[:255] if value else None
 
 
 def destination_msisdn(value: Optional[str]) -> str:
@@ -63,14 +92,14 @@ def post_gupshup_template(*, api_key: str, source: str, destination: str, templa
     return True, snippet
 
 
-def post_gupshup_session_text(*, api_key: str, source: str, destination: str, text: str) -> tuple[bool, str]:
+def _post_session_message(*, api_key: str, source: str, destination: str, message: dict) -> tuple[bool, str]:
     response = httpx.post(
         GUPSHUP_MSG_URL,
         headers={"apikey": api_key, "Content-Type": "application/x-www-form-urlencoded"},
         data={
             "source": source,
             "destination": destination,
-            "message": json.dumps({"type": "text", "text": text}),
+            "message": json.dumps(message),
         },
         timeout=20.0,
     )
@@ -78,6 +107,24 @@ def post_gupshup_session_text(*, api_key: str, source: str, destination: str, te
     if response.status_code >= 400:
         return False, snippet or f"HTTP {response.status_code}"
     return True, snippet
+
+
+def post_gupshup_session_text(*, api_key: str, source: str, destination: str, text: str) -> tuple[bool, str]:
+    return _post_session_message(
+        api_key=api_key, source=source, destination=destination, message={"type": "text", "text": text}
+    )
+
+
+def post_gupshup_session_media(
+    *, api_key: str, source: str, destination: str, media_type: str, url: str, filename: str, caption: str
+) -> tuple[bool, str]:
+    if media_type == "image":
+        message = {"type": "image", "originalUrl": url, "previewUrl": url, "caption": caption}
+    elif media_type == "document":
+        message = {"type": "file", "url": url, "filename": filename, "caption": caption}
+    else:
+        message = {"type": media_type, "url": url}
+    return _post_session_message(api_key=api_key, source=source, destination=destination, message=message)
 
 
 def parse_template_keys(raw) -> list[str]:
@@ -117,23 +164,6 @@ def _sources_equal(stored: Optional[str], incoming: Optional[str]) -> bool:
     return bool(sa and sb and sa == sb)
 
 
-def resolve_inbound_company(db: Session, destination: Optional[str]) -> Optional[CompanySettings]:
-    dest = (destination or "").strip() or None
-    configured = (
-        db.query(CompanySettings)
-        .filter(CompanySettings.whatsapp_source.isnot(None), CompanySettings.whatsapp_source != "")
-        .all()
-    )
-    if dest:
-        for row in configured:
-            if _sources_equal(row.whatsapp_source, dest):
-                return row
-        return None
-    if len(configured) == 1:
-        return configured[0]
-    return None
-
-
 def match_lead_or_client(db: Session, company_id: int, phone: Optional[str]):
     key = phone_match_key(phone)
     if not key:
@@ -164,7 +194,13 @@ def extract_gupshup_inbound(body: dict, query_source: Optional[str] = None) -> d
     source = payload.get("source") or (payload.get("sender") or {}).get("phone") or body.get("source")
     msg_id = payload.get("id") or payload.get("gsId") or body.get("id")
     event_type = body.get("type") or payload.get("type")
+    kind = MEDIA_TYPES.get(str(payload.get("type") or ""))
+    url = str(inner.get("url") or "")
+    media = None
+    if kind and url.startswith("https://"):
+        media = {"url": url, "type": kind, "name": str(inner.get("name") or inner.get("filename") or "")[:255] or None}
     return {
+        "media": media,
         "event_type": event_type,
         "destination": destination,
         "source": source,
@@ -173,16 +209,47 @@ def extract_gupshup_inbound(body: dict, query_source: Optional[str] = None) -> d
     }
 
 
-def ingest_gupshup_inbound(db: Session, body: dict, query_source: Optional[str] = None) -> None:
+def _apply_receipt(db: Session, company_id: int, body: dict) -> None:
+    payload = body.get("payload") if isinstance(body.get("payload"), dict) else {}
+    status = str(payload.get("type") or "")
+    ids = [str(payload[key]) for key in ("gsId", "id") if payload.get(key)]
+    if status not in RECEIPT_RANK or not ids:
+        return
+    row = (
+        db.query(WhatsAppMessage)
+        .filter(
+            WhatsAppMessage.company_id == company_id,
+            WhatsAppMessage.direction == "outbound",
+            WhatsAppMessage.provider_message_id.in_(ids),
+        )
+        .first()
+    )
+    if row is None:
+        return
+    current = RECEIPT_RANK.get(row.status, 0)
+    if status == "failed" and current <= RECEIPT_RANK["sent"]:
+        detail = payload.get("payload") if isinstance(payload.get("payload"), dict) else {}
+        row.status, row.error = "failed", str(detail.get("reason") or "")[:500] or None
+    elif RECEIPT_RANK[status] > current:
+        row.status = status
+    db.commit()
+
+
+def ingest_gupshup_inbound(
+    db: Session, body: dict, settings: CompanySettings, query_source: Optional[str] = None
+) -> None:
+    """`settings` is the company the webhook key proved, never one named by the payload."""
+    company_id = settings.company_id
+    if (body or {}).get("type") == "message-event":
+        _apply_receipt(db, company_id, body)
+        return
     parsed = extract_gupshup_inbound(body or {}, query_source=query_source)
     if parsed["event_type"] not in (None, "message"):
         return
     if parsed["event_type"] is None and not parsed["source"] and not parsed["text"]:
         return
-    settings = resolve_inbound_company(db, parsed["destination"])
-    if settings is None:
+    if parsed["destination"] and not _sources_equal(settings.whatsapp_source, parsed["destination"]):
         return
-    company_id = settings.company_id
     provider_id = parsed["provider_message_id"]
     if provider_id:
         existing = (
@@ -212,6 +279,9 @@ def ingest_gupshup_inbound(db: Session, body: dict, query_source: Optional[str] 
             direction="inbound",
             body=parsed["text"] or None,
             provider_message_id=provider_id,
+            media_url=(parsed["media"] or {}).get("url"),
+            media_type=(parsed["media"] or {}).get("type"),
+            media_name=(parsed["media"] or {}).get("name"),
             session_expires_at=now + timedelta(hours=SESSION_HOURS),
             status="received",
         )
@@ -277,6 +347,7 @@ def send_template_to_record(
         to_phone=destination,
         direction="outbound",
         body=template.body,
+        provider_message_id=provider_message_id(snippet) if ok else None,
         status="sent" if ok else "failed",
         error=None if ok else snippet,
         sent_by_id=sent_by_id,
