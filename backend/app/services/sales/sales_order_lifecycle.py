@@ -11,6 +11,7 @@ from app.models.ops.stock_item import StockItem
 from app.models.sales.product import Product
 from app.models.sales.quote import Quote
 from app.models.sales.sales_order import SalesOrder, SalesOrderItem
+from app.services.finance.invoice_totals import date_invoice
 from app.services.sales.product_lines import ResolvedSaleLine, deduct_stock
 from app.utils.notify import notify_role_users
 
@@ -122,6 +123,7 @@ def convert_sales_order_to_invoice(db: Session, order: SalesOrder) -> SalesOrder
         place_of_supply=order.place_of_supply,
         tax_mode=order.tax_mode,
     )
+    date_invoice(db, invoice)
     db.add(invoice)
     db.flush()
 

@@ -16,6 +16,8 @@ from app.models.sales.deal import Deal
 from app.models.sales.quote import Quote, QuoteItem
 from app.models.sales.quote_plan import QuotePlan
 from app.services.finance.gst import compute_gst
+from app.services.finance.invoice_pay import usable_payment_url
+from app.services.finance.invoice_totals import company_tax_rate
 from app.services.portal.share_links import apply_share, revoke_share
 from app.services.sales.price_books import validate_price_book_id
 from app.services.sales.product_lines import resolve_sale_lines
@@ -144,7 +146,7 @@ def _payment_url(db: Session, quote: Quote):
     if not quote.invoice_id:
         return None
     invoice = db.query(Invoice).filter(Invoice.id == quote.invoice_id).first()
-    return invoice.payment_url if invoice else None
+    return usable_payment_url(invoice) if invoice else None
 
 
 def _get_quote(db: Session, current_user: User, quote_id: int, active_team_id: Optional[int]) -> Quote:
@@ -154,6 +156,19 @@ def _get_quote(db: Session, current_user: User, quote_id: int, active_team_id: O
     ensure_company_access(quote, current_user)
     ensure_can_view_client_record(db, quote, current_user, active_team_id, detail="You do not have access to this quote")
     return quote
+
+
+def _validity_default(settings: Optional[CompanySettings]) -> int:
+    return (settings.quote_validity_days if settings else None) or 5
+
+
+@router.get("/defaults")
+def quote_and_order_defaults(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """What the quote and order forms start from. Company settings themselves are admin only."""
+    settings = None
+    if current_user.company_id is not None:
+        settings = db.query(CompanySettings).filter(CompanySettings.company_id == current_user.company_id).first()
+    return {"tax_rate": company_tax_rate(settings), "quote_validity_days": _validity_default(settings)}
 
 
 @router.post("", status_code=201)
@@ -180,9 +195,7 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
         .filter(CompanySettings.company_id == current_user.company_id)
         .first()
     )
-    company_tax_rate = 18.0
-    if settings:
-        company_tax_rate = getattr(settings, "tax_rate", 18.0) or 18.0
+    tax_rate = company_tax_rate(settings)
 
     plan = None
     if payload.plan_id is not None:
@@ -212,11 +225,11 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
         )
         fee_amount = _quantize(fee_input)
         if fee_inclusive:
-            exclusive = _exclusive_from_inclusive(fee_amount, company_tax_rate)
+            exclusive = _exclusive_from_inclusive(fee_amount, tax_rate)
             tax_amt = _quantize(fee_amount - exclusive)
         else:
             exclusive = fee_amount
-            tax_amt = _quantize(Decimal(str(exclusive)) * Decimal(str(company_tax_rate)) / Decimal("100"))
+            tax_amt = _quantize(Decimal(str(exclusive)) * Decimal(str(tax_rate)) / Decimal("100"))
         plan_name_line = (payload.plan_name or (plan.name if plan else None) or payload.title or "Plan").strip()
         from types import SimpleNamespace
         plan_lines = [SimpleNamespace(
@@ -226,7 +239,7 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
             line_amount=exclusive,
             product_id=None,
             hsn=None,
-            tax_rate=Decimal(str(company_tax_rate)),
+            tax_rate=Decimal(str(tax_rate)),
             tax=tax_amt,
             list_unit_price=exclusive,
         )]
@@ -255,7 +268,7 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
                 db,
                 company_id=current_user.company_id,
                 items=items,
-                company_tax_rate=company_tax_rate,
+                company_tax_rate=tax_rate,
                 price_book_id=payload.price_book_id,
             )
         except ValueError as exc:
@@ -268,7 +281,7 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
     try:
         gst = compute_gst(
             subtotal=subtotal,
-            rate_percent=company_tax_rate,
+            rate_percent=tax_rate,
             seller_gstin=getattr(settings, "gst_number", None) if settings else None,
             buyer_gstin=getattr(client, "gstin", None),
             tax_override=header_tax,
@@ -292,10 +305,8 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db), current_us
         else (bool(plan.fee_inclusive) if plan else True)
     )
     validity = payload.validity_days
-    if validity is None and settings and getattr(settings, "quote_validity_days", None):
-        validity = settings.quote_validity_days
     if validity is None:
-        validity = 5
+        validity = _validity_default(settings)
     if validity < 1:
         raise HTTPException(status_code=400, detail="validity_days must be >= 1")
 

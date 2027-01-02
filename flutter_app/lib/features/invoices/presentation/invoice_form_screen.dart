@@ -8,16 +8,23 @@ import 'package:perioxia_crm/data/models/catalog.dart';
 import 'package:perioxia_crm/data/repositories/catalog_repository.dart';
 import 'package:perioxia_crm/data/repositories/invoice_repository.dart';
 import 'package:perioxia_crm/data/repositories/purchase_repository.dart';
+import 'package:perioxia_crm/features/invoices/order_totals.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
 import 'package:perioxia_crm/features/invoices/presentation/picker_screen.dart';
 import 'package:perioxia_crm/features/products/products_common.dart';
 import 'package:perioxia_crm/shared/widgets/async_view.dart';
 import 'package:perioxia_crm/shared/widgets/run_write.dart';
 
-typedef _Pricing = ({List<PriceBook> books, int? bookId, Map<int, num> prices});
+typedef _Pricing = ({
+  List<PriceBook> books,
+  int? bookId,
+  Map<int, num> prices,
+  num taxRate,
+});
 
 final _pricingProvider = FutureProvider.autoDispose<_Pricing>((ref) async {
   final repository = ref.watch(catalogRepositoryProvider);
+  final taxRate = await ref.watch(invoiceRepositoryProvider).orderTaxRate();
   final books = await repository.priceBooks();
   final book = books.where((b) => b.isDefault).firstOrNull ?? books.firstOrNull;
   return (
@@ -26,6 +33,7 @@ final _pricingProvider = FutureProvider.autoDispose<_Pricing>((ref) async {
     prices: book == null
         ? const <int, num>{}
         : await repository.bookPrices(book.id),
+    taxRate: taxRate,
   );
 });
 
@@ -418,7 +426,7 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            _totals(),
+            _totals(pricing.taxRate),
             const SizedBox(height: 8),
             WriteBuilder(
               builder: (context, run) => FilledButton(
@@ -444,25 +452,28 @@ class _InvoiceFormScreenState extends ConsumerState<InvoiceFormScreen> {
 
   /// What the order comes to as typed. The server's figures replace these
   /// once it is saved.
-  Widget _totals() {
-    num subtotal = 0;
-    num lineTax = 0;
-    for (final line in _lines) {
-      final amount = (_parseAmount(line.unitPrice.text) ?? 0) * _quantity(line);
-      subtotal += amount;
-      lineTax += amount * (line.product?.taxRate ?? 18) / 100;
-    }
-    final tax = _parseAmount(_tax.text) ?? lineTax;
-    final discount = _parseAmount(_discount.text) ?? 0;
+  Widget _totals(num companyRate) {
+    final totals = orderTotals(
+      lines: [
+        for (final line in _lines)
+          (
+            quantity: _quantity(line),
+            unitPrice: _parseAmount(line.unitPrice.text) ?? 0,
+            taxRate: line.product?.taxRate ?? companyRate,
+          ),
+      ],
+      discount: _parseAmount(_discount.text) ?? 0,
+      taxOverride: _parseAmount(_tax.text),
+    );
     return SectionCard(
       title: 'Estimate',
       children: [
-        InfoRow('Subtotal', formatInr(subtotal)),
-        InfoRow('Tax', formatInr(tax)),
-        InfoRow('Discount', formatInr(discount)),
+        InfoRow('Subtotal', formatInr(totals.subtotal, decimals: 2)),
+        InfoRow('Discount', formatInr(totals.discount, decimals: 2)),
+        InfoRow('Tax', formatInr(totals.tax, decimals: 2)),
         InfoRow(
           'Final Order Value',
-          formatInr(subtotal + tax - discount),
+          formatInr(totals.total, decimals: 2),
           strong: true,
         ),
       ],

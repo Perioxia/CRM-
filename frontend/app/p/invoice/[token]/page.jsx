@@ -3,14 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import InvoiceGstSummary from '../../../../components/invoices/InvoiceGstSummary';
+import { useT } from '../../../../contexts/LocaleContext';
 
 function fmt(v) {
   return `₹${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 }
 
-function PayButton({ token }) {
+function PayButton({ token, test }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const t = useT();
 
   const pay = async () => {
     setBusy(true);
@@ -41,8 +43,9 @@ function PayButton({ token }) {
         disabled={busy}
         className="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg disabled:opacity-50"
       >
-        {busy ? 'Opening payment…' : 'Pay now'}
+        {busy ? 'Opening payment…' : test ? t('Pay now (test)') : 'Pay now'}
       </button>
+      {test && <p className="text-xs text-muted text-center">{t('Test payment: no money is taken.')}</p>}
     </div>
   );
 }
@@ -83,6 +86,7 @@ export default function PublicInvoicePage() {
             placeOfSupply: data.place_of_supply || '',
             notes: data.notes || '',
             payable: Boolean(data.payable),
+            testPayment: Boolean(data.test_payment),
             items: (data.items || []).map((i) => ({
               description: i.description,
               qty: i.quantity || 1,
@@ -182,7 +186,7 @@ export default function PublicInvoicePage() {
             )}
 
             {doc.payable && (
-              <PayButton token={token} />
+              <PayButton token={token} test={doc.testPayment} />
             )}
           </div>
         )}

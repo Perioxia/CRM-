@@ -415,6 +415,16 @@ const hi = {
   "Anything you type is included, such as customer names or phone numbers. We keep your assistant requests and replies, and delete them if your account is deleted.":
     "आप जो भी लिखते हैं वह शामिल होता है, जैसे ग्राहकों के नाम या फ़ोन नंबर। हम सहायक से किए आपके अनुरोध और उसके जवाब रखते हैं, और आपका खाता हटने पर उन्हें हटा देते हैं।",
   "AI assistant": "AI सहायक",
+
+  // --- Invoices, payments, quotes and ledgers ---
+  "Pay now (test)": "अभी भुगतान करें (टेस्ट)",
+  "Test payment: no money is taken.": "टेस्ट भुगतान: कोई पैसा नहीं लिया जाता।",
+  "Payment not available": "भुगतान उपलब्ध नहीं है",
+  "Generate IRN": "IRN बनाएँ",
+  "Generate test IRN": "टेस्ट IRN बनाएँ",
+  "Test IRN (not registered)": "टेस्ट IRN (पंजीकृत नहीं)",
+  "Quantity must be a whole number above 0": "मात्रा 0 से बड़ी पूर्ण संख्या होनी चाहिए",
+  "Discount cannot be more than the subtotal": "छूट उप-योग से अधिक नहीं हो सकती",
 };
 
 module.exports = hi;

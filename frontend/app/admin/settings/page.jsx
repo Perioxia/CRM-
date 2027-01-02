@@ -78,7 +78,7 @@ export default function AdminSettingsPage() {
             setBankIfsc(data.bank_ifsc || '');
             setQuoteValidityDays(String(data.quote_validity_days ?? 5));
             setInvoicePrefix(data.invoice_prefix || '');
-            setTaxRate(String(data.tax_rate || ''));
+            setTaxRate(String(data.tax_rate ?? ''));
 
             setLeadStages(Array.isArray(data.lead_stages) ? data.lead_stages : ['New', 'Contacted', 'Qualified', 'Proposal', 'Won', 'Lost']);
             setLostReasons(Array.isArray(data.lost_reasons) ? data.lost_reasons : ['No budget', 'Timing not right', 'Competitor', 'No response']);

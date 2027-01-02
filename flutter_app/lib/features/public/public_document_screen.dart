@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perioxia_crm/core/format/format.dart';
 import 'package:perioxia_crm/core/i18n/i18n.dart';
+import 'package:perioxia_crm/core/network/api_exception.dart';
 import 'package:perioxia_crm/core/theme/desk_colors.dart';
 import 'package:perioxia_crm/features/invoices/presentation/catalog_widgets.dart';
 import 'package:perioxia_crm/features/invoices/presentation/share_link_controls.dart'
@@ -213,8 +214,8 @@ class _PublicDocumentState extends ConsumerState<PublicDocumentScreen> {
           ),
         const Divider(height: 24),
         amount('Subtotal', doc.subtotal),
-        for (final (label, value) in taxes) amount(label, value),
         if (doc.discount != 0) amount('Discount', doc.discount),
+        for (final (label, value) in taxes) amount(label, value),
         amount('Total', doc.total, strong: true),
         if ((doc.sellerGstin ?? '').isNotEmpty ||
             (doc.buyerGstin ?? '').isNotEmpty ||
@@ -276,7 +277,16 @@ class _PublicDocumentState extends ConsumerState<PublicDocumentScreen> {
         ],
         if (doc.payable) ...[
           const SizedBox(height: 20),
-          WriteButton(label: 'Pay now', write: _pay),
+          WriteButton(
+            label: doc.testPayment ? 'Pay now (test)' : 'Pay now',
+            write: _pay,
+          ),
+          if (doc.testPayment)
+            Text(
+              context.t('Test payment: no money is taken.'),
+              textAlign: TextAlign.center,
+              style: muted,
+            ),
         ],
       ],
     );
@@ -321,27 +331,36 @@ class _TestPaymentState extends ConsumerState<TestPaymentScreen> {
         ? const PublicMessage(
             message: 'Payment recorded. You can close this page.',
           )
-        : ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                context.t(
-                  'Razorpay is not configured. Confirm to mark this invoice paid in the CRM (local stub).',
+        : ref
+              .watch(testPaymentProvider(widget.token))
+              .when(
+                loading: () => const AppLoadingIndicator(),
+                error: (error, _) => PublicMessage(
+                  title: 'Payment not available',
+                  message: errorMessage(error),
                 ),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: context.desk.textSecondary),
+                data: (_) => _button(context),
               ),
-              const SizedBox(height: 20),
-              WriteBuilder(
-                builder: (context, run) => FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(64, 48),
-                  ),
-                  onPressed: run == null ? null : () => _complete(run),
-                  child: Text(context.t('Complete test payment')),
-                ),
-              ),
-            ],
-          ),
+  );
+
+  Widget _button(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(24),
+    children: [
+      Text(
+        context.t(
+          'Razorpay is not configured. Confirm to mark this invoice paid in the CRM (local stub).',
+        ),
+        textAlign: TextAlign.center,
+        style: TextStyle(color: context.desk.textSecondary),
+      ),
+      const SizedBox(height: 20),
+      WriteBuilder(
+        builder: (context, run) => FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+          onPressed: run == null ? null : () => _complete(run),
+          child: Text(context.t('Complete test payment')),
+        ),
+      ),
+    ],
   );
 }

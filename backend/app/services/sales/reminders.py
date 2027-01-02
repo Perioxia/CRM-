@@ -1,12 +1,13 @@
-"""Send in-app + email reminders for due tasks and follow-ups; WhatsApp cadence templates."""
+"""Send in-app + email reminders for due tasks and follow-ups; WhatsApp cadence templates; overdue invoices."""
 from datetime import datetime, time, date
 from html import escape
 
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.core.company_settings import CompanySettings
-from app.models.core.enums import TaskStatus
+from app.models.core.enums import InvoiceStatus, TaskStatus
 from app.models.core.user import User
+from app.models.finance.invoice import Invoice
 from app.models.sales.deal import Deal
 from app.models.sales.follow_up import FollowUp
 from app.models.sales.task import Task
@@ -15,6 +16,7 @@ from app.services.sales.lead_sheet import sync_due_sheets
 from app.services.sales.recycle import hide_deleted_lead_rows
 from app.services.sales.whatsapp import send_cadence_whatsapp
 from app.utils.email_service import send_email
+from app.utils.india_time import india_date
 from app.utils.notify import send_notification
 
 
@@ -39,10 +41,21 @@ def _in_company(query, model, company_id: int | None):
     return query if company_id is None else query.filter(model.company_id == company_id)
 
 
+def mark_overdue_invoices(db: Session, now: datetime, company_id: int | None = None) -> int:
+    """A sent invoice is overdue from the day after its due date, by the Indian calendar."""
+    query = db.query(Invoice).filter(Invoice.status == InvoiceStatus.PENDING, Invoice.due_date < india_date(now))
+    count = _in_company(query, Invoice, company_id).update(
+        {Invoice.status: InvoiceStatus.OVERDUE}, synchronize_session=False
+    )
+    db.commit()
+    return count
+
+
 def run_due_reminders(db: Session, now: datetime | None = None, company_id: int | None = None) -> dict:
     """Commits after each item: mail and WhatsApp cannot be recalled, so a later failure must not resend them."""
     only = company_id
     now = now or datetime.utcnow()
+    overdue_count = mark_overdue_invoices(db, now, only)
     cutoff = _end_of_day(now.date())
     task_count = 0
     follow_count = 0
@@ -181,6 +194,7 @@ def run_due_reminders(db: Session, now: datetime | None = None, company_id: int 
     db.commit()
     sheet_count, sheet_errors = sync_due_sheets(db, company_id=only)
     return {
+        "overdue": overdue_count,
         "tasks": task_count,
         "follow_ups": follow_count,
         "deals_due": deal_count,

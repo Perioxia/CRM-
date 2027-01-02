@@ -20,9 +20,10 @@ from app.utils.notify import notify_role_users
 from app.models.finance.accounting import AccountingSyncItem
 from app.services.accounting.service import AccountingNotConnected, sync_invoice
 from app.services.finance.gst import compute_gst
-from app.services.finance.invoice_pay import ensure_payment_url
+from app.services.finance.invoice_pay import ensure_payment_url, online_payment_mode
+from app.services.finance.invoice_totals import check_discount, company_tax_rate, discounted_line_taxes
 from app.services.finance.invoice_pdf import build_invoice_pdf
-from app.services.finance.einvoice import generate_irn
+from app.services.finance.einvoice import einvoice_mode, generate_irn, irn_fields
 from app.services.portal.share_links import apply_share, revoke_share
 from app.services.sales.price_books import validate_price_book_id
 from app.services.sales.product_lines import deduct_stock, resolve_sale_lines
@@ -135,12 +136,7 @@ def create_invoice(
     company_id = current_user.company_id
     settings = db.query(CompanySettings).filter(CompanySettings.company_id == company_id).first()
     
-    # Use defaults if settings don't exist
-    prefix = "INV"
-    tax_rate = 18.0
-    if settings:
-        prefix = (settings.invoice_prefix or "INV").strip() or "INV"
-        tax_rate = getattr(settings, "tax_rate", 18.0) or 18.0
+    tax_rate = company_tax_rate(settings)
 
     if body.invoice_number:
         invoice_number = body.invoice_number.strip()
@@ -171,7 +167,9 @@ def create_invoice(
         raise HTTPException(status_code=400, detail=str(exc))
 
     subtotal = float(sum((line.line_amount for line in lines), Decimal("0")))
-    header_tax = body.tax if body.tax is not None else sum(line.tax for line in lines)
+    discount_val = float(check_discount(body.discount, subtotal))
+    line_taxes = discounted_line_taxes([(line.line_amount, line.tax_rate) for line in lines], discount_val)
+    header_tax = body.tax if body.tax is not None else sum(line_taxes)
 
     # Use frontend-provided tax/discount if present, else sum of per-line taxes
     try:
@@ -185,7 +183,6 @@ def create_invoice(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     tax = gst.tax
-    discount_val = round(body.discount, 2) if body.discount else 0.0
     total = subtotal + tax - discount_val
 
     # Handle due_days -> due_date
@@ -219,7 +216,7 @@ def create_invoice(
     db.add(invoice)
     db.flush()
 
-    for line in lines:
+    for line, line_tax_amount in zip(lines, line_taxes):
         db.add(InvoiceItem(
             company_id=company_id,
             invoice_id=invoice.id,
@@ -231,7 +228,7 @@ def create_invoice(
             product_id=line.product_id,
             stock_item_id=line.deduct_stock_item_id,
             tax_rate=line.tax_rate,
-            tax=line.tax,
+            tax=line_tax_amount,
         ))
 
     low_stock_alert_ids = deduct_stock(db, current_user, lines, order_number=invoice.invoice_number, invoice_id=invoice.id)
@@ -427,11 +424,12 @@ def get_invoice(
         "seller_gstin": invoice.seller_gstin,
         "buyer_gstin": invoice.buyer_gstin,
         "place_of_supply": invoice.place_of_supply,
-        "irn": invoice.irn,
-        "ack_no": invoice.ack_no,
-        "ack_date": invoice.ack_date.isoformat() if invoice.ack_date else None,
+        **irn_fields(invoice),
+        "einvoice_mode": einvoice_mode(db, invoice.company_id),
+        "online_payment": online_payment_mode(),
         "issued": invoice.issued_date.isoformat() if invoice.issued_date else None,
         "due": invoice.due_date.isoformat() if invoice.due_date else None,
+        "paid_at": invoice.paid_date.isoformat() if invoice.paid_date else None,
         "share_active": bool(invoice.share_token_hash),
         "share_created_at": invoice.share_created_at.isoformat() if invoice.share_created_at else None,
         "items": [

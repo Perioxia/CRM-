@@ -50,7 +50,7 @@ export default function InvoiceDetailPage() {
                 if (st === 'Pending' || st === 'Overdue' || st === 'Paid')
                     timeline.push({ date: d.issued, event: 'Invoice Sent', status: 'complete' });
                 if (d.due) timeline.push({ date: d.due, event: 'Payment Due', status: st === 'Paid' ? 'complete' : 'pending' });
-                if (st === 'Paid') timeline.push({ date: d.due, event: 'Payment Received', status: 'complete' });
+                if (st === 'Paid') timeline.push({ date: d.paid_at, event: 'Payment Received', status: 'complete' });
                 else timeline.push({ date: null, event: 'Payment Received', status: 'upcoming' });
 
                 if (!cancelled) {
@@ -251,7 +251,7 @@ export default function InvoiceDetailPage() {
                                         </div>
                                         <div>
                                             <div className="text-[13px] font-medium text-slate-800 dark:text-slate-200">{step.event}</div>
-                                            <div className="text-[12px] text-slate-500">{step.date || 'Pending'}</div>
+                                            <div className="text-[12px] text-slate-500">{step.date || (step.status === 'complete' ? 'Done' : 'Pending')}</div>
                                         </div>
                                     </div>
                                 ))}

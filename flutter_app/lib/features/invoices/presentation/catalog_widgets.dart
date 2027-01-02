@@ -296,10 +296,10 @@ class InvoiceAmounts extends StatelessWidget {
         for (final line in lines) _Line(line),
         const Divider(),
         if (subtotal != null) InfoRow('Subtotal', formatInr(subtotal)),
-        for (final (label, amount) in taxRows)
-          InfoRow(label, formatInr(amount)),
         if (discount != null && discount != 0)
           InfoRow(discountLabel ?? 'Discount', formatInr(discount)),
+        for (final (label, amount) in taxRows)
+          InfoRow(label, formatInr(amount)),
         InfoRow('Total', formatInr(total), strong: true),
       ],
     );

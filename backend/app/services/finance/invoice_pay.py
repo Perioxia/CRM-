@@ -6,13 +6,14 @@ from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.config import is_production, settings
 from app.models.core.enums import InvoiceStatus
 from app.models.finance.invoice import Invoice
 from app.models.finance.ledger import LedgerEntry
 from app.models.sales.client import Client
 
-_PAYABLE = {InvoiceStatus.DRAFT.value, InvoiceStatus.PENDING.value, InvoiceStatus.OVERDUE.value}
+# A draft waits for Purchase to approve it, so nothing is due on it yet.
+_PAYABLE = {InvoiceStatus.PENDING.value, InvoiceStatus.OVERDUE.value}
 
 
 def _status(invoice: Invoice) -> str:
@@ -28,15 +29,37 @@ def razorpay_keys_configured() -> bool:
     return bool((settings.RAZORPAY_KEY_ID or "").strip() and (settings.RAZORPAY_KEY_SECRET or "").strip())
 
 
+def online_payment_mode() -> str | None:
+    """"live" with gateway keys, "test" for the stand-in outside production, otherwise None."""
+    if razorpay_keys_configured():
+        return "live"
+    return None if is_production() else "test"
+
+
+def is_test_payment_url(url: str | None) -> bool:
+    return str(url or "").startswith("/p/pay/")
+
+
+def usable_payment_url(invoice: Invoice) -> str | None:
+    """The link on file, unless it is a test link that may no longer be used."""
+    url = getattr(invoice, "payment_url", None)
+    if is_test_payment_url(url) and online_payment_mode() != "test":
+        return None
+    return url
+
+
 def ensure_payment_url(db: Session, invoice: Invoice) -> str:
     if not invoice_is_payable(invoice):
         raise HTTPException(status_code=400, detail="Invoice is not payable")
-    if invoice.payment_url:
-        return invoice.payment_url
+    url = usable_payment_url(invoice)
+    if url:
+        return url
+    if online_payment_mode() is None:
+        raise HTTPException(status_code=503, detail="Online payment is not set up. Please pay the seller directly.")
     total = Decimal(str(invoice.total or 0))
     if total <= 0:
         raise HTTPException(status_code=400, detail="Invoice total must be greater than 0")
-    if razorpay_keys_configured():
+    if online_payment_mode() == "live":
         try:
             import razorpay
             client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
@@ -109,12 +132,18 @@ def mark_invoice_paid_by_id(db: Session, invoice_id: int, *, method: str = "razo
     mark_invoice_paid(db, invoice, method=method, reference=reference)
 
 
+def ensure_test_payments_allowed() -> None:
+    if online_payment_mode() != "test":
+        raise HTTPException(status_code=403, detail="Test payments are not available. Please pay the seller directly.")
+
+
 def complete_stub_pay(db: Session, pay_token: str) -> Invoice:
+    ensure_test_payments_allowed()
     invoice = db.query(Invoice).filter(Invoice.payment_reference == pay_token).first()
-    if invoice is None or not str(invoice.payment_url or "").startswith("/p/pay/"):
+    if invoice is None or not is_test_payment_url(invoice.payment_url):
         raise HTTPException(status_code=404, detail="not found")
     db.refresh(invoice, with_for_update=True)
-    if _status(invoice) == InvoiceStatus.CANCELLED.value:
+    if _status(invoice) != InvoiceStatus.PAID.value and not invoice_is_payable(invoice):
         raise HTTPException(status_code=400, detail="Invoice is not payable")
     invoice = mark_invoice_paid(db, invoice, method="stub", reference=pay_token)
     db.commit()

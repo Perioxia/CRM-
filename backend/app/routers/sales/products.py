@@ -8,6 +8,7 @@ from app.database import get_db
 from app.models.core.user import User
 from app.models.finance.invoice import InvoiceItem
 from app.models.ops.stock_item import StockItem
+from app.models.sales.price_book import PriceBookEntry
 from app.models.sales.product import BILLING_INTERVALS, PRODUCT_KINDS, Product
 from app.models.sales.quote import QuoteItem
 from app.utils.dependencies import apply_company_scope, get_current_user, is_platform_admin
@@ -378,6 +379,10 @@ def delete_product(
     if quoted or invoiced:
         raise HTTPException(status_code=400, detail="Product is used on a quote or invoice")
 
+    # Its prices in price books mean nothing without it.
+    db.query(PriceBookEntry).filter(
+        PriceBookEntry.product_id == product.id, PriceBookEntry.company_id == product.company_id
+    ).delete(synchronize_session=False)
     db.delete(product)
     db.commit()
     return Response(status_code=204)

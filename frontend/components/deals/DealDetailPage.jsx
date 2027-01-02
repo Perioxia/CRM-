@@ -479,7 +479,7 @@ export default function DealDetailPage() {
                       kind="quote"
                       id={q.id}
                       shareActive={q.share_active}
-                      onChange={fetchDeal}
+                      onChange={refreshQuotes}
                     />
                   </div>
                   {q.status === 'accepted' && q.sales_order_id && !q.invoice_id && (

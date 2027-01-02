@@ -90,13 +90,19 @@ class _InvoiceLinksState extends ConsumerState<InvoiceLinks> {
           icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
           label: Text(context.t('Share PDF')),
         ),
-        if (_invoice.isPayable)
+        if (_invoice.isPayable && _invoice.onlinePayment != null)
           OutlinedButton.icon(
             onPressed: run == null || widget.reloading
                 ? null
                 : () => _createPaymentLink(context, run),
             icon: const Icon(Icons.currency_rupee, size: 18),
-            label: Text(context.t('Payment link')),
+            label: Text(
+              context.t(
+                _invoice.onlinePayment == 'test'
+                    ? 'Payment link (test)'
+                    : 'Payment link',
+              ),
+            ),
           ),
       ],
       footer: [if (_paymentUrl != null) LinkRow('Payment link', _paymentUrl!)],

@@ -25,6 +25,7 @@ from app.services.sales.approvals import (
 )
 from app.services.sales.pipeline_seed import ensure_default_pipeline
 from app.services.finance.gst import compute_gst, normalize_gstin
+from app.services.finance.invoice_totals import check_discount, company_tax_rate, discounted_line_taxes
 from app.services.sales.lead_fields import clean_lead_fields
 from app.services.sales.product_lines import record_stock_out
 from app.utils.helpers import normalize_email, normalize_phone
@@ -565,9 +566,7 @@ def create_invoice(
         _fk_in_company(db, StockItem, principal.company_id, item.stock_item_id, "stock_item_id")
 
     settings = db.query(CompanySettings).filter(CompanySettings.company_id == principal.company_id).first()
-    tax_rate = 18.0
-    if settings:
-        tax_rate = getattr(settings, "tax_rate", 18.0) or 18.0
+    tax_rate = company_tax_rate(settings)
 
     if body.invoice_number:
         invoice_number = body.invoice_number.strip()
@@ -583,18 +582,21 @@ def create_invoice(
     subtotal = 0.0
     for it in body.items:
         subtotal += (it.quantity or 0) * (it.unit_price or 0)
+    discount_val = float(check_discount(body.discount, subtotal))
+    line_taxes = discounted_line_taxes(
+        [((it.quantity or 0) * (it.unit_price or 0), tax_rate) for it in body.items], discount_val
+    )
     try:
         gst = compute_gst(
             subtotal=subtotal,
             rate_percent=tax_rate,
             seller_gstin=getattr(settings, "gst_number", None) if settings else None,
             buyer_gstin=getattr(client_row, "gstin", None),
-            tax_override=body.tax,
+            tax_override=body.tax if body.tax is not None else sum(line_taxes),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     tax = gst.tax
-    discount_val = round(body.discount, 2) if body.discount else 0.0
     total = subtotal + tax - discount_val
     issued = body.issued_date or datetime.now(timezone.utc).date()
     due = body.due_date
@@ -646,7 +648,7 @@ def create_invoice(
     )
     db.add(invoice)
     db.flush()
-    for it in body.items:
+    for it, line_tax_amount in zip(body.items, line_taxes):
         line_total = (it.quantity or 0) * (it.unit_price or 0)
         db.add(InvoiceItem(
             company_id=principal.company_id,
@@ -657,6 +659,8 @@ def create_invoice(
             total=line_total,
             hsn=(it.hsn or "").strip() or None,
             stock_item_id=it.stock_item_id,
+            tax_rate=tax_rate,
+            tax=line_tax_amount,
         ))
     for sid, qty in requested_stock.items():
         record_stock_out(db, company_id=principal.company_id, user_id=None, stock_item=stock_map[sid],

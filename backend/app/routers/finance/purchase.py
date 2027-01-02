@@ -19,6 +19,14 @@ from app.models.core.enums import InvoiceStatus
 from app.models.finance.ledger import LedgerEntry
 from app.utils.notify import send_notification, notify_role_users
 from app.services.finance.gst import compute_gst
+from app.services.finance.invoice_pay import online_payment_mode
+from app.services.finance.invoice_totals import (
+    check_discount,
+    company_tax_rate,
+    date_invoice,
+    discounted_line_taxes,
+    ensure_not_negative,
+)
 from app.services.finance.invoice_email import email_invoice
 from app.services.sales.price_books import validate_price_book_id
 from app.services.sales.product_lines import rename_stock_out, resolve_sale_lines, return_stock
@@ -185,7 +193,9 @@ def list_sales_for_approval(
     if status:
         query = query.filter(Invoice.status == status.title())
     else:
-        query = query.filter(Invoice.status.in_([InvoiceStatus.DRAFT, InvoiceStatus.PENDING, InvoiceStatus.CANCELLED]))
+        query = query.filter(Invoice.status.in_(
+            [InvoiceStatus.DRAFT, InvoiceStatus.PENDING, InvoiceStatus.OVERDUE, InvoiceStatus.CANCELLED]
+        ))
     
     total = query.count()
     invoices = query.order_by(Invoice.created_at.desc()).offset(skip).limit(limit).all()
@@ -259,8 +269,10 @@ def approve_sale(
     """Approve a sale/invoice"""
     invoice = _locked_invoice(db, current_user, sale_id, "Sale not found")
     _ensure_waiting_for_approval(invoice)
-    
+    ensure_not_negative(invoice)
+
     _assign_final_number(db, invoice)
+    date_invoice(db, invoice)
 
     invoice.status = InvoiceStatus.PENDING  # Move from Draft to Pending (sent to client)
 
@@ -414,7 +426,7 @@ def create_invoice(
     inv_number = f"DRAFT-{uuid.uuid4().hex[:8].upper()}"
     
     settings = db.query(CompanySettings).filter(CompanySettings.company_id == current_user.company_id).first()
-    tax_rate = (getattr(settings, "tax_rate", None) if settings else None) or 18.0
+    tax_rate = company_tax_rate(settings)
 
     # Purchase invoices take nothing out of stock, so a line never records a stock item.
     try:
@@ -427,17 +439,18 @@ def create_invoice(
             price_book_id=body.price_book_id,
         )
         subtotal = sum((line.line_amount for line in lines), Decimal("0"))
+        discount_amount = check_discount(body.discount, subtotal)
+        line_taxes = discounted_line_taxes([(line.line_amount, line.tax_rate) for line in lines], discount_amount)
         gst = compute_gst(
             subtotal=subtotal,
             rate_percent=tax_rate,
             seller_gstin=getattr(settings, "gst_number", None) if settings else None,
             buyer_gstin=getattr(client, "gstin", None),
-            tax_override=body.tax if body.tax is not None else sum(line.tax for line in lines),
+            tax_override=body.tax if body.tax is not None else sum(line_taxes),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     tax_amount = Decimal(str(gst.tax))
-    discount_amount = Decimal(str(body.discount))
     total = subtotal + tax_amount - discount_amount
     
     today = datetime.now(timezone.utc).date()
@@ -468,7 +481,7 @@ def create_invoice(
     db.flush()
     
     # Add line items
-    for line in lines:
+    for line, line_tax_amount in zip(lines, line_taxes):
         db.add(InvoiceItem(
             company_id=current_user.company_id,
             invoice_id=invoice.id,
@@ -479,7 +492,7 @@ def create_invoice(
             hsn=line.hsn,
             product_id=line.product_id,
             tax_rate=line.tax_rate,
-            tax=line.tax,
+            tax=line_tax_amount,
         ))
     
     db.commit()
@@ -541,6 +554,8 @@ def get_invoice_detail(
         "status": invoice.status,
         "issued": invoice.issued_date.strftime("%Y-%m-%d") if invoice.issued_date else None,
         "due": invoice.due_date.strftime("%Y-%m-%d") if invoice.due_date else None,
+        "paid_at": invoice.paid_date.strftime("%Y-%m-%d") if invoice.paid_date else None,
+        "online_payment": online_payment_mode(),
         "share_active": bool(invoice.share_token_hash),
         "share_created_at": invoice.share_created_at.isoformat() if invoice.share_created_at else None,
     }
@@ -555,6 +570,7 @@ def send_invoice(
     """Email the invoice to the client. A draft is numbered and moves to Pending only if the email goes."""
     invoice = _locked_invoice(db, current_user, invoice_id)
     _ensure_open(invoice)
+    ensure_not_negative(invoice)
     client = apply_company_scope(db.query(Client), Client, current_user).filter(Client.id == invoice.client_id).first()
 
     try:
@@ -562,6 +578,7 @@ def send_invoice(
             _assign_final_number(db, invoice)
             invoice.status = InvoiceStatus.PENDING
             invoice.issued_date = datetime.now(timezone.utc).date()
+        date_invoice(db, invoice)
         address = email_invoice(db, invoice, client)
     except HTTPException:
         db.rollback()
@@ -586,6 +603,7 @@ def mark_invoice_paid(
     _ensure_open(invoice)
     if _status(invoice) == InvoiceStatus.DRAFT.value:
         raise HTTPException(status_code=400, detail="This invoice is still a draft. Approve or send it first.")
+    ensure_not_negative(invoice)
 
     # Update invoice status
     invoice.status = InvoiceStatus.PAID

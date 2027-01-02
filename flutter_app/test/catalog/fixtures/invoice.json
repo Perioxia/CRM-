@@ -6,7 +6,7 @@
   "email": "c0@example.com",
   "address": "Baner, Pune"
  },
- "status": "Draft",
+ "status": "Pending",
  "total": 1768.82,
  "subtotal": 1499.0,
  "tax": 269.82,
@@ -23,6 +23,10 @@
  "ack_date": null,
  "issued": "2026-12-31",
  "due": "2027-01-15",
+ "irn_test": false,
+ "einvoice_mode": "live",
+ "online_payment": "live",
+ "paid_at": null,
  "share_active": false,
  "share_created_at": null,
  "items": [

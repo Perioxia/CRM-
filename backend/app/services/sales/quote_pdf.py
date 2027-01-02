@@ -7,14 +7,19 @@ from sqlalchemy.orm import Session
 from app.models.core.company_settings import CompanySettings
 from app.models.sales.client import Client
 from app.models.sales.quote import Quote, QuoteItem
+from app.services.finance.invoice_totals import company_tax_rate
 
 
 def _money(value) -> str:
     return f"INR {Decimal(str(value or 0)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}"
 
 
+# The built-in fonts draw the Windows-1252 set. Other scripts would need an embedded font.
+_ENCODING = "cp1252"
+
+
 def _escape(text: str) -> str:
-    raw = (text or "").encode("latin-1", "replace").decode("latin-1")
+    raw = (text or "").replace("₹", "Rs.").encode(_ENCODING, "replace").decode(_ENCODING)
     return raw.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
@@ -48,7 +53,7 @@ def multi_page_pdf(lines: list[str], *, lines_per_page: int = 48) -> bytes:
                 ops.append("0 -14 Td")
             ops.append(f"({_escape(line)}) Tj")
         ops.append("ET")
-        stream = "\n".join(ops).encode("latin-1", "replace")
+        stream = "\n".join(ops).encode(_ENCODING)
         content_objs.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
 
     objects: list[bytes] = [
@@ -67,7 +72,7 @@ def multi_page_pdf(lines: list[str], *, lines_per_page: int = 48) -> bytes:
             ).encode("ascii")
         )
     objects.extend(content_objs)
-    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
 
     chunks = [b"%PDF-1.4\n"]
     offsets = []
@@ -129,7 +134,7 @@ def build_quote_pdf(db: Session, quote: Quote) -> bytes:
         f"Plan                    {plan} — {interval}",
         f"Quotation Validity      {validity} days",
         f"Currency                {currency}",
-        f"GST                     {getattr(settings, 'tax_rate', 18) or 18}% applicable",
+        f"GST                     {company_tax_rate(settings):g}% applicable",
         "",
         "1. Executive Commercial Proposal",
     ])

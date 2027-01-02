@@ -3,7 +3,12 @@ import secrets
 from datetime import datetime, timezone
 
 from app.models.core.enums import QuoteStatus
-from app.services.finance.invoice_pay import invoice_is_payable
+from app.services.finance.invoice_pay import (
+    invoice_is_payable,
+    is_test_payment_url,
+    online_payment_mode,
+    usable_payment_url,
+)
 
 
 def hash_share_token(raw: str) -> str:
@@ -55,6 +60,9 @@ def _items(rows):
 
 
 def portal_invoice_dto(invoice, *, client, company) -> dict:
+    url = usable_payment_url(invoice)
+    payable = invoice_is_payable(invoice) and (url is not None or online_payment_mode() is not None)
+    test_payment = payable and (is_test_payment_url(url) if url else online_payment_mode() == "test")
     return {
         "invoice_number": invoice.invoice_number,
         "status": _status(invoice.status),
@@ -78,8 +86,9 @@ def portal_invoice_dto(invoice, *, client, company) -> dict:
         "notes": invoice.notes,
         "company_name": company.name if company else None,
         "items": _items(invoice.items),
-        "payable": invoice_is_payable(invoice),
-        "payment_url": getattr(invoice, "payment_url", None) if invoice_is_payable(invoice) else None,
+        "payable": payable,
+        "test_payment": test_payment,
+        "payment_url": url if payable else None,
     }
 
 

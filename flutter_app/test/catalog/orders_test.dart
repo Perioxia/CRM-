@@ -122,12 +122,14 @@ void main() {
     expect(find.textContaining('/p/pay/xyz'), findsOneWidget);
   });
 
-  testWidgets('a paid invoice offers no payment link', (tester) async {
-    final server = CatalogServer()
-      ..on('GET /api/invoices/1', _invoice({'status': 'Paid'}));
-    await open(tester, server, AppRole.sales, '/invoices/1');
-    expect(find.text('Payment link'), findsNothing);
-  });
+  for (final status in ['Draft', 'Paid']) {
+    testWidgets('a $status invoice offers no payment link', (tester) async {
+      final server = CatalogServer()
+        ..on('GET /api/invoices/1', _invoice({'status': status}));
+      await open(tester, server, AppRole.sales, '/invoices/1');
+      expect(find.text('Payment link'), findsNothing);
+    });
+  }
 
   testWidgets('IRN and accounting sync confirm and show refusals', (
     tester,

@@ -116,6 +116,8 @@ class InvoiceDoc {
   factory InvoiceDoc.fromSales(Map<String, dynamic> json) => InvoiceDoc._(
     json,
     irn: jsonField<String?>(json, 'irn'),
+    irnTest: jsonField<bool>(json, 'irn_test'),
+    einvoiceMode: jsonField<String?>(json, 'einvoice_mode'),
     ackNo: jsonField<Object?>(json, 'ack_no')?.toString(),
     ackDate: jsonField<String?>(json, 'ack_date'),
   );
@@ -123,28 +125,39 @@ class InvoiceDoc {
   factory InvoiceDoc.fromPurchase(Map<String, dynamic> json) =>
       InvoiceDoc._(json);
 
-  InvoiceDoc._(Map<String, dynamic> json, {this.irn, this.ackNo, this.ackDate})
-    : id = jsonField<int>(json, 'id'),
-      number = jsonField<String?>(json, 'number'),
-      status = _status(json),
-      clientName = jsonField<String?>(jsonObject(json['client']), 'name'),
-      clientEmail = jsonField<String?>(jsonObject(json['client']), 'email'),
-      clientAddress = jsonField<String?>(jsonObject(json['client']), 'address'),
-      lines = jsonList(json, 'items').map(InvoiceLine.fromJson).toList(),
-      subtotal = jsonField<num>(json, 'subtotal'),
-      tax = jsonField<num>(json, 'tax'),
-      discount = jsonField<num>(json, 'discount'),
-      cgst = jsonField<num?>(json, 'cgst'),
-      sgst = jsonField<num?>(json, 'sgst'),
-      igst = jsonField<num?>(json, 'igst'),
-      total = jsonField<num>(json, 'total'),
-      taxMode = jsonField<String?>(json, 'tax_mode'),
-      sellerGstin = jsonField<String?>(json, 'seller_gstin'),
-      buyerGstin = jsonField<String?>(json, 'buyer_gstin'),
-      placeOfSupply = jsonField<String?>(json, 'place_of_supply'),
-      issued = jsonField<String?>(json, 'issued'),
-      due = jsonField<String?>(json, 'due'),
-      shareActive = jsonField<bool>(json, 'share_active');
+  InvoiceDoc._(
+    Map<String, dynamic> json, {
+    this.irn,
+    this.irnTest = false,
+    this.einvoiceMode,
+    this.ackNo,
+    this.ackDate,
+  }) : id = jsonField<int>(json, 'id'),
+       number = jsonField<String?>(json, 'number'),
+       status = _status(json),
+       clientName = jsonField<String?>(jsonObject(json['client']), 'name'),
+       clientEmail = jsonField<String?>(jsonObject(json['client']), 'email'),
+       clientAddress = jsonField<String?>(
+         jsonObject(json['client']),
+         'address',
+       ),
+       lines = jsonList(json, 'items').map(InvoiceLine.fromJson).toList(),
+       subtotal = jsonField<num>(json, 'subtotal'),
+       tax = jsonField<num>(json, 'tax'),
+       discount = jsonField<num>(json, 'discount'),
+       cgst = jsonField<num?>(json, 'cgst'),
+       sgst = jsonField<num?>(json, 'sgst'),
+       igst = jsonField<num?>(json, 'igst'),
+       total = jsonField<num>(json, 'total'),
+       taxMode = jsonField<String?>(json, 'tax_mode'),
+       sellerGstin = jsonField<String?>(json, 'seller_gstin'),
+       buyerGstin = jsonField<String?>(json, 'buyer_gstin'),
+       placeOfSupply = jsonField<String?>(json, 'place_of_supply'),
+       issued = jsonField<String?>(json, 'issued'),
+       due = jsonField<String?>(json, 'due'),
+       paidAt = jsonField<String?>(json, 'paid_at'),
+       shareActive = jsonField<bool>(json, 'share_active'),
+       onlinePayment = jsonField<String?>(json, 'online_payment');
 
   final int id;
   final String? number;
@@ -166,8 +179,16 @@ class InvoiceDoc {
   final String? placeOfSupply;
   final String? issued;
   final String? due;
+  final String? paidAt;
   final bool shareActive;
   final String? irn;
+  final bool irnTest;
+
+  /// `live`, `test`, or null where no IRN can be generated.
+  final String? einvoiceMode;
+
+  /// `live`, `test`, or null where the customer cannot pay online.
+  final String? onlinePayment;
   final String? ackNo;
   final String? ackDate;
 
@@ -189,7 +210,7 @@ class InvoiceDoc {
 
   /// The states the server can still collect money for.
   bool get isPayable =>
-      const {'Draft', 'Pending', 'Overdue'}.contains(status) && total > 0;
+      const {'Pending', 'Overdue'}.contains(status) && total > 0;
 }
 
 /// `/api/purchase/sales/{id}`.

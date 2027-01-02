@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.core.user import User
 from app.models.ops.stock_item import StockItem
+from app.models.sales.product import Product
 from app.models.finance.ledger import LedgerEntry
 from app.utils.dependencies import get_current_user, apply_company_scope, is_platform_admin
 
@@ -277,19 +278,29 @@ def adjust_stock_item_quantity(
     return _serialize_stock(item)
 
 
+def _delete_stock_item(db: Session, current_user: User, stock_item_id: int) -> dict:
+    item = apply_company_scope(db.query(StockItem), StockItem, current_user).filter(StockItem.id == stock_item_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Stock item not found")
+    linked = db.query(Product).filter(Product.stock_item_id == item.id, Product.company_id == item.company_id).first()
+    if linked:
+        raise HTTPException(
+            status_code=400,
+            detail=f'The product "{linked.name}" uses this stock item. Delete that product first.',
+        )
+
+    db.delete(item)
+    db.commit()
+    return {"detail": "Stock item deleted successfully", "id": stock_item_id}
+
+
 @router.delete("/{stock_item_id}")
 def delete_stock_item(
     stock_item_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_inventory_manage_user),
 ):
-    item = apply_company_scope(db.query(StockItem), StockItem, current_user).filter(StockItem.id == stock_item_id).first()
-    if not item:
-        raise HTTPException(status_code=404, detail="Stock item not found")
-
-    db.delete(item)
-    db.commit()
-    return {"detail": "Stock item deleted successfully", "id": stock_item_id}
+    return _delete_stock_item(db, current_user, stock_item_id)
 
 
 @router.post("/{stock_item_id}/delete")
@@ -302,10 +313,4 @@ def delete_stock_item_via_post(
     Some hosting/proxy layers block non-GET/POST verbs (e.g. DELETE) and return 405.
     This endpoint is a compatibility alias for the same delete behavior.
     """
-    item = apply_company_scope(db.query(StockItem), StockItem, current_user).filter(StockItem.id == stock_item_id).first()
-    if not item:
-        raise HTTPException(status_code=404, detail="Stock item not found")
-
-    db.delete(item)
-    db.commit()
-    return {"detail": "Stock item deleted successfully", "id": stock_item_id}
+    return _delete_stock_item(db, current_user, stock_item_id)

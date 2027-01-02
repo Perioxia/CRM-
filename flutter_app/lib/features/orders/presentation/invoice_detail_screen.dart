@@ -115,7 +115,7 @@ class InvoiceFacts extends StatelessWidget {
           ('Seller GSTIN', invoice.sellerGstin),
           ('Buyer GSTIN', invoice.buyerGstin),
           ('Place of supply', invoice.placeOfSupply),
-          ('IRN', invoice.irn),
+          (invoice.irnTest ? 'Test IRN (not registered)' : 'IRN', invoice.irn),
           ('Ack No', invoice.ackNo),
         ])
           if (value != null && value.isNotEmpty) InfoRow(label, value),
@@ -143,8 +143,7 @@ class PaymentTimeline extends StatelessWidget {
       if (invoice.issued != null) ('Invoice Created', invoice.issued, true),
       if (sent) ('Invoice Sent', invoice.issued, true),
       if (invoice.due != null) ('Payment Due', invoice.due, paid),
-      // The server does not send the day it was paid.
-      ('Payment Received', null, paid),
+      ('Payment Received', invoice.paidAt, paid),
     ];
     return SectionCard(
       title: 'Payment Timeline',
@@ -236,8 +235,13 @@ class _Compliance extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final accounting = ref.watch(_accountingProvider(invoice.id));
+    final generateLabel = invoice.einvoiceMode == 'test'
+        ? 'Generate test IRN'
+        : 'Generate IRN';
     final canGenerate =
-        invoice.irn == null &&
+        invoice.einvoiceMode != null &&
+        (invoice.irn == null ||
+            (invoice.irnTest && invoice.einvoiceMode == 'live')) &&
         invoice.sellerGstin != null &&
         invoice.buyerGstin != null;
     return WriteBuilder(
@@ -279,7 +283,7 @@ class _Compliance extends ConsumerWidget {
                     onPressed: enabled
                         ? () => _generateIrn(context, ref, run)
                         : null,
-                    child: Text(context.t('Generate IRN')),
+                    child: Text(context.t(generateLabel)),
                   ),
               ],
             ),

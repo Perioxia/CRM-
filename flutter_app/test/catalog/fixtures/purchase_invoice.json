@@ -29,6 +29,8 @@
  "status": "Draft",
  "issued": "2026-12-31",
  "due": "2027-01-15",
+ "online_payment": "live",
+ "paid_at": null,
  "share_active": false,
  "share_created_at": null
 }

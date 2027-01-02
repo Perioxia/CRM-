@@ -78,3 +78,17 @@ def test_no_link_when_nothing_is_due(client, db, shop, status):
     db.commit()
     response = _link(client, shop, "rep")
     assert response.status_code == 400, response.text
+
+
+def test_a_draft_has_no_payment_link_and_cannot_be_paid(client, db, shop):
+    link = _link(client, shop, "rep").json()["payment_url"]
+    db.query(Invoice).filter(Invoice.id == shop["invoice_id"]).update({"status": InvoiceStatus.DRAFT})
+    db.commit()
+    assert _link(client, shop, "rep").status_code == 400
+    share = client.post(f"/api/invoices/{shop['invoice_id']}/share").json()["token"]
+    page = client.get(f"/api/portal/invoices/{share}").json()
+    assert page["payable"] is False and page["payment_url"] is None
+    assert client.post(f"/api/portal/invoices/{share}/pay").status_code == 400
+    assert client.post(f"/api/portal/pay-stub/{link.rsplit('/', 1)[-1]}").status_code == 400
+    db.expire_all()
+    assert db.query(Invoice).one().status == InvoiceStatus.DRAFT

@@ -6,7 +6,7 @@ from app.models.core.company import Company
 from app.models.finance.invoice import Invoice
 from app.models.sales.client import Client
 from app.models.sales.quote import Quote
-from app.services.finance.invoice_pay import complete_stub_pay, ensure_payment_url
+from app.services.finance.invoice_pay import complete_stub_pay, ensure_payment_url, ensure_test_payments_allowed
 from app.services.portal.share_links import hash_share_token, portal_invoice_dto, portal_quote_dto
 from app.services.sales.quote_lifecycle import accept_quote, reject_quote
 from app.utils.rate_limit import portal_limiter
@@ -72,6 +72,14 @@ def public_pay_invoice(token: str, request: Request, db: Session = Depends(get_d
     invoice = _portal_invoice(db, token)
     url = ensure_payment_url(db, invoice)
     return {"payment_url": url}
+
+
+@router.get("/pay-stub/{pay_token}")
+def public_stub_pay_available(pay_token: str, request: Request):
+    """Lets the test-payment page hide its button where test payments are off."""
+    portal_limiter.check(request, "portal", max_attempts=60, window_seconds=60)
+    ensure_test_payments_allowed()
+    return {"available": True}
 
 
 @router.post("/pay-stub/{pay_token}")

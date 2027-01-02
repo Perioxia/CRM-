@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import api from '../../services/api';
 import InvoiceGstSummary from './InvoiceGstSummary';
+import { useT } from '../../contexts/LocaleContext';
 import ShareLinkControls from '../portal/ShareLinkControls';
 import {
     ArrowLeft,
@@ -21,6 +22,7 @@ import {
 export default function InvoiceDetailPage() {
     const router = useRouter();
     const params = useParams();
+    const t = useT();
     const [loading, setLoading] = useState(true);
     const [invoice, setInvoice] = useState(null);
     const [accounting, setAccounting] = useState(null);
@@ -37,7 +39,7 @@ export default function InvoiceDetailPage() {
         if (st === 'Pending' || st === 'Overdue' || st === 'Paid')
             timeline.push({ date: d.issued, event: 'Invoice Sent', status: 'complete' });
         if (d.due) timeline.push({ date: d.due, event: 'Payment Due', status: st === 'Paid' ? 'complete' : 'pending' });
-        if (st === 'Paid') timeline.push({ date: d.due, event: 'Payment Received', status: 'complete' });
+        if (st === 'Paid') timeline.push({ date: d.paid_at, event: 'Payment Received', status: 'complete' });
         else timeline.push({ date: null, event: 'Payment Received', status: 'upcoming' });
 
         return {
@@ -46,6 +48,8 @@ export default function InvoiceDetailPage() {
             share_active: d.share_active,
             status: st,
             irn: d.irn || '',
+            irnTest: Boolean(d.irn_test),
+            einvoiceMode: d.einvoice_mode,
             ackNo: d.ack_no || '',
             client: {
                 name: d.client?.name || 'Unknown',
@@ -214,14 +218,15 @@ export default function InvoiceDetailPage() {
                             <FileDown size={14} />
                             Download PDF
                         </button>
-                        {invoice.sellerGstin && invoice.buyerGstin && !invoice.irn && (
+                        {invoice.sellerGstin && invoice.buyerGstin && invoice.einvoiceMode &&
+                            (!invoice.irn || (invoice.irnTest && invoice.einvoiceMode === 'live')) && (
                             <button
                                 type="button"
                                 onClick={generateIrn}
                                 disabled={busy}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
                             >
-                                Generate IRN
+                                {invoice.einvoiceMode === 'test' ? t('Generate test IRN') : t('Generate IRN')}
                             </button>
                         )}
                         <button
@@ -300,7 +305,7 @@ export default function InvoiceDetailPage() {
                                         </div>
                                         <div>
                                             <div className="text-[13px] font-medium text-slate-800 dark:text-slate-200">{step.event}</div>
-                                            <div className="text-[12px] text-slate-500">{step.date || 'Pending'}</div>
+                                            <div className="text-[12px] text-slate-500">{step.date || (step.status === 'complete' ? 'Done' : 'Pending')}</div>
                                         </div>
                                     </div>
                                 ))}
@@ -380,7 +385,7 @@ export default function InvoiceDetailPage() {
                             )}
                             {invoice.irn && (
                                 <div className="flex justify-between gap-3">
-                                    <span className="text-slate-500 shrink-0">IRN</span>
+                                    <span className="text-slate-500 shrink-0">{invoice.irnTest ? t('Test IRN (not registered)') : 'IRN'}</span>
                                     <span className="text-slate-800 dark:text-slate-200 font-mono text-right break-all">{invoice.irn}</span>
                                 </div>
                             )}

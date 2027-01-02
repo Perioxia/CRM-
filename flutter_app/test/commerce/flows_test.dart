@@ -114,9 +114,9 @@ void main() {
     await tapOn(tester, find.text('Choose stock item'));
     await tapOn(tester, find.widgetWithText(ListTile, 'Copper pipe 3m'));
     await type(tester, 'Qty', '4');
-    expect(find.text('₹5,800'), findsOneWidget);
-    expect(find.text('₹1,044'), findsOneWidget);
-    expect(find.text('₹6,844'), findsOneWidget);
+    expect(find.text('₹5,800.00'), findsOneWidget);
+    expect(find.text('₹1,044.00'), findsOneWidget);
+    expect(find.text('₹6,844.00'), findsOneWidget);
 
     await tapOn(tester, find.widgetWithText(FilledButton, 'Create Order'));
     expect(

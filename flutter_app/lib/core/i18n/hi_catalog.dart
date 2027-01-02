@@ -64,6 +64,7 @@ const hiCatalog = <String, String>{
   'Filter by date': 'तारीख से फ़िल्टर करें',
   'Generate IRN': 'IRN बनाएँ',
   'Generate IRN?': 'IRN बनाएँ?',
+  'Payment link (test)': 'भुगतान लिंक (टेस्ट)',
   'Goods': 'माल',
   'HSN / SAC': 'HSN / SAC',
   'IGST': 'IGST',

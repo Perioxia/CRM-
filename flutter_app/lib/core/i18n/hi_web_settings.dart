@@ -196,11 +196,12 @@ const hiWebSettings = <String, String>{
   'Integrations using "{name}" stop working immediately.':
       '"{name}" इस्तेमाल करने वाले इंटीग्रेशन तुरंत बंद हो जाएँगे।',
   'Key revoked': 'कुंजी रद्द हुई',
-  'NIC/IRP or GSP credentials. Without them, Generate IRN stays on the local stub.': 'NIC/IRP या GSP क्रेडेंशियल। इनके बिना IRN बनाना स्थानीय स्टब पर रहता है।',
+  'NIC/IRP or GSP credentials. Without them, no IRN can be generated in production.':
+      'NIC/IRP या GSP क्रेडेंशियल। इनके बिना प्रोडक्शन में IRN नहीं बन सकता।',
   'Seller GSTIN: {gstin}': 'विक्रेता GSTIN: {gstin}',
   'Save e-invoice credentials?': 'ई-इनवॉइस क्रेडेंशियल सहेजें?',
-  'Without a base URL, Generate IRN uses the local stub.':
-      'बेस URL के बिना IRN स्थानीय स्टब से बनता है।',
+  'Without a base URL, no IRN can be generated in production.':
+      'बेस URL के बिना प्रोडक्शन में IRN नहीं बन सकता।',
   'Invoices will be registered through {url}.':
       'इनवॉइस {url} के ज़रिए पंजीकृत होंगे।',
   'Base URL': 'बेस URL',
