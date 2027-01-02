@@ -11,8 +11,10 @@ import {
     ArrowRight,
     Users
 } from 'lucide-react';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function AdminHierarchyPage() {
+  const tr = useT();
     const [loading, setLoading] = useState(true);
     const [hierarchy, setHierarchy] = useState([]);
     const [expandedTeams, setExpandedTeams] = useState({});
@@ -69,7 +71,7 @@ export default function AdminHierarchyPage() {
             setSelectedMember(null);
         } catch (err) {
             console.error('Reassignment failed', err);
-            alert(err.response?.data?.detail || 'Failed to reassign');
+            alert(err.response?.data?.detail || tr("Failed to reassign"));
         }
     };
 
@@ -87,32 +89,30 @@ export default function AdminHierarchyPage() {
             {/* Header */}
             <div>
                 <h1 className="text-[28px] font-semibold tracking-tight text-slate-900 dark:text-white leading-tight flex items-center gap-3">
-                    <GitBranch className="text-indigo-500" size={28} />
-                    Organization Hierarchy
-                </h1>
-                <p className="text-[15px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">View and adjust reporting structure.</p>
+                    <GitBranch className="text-indigo-500" size={28} />{tr("Organization Hierarchy")}</h1>
+                <p className="text-[15px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">{tr("View and adjust reporting structure.")}</p>
             </div>
 
             {/* Summary Stats */}
             <div className="flex gap-6">
                 <div className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
                     <Users size={16} className="text-indigo-500" />
-                    <span className="text-[13px] font-medium text-slate-700 dark:text-slate-300">{hierarchy.length} Teams</span>
+                    <span className="text-[13px] font-medium text-slate-700 dark:text-slate-300">{hierarchy.length}{' '}{tr("Teams")}</span>
                 </div>
                 <div className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
                     <Shield size={16} className="text-purple-500" />
-                    <span className="text-[13px] font-medium text-slate-700 dark:text-slate-300">{totalManagers} Managers</span>
+                    <span className="text-[13px] font-medium text-slate-700 dark:text-slate-300">{totalManagers}{' '}{tr("Managers")}</span>
                 </div>
                 <div className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
                     <User size={16} className="text-blue-500" />
-                    <span className="text-[13px] font-medium text-slate-700 dark:text-slate-300">{totalMembers} Sales Executives</span>
+                    <span className="text-[13px] font-medium text-slate-700 dark:text-slate-300">{totalMembers}{' '}{tr("Sales Executives")}</span>
                 </div>
             </div>
 
             {/* Hierarchy Tree */}
             <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
                 <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700/50">
-                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Team Structure</h3>
+                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">{tr("Team Structure")}</h3>
                 </div>
                 <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
                     {hierarchy.map((team) => (
@@ -130,11 +130,11 @@ export default function AdminHierarchyPage() {
                                 </div>
                                 <div className="flex-1">
                                     <div className="text-[14px] font-semibold text-slate-800 dark:text-white">{team.name}</div>
-                                    <div className="text-[11px] text-slate-400">{team.members.length} members</div>
+                                    <div className="text-[11px] text-slate-400">{team.members.length}{' '}{tr("members")}</div>
                                 </div>
                                 <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
                                     <Shield size={14} className="text-purple-600 dark:text-purple-400" />
-                                    <span className="text-[12px] font-medium text-purple-700 dark:text-purple-400">{team.manager ? team.manager.name : 'Unassigned'}</span>
+                                    <span className="text-[12px] font-medium text-purple-700 dark:text-purple-400">{team.manager ? team.manager.name : tr("Unassigned")}</span>
                                 </div>
                             </div>
 
@@ -153,20 +153,18 @@ export default function AdminHierarchyPage() {
                                                 </div>
                                                 <div>
                                                     <div className="text-[13px] font-medium text-slate-700 dark:text-slate-300">{member.name || member.full_name}</div>
-                                                    <div className="text-[10px] text-slate-400 font-mono">EMP{String(member.user_id || member.id).padStart(3, '0')}</div>
+                                                    <div className="text-[10px] text-slate-400 font-mono">{tr("EMP")}{String(member.user_id || member.id).padStart(3, '0')}</div>
                                                 </div>
                                             </div>
                                             <button
                                                 onClick={(e) => { e.stopPropagation(); handleReassign(member, team.name); }}
                                                 className="opacity-0 group-hover:opacity-100 flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 transition-opacity"
                                             >
-                                                <ArrowRight size={12} />
-                                                Reassign
-                                            </button>
+                                                <ArrowRight size={12} />{tr("Reassign")}</button>
                                         </div>
                                     ))}
                                     {team.members.length === 0 && (
-                                        <div className="pl-20 pr-5 py-4 text-[12px] text-slate-400 italic">No members</div>
+                                        <div className="pl-20 pr-5 py-4 text-[12px] text-slate-400 italic">{tr("No members")}</div>
                                     )}
                                 </div>
                             )}
@@ -180,33 +178,32 @@ export default function AdminHierarchyPage() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center">
                     <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowReassignModal(false)}></div>
                     <div className="relative bg-white dark:bg-slate-900 rounded-xl shadow-xl p-6 w-full max-w-md">
-                        <h3 className="text-[18px] font-semibold text-slate-900 dark:text-white mb-2">Reassign Member</h3>
-                        <p className="text-[14px] text-slate-600 dark:text-slate-400 mb-4">
-                            Move <strong>{selectedMember.name}</strong> from {selectedMember.currentTeam}
+                        <h3 className="text-[18px] font-semibold text-slate-900 dark:text-white mb-2">{tr("Reassign Member")}</h3>
+                        <p className="text-[14px] text-slate-600 dark:text-slate-400 mb-4">{tr("Move")}{' '}<strong>{selectedMember.name}</strong>{' '}{tr("from")}{' '}{selectedMember.currentTeam}
                         </p>
 
                         <div className="space-y-4 mb-6">
                             <div>
-                                <label className="block text-[12px] font-medium text-slate-500 mb-1">Target Team</label>
+                                <label className="block text-[12px] font-medium text-slate-500 mb-1">{tr("Target Team")}</label>
                                 <select
                                     value={targetTeam}
                                     onChange={(e) => setTargetTeam(e.target.value)}
                                     className="w-full px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg text-[14px] bg-white dark:bg-slate-800"
                                 >
-                                    <option value="">Select team...</option>
+                                    <option value="">{tr("Select team...")}</option>
                                     {hierarchy.filter(t => t.name !== selectedMember.currentTeam).map(t => (
                                         <option key={t.id} value={t.id}>{t.name}</option>
                                     ))}
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-[12px] font-medium text-slate-500 mb-1">New Manager</label>
+                                <label className="block text-[12px] font-medium text-slate-500 mb-1">{tr("New Manager")}</label>
                                 <select
                                     value={targetManager}
                                     onChange={(e) => setTargetManager(e.target.value)}
                                     className="w-full px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg text-[14px] bg-white dark:bg-slate-800"
                                 >
-                                    <option value="">Select manager...</option>
+                                    <option value="">{tr("Select manager...")}</option>
                                     {hierarchy.filter(t => t.manager).map(t => (
                                         <option key={t.manager.id} value={t.manager.id}>{t.manager.name}</option>
                                     ))}
@@ -218,16 +215,12 @@ export default function AdminHierarchyPage() {
                             <button
                                 onClick={() => setShowReassignModal(false)}
                                 className="flex-1 px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg font-medium"
-                            >
-                                Cancel
-                            </button>
+                            >{tr("Cancel")}</button>
                             <button
                                 onClick={confirmReassign}
                                 disabled={!targetTeam}
                                 className="flex-1 px-4 py-2.5 bg-indigo-500 text-white rounded-lg font-medium disabled:opacity-50"
-                            >
-                                Reassign
-                            </button>
+                            >{tr("Reassign")}</button>
                         </div>
                     </div>
                 </div>

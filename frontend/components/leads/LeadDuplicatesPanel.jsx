@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function LeadDuplicatesPanel({ leadId, onMerged }) {
+  const t = useT();
   const [items, setItems] = useState([]);
   const [merging, setMerging] = useState(null);
   const [error, setError] = useState(null);
@@ -18,7 +20,7 @@ export default function LeadDuplicatesPanel({ leadId, onMerged }) {
   if (items.length === 0) return null;
 
   const merge = async (sourceId) => {
-    if (!window.confirm('Merge this duplicate into the current lead? Notes and tasks move here; the other lead goes to Trash.')) {
+    if (!window.confirm(t("Merge this duplicate into the current lead? Notes and tasks move here; the other lead goes to Trash."))) {
       return;
     }
     setMerging(sourceId);
@@ -28,7 +30,7 @@ export default function LeadDuplicatesPanel({ leadId, onMerged }) {
       setItems(items.filter((i) => i.id !== sourceId));
       if (onMerged) await onMerged();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Merge failed');
+      setError(err.response?.data?.detail || t("Merge failed"));
     } finally {
       setMerging(null);
     }
@@ -36,9 +38,7 @@ export default function LeadDuplicatesPanel({ leadId, onMerged }) {
 
   return (
     <div className="bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800 p-5">
-      <h2 className="text-xs font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wide mb-3">
-        Possible duplicates
-      </h2>
+      <h2 className="text-xs font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wide mb-3">{t("Possible duplicates")}</h2>
       {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
       <ul className="space-y-2">
         {items.map((row) => (
@@ -52,7 +52,7 @@ export default function LeadDuplicatesPanel({ leadId, onMerged }) {
               onClick={() => merge(row.id)}
               className="shrink-0 px-3 py-1 text-xs font-medium bg-amber-700 text-white rounded-lg disabled:opacity-50"
             >
-              {merging === row.id ? 'Merging…' : 'Merge into this lead'}
+              {merging === row.id ? t("Merging…") : t("Merge into this lead")}
             </button>
           </li>
         ))}

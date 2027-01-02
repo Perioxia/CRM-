@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell, Check, CheckCheck, ExternalLink } from 'lucide-react';
 import api from '../services/api';
+import { useT } from '../contexts/LocaleContext';
 
 const TYPE_STYLES = {
     info: 'bg-blue-500',
@@ -13,6 +14,7 @@ const TYPE_STYLES = {
 };
 
 export default function NotificationDropdown() {
+  const tr = useT();
     const [open, setOpen] = useState(false);
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
@@ -112,15 +114,13 @@ export default function NotificationDropdown() {
                 <div className="absolute right-0 mt-2 w-80 bg-surface border border-border rounded-lg shadow-lg z-50">
                     {/* Header */}
                     <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-                        <h3 className="text-sm font-bold text-primary">Notifications</h3>
+                        <h3 className="text-sm font-bold text-primary">{tr("Notifications")}</h3>
                         {unreadCount > 0 && (
                             <button
                                 onClick={markAllRead}
                                 className="text-[11px] font-semibold text-accent hover:underline flex items-center gap-1"
                             >
-                                <CheckCheck size={12} />
-                                Mark all read
-                            </button>
+                                <CheckCheck size={12} />{tr("Mark all read")}</button>
                         )}
                     </div>
 
@@ -129,7 +129,7 @@ export default function NotificationDropdown() {
                         {notifications.length === 0 ? (
                             <div className="p-8 text-center">
                                 <Bell size={24} className="mx-auto text-muted mb-2 opacity-40" />
-                                <p className="text-sm text-muted">No notifications yet</p>
+                                <p className="text-sm text-muted">{tr("No notifications yet")}</p>
                             </div>
                         ) : (
                             notifications.map(n => (

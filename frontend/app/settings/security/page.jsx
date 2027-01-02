@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ShieldCheck, ShieldAlert, Copy, Download, KeyRound, AlertTriangle } from 'lucide-react';
 import { twoFactor } from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function formatSecret(secret) {
   if (!secret) return '';
@@ -11,6 +12,7 @@ function formatSecret(secret) {
 }
 
 function SecurityInner() {
+  const t = useT();
   const searchParams = useSearchParams();
   const router = useRouter();
   const setupToken = searchParams.get('setup_token') || undefined;
@@ -46,7 +48,7 @@ function SecurityInner() {
       const data = await twoFactor.status();
       setStatus(data);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not load two-factor status.');
+      setError(err.response?.data?.detail || t("Could not load two-factor status."));
     } finally {
       setLoading(false);
     }
@@ -165,10 +167,8 @@ function SecurityInner() {
     <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Two-factor authentication</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Add an authenticator app as a second sign-in step.
-          </p>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("Two-factor authentication")}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("Add an authenticator app as a second sign-in step.")}</p>
         </div>
       </div>
 
@@ -176,15 +176,13 @@ function SecurityInner() {
         {forced && (
           <div className="p-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 flex items-start gap-3">
             <AlertTriangle size={16} className="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-            <p className="text-sm text-amber-800 dark:text-amber-200">
-              Your company requires two-factor authentication for all members. Set it up below to continue.
-            </p>
+            <p className="text-sm text-amber-800 dark:text-amber-200">{t("Your company requires two-factor authentication for all members. Set it up below to continue.")}</p>
           </div>
         )}
 
         {loading && (
           <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading two-factor status…</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{t("Loading two-factor status…")}</p>
           </div>
         )}
 
@@ -195,9 +193,7 @@ function SecurityInner() {
               type="button"
               onClick={fetchStatus}
               className="mt-3 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
-            >
-              Retry
-            </button>
+            >{t("Retry")}</button>
           </div>
         )}
 
@@ -219,10 +215,8 @@ function SecurityInner() {
                 <ShieldAlert size={14} className="text-slate-500" />
               </div>
               <div className="flex-1">
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Two-factor authentication is off</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Turn it on to protect your account with a code from an authenticator app.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Two-factor authentication is off")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t("Turn it on to protect your account with a code from an authenticator app.")}</div>
               </div>
             </div>
 
@@ -233,32 +227,26 @@ function SecurityInner() {
                 disabled={enrolling}
                 className="mt-4 px-4 py-2 bg-slate-900 dark:bg-slate-700 text-white rounded-lg text-sm font-medium hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors disabled:opacity-50"
               >
-                {enrolling ? 'Starting…' : 'Enable 2FA'}
+                {enrolling ? t("Starting…") : t("Enable 2FA")}
               </button>
             ) : (
               <div className="mt-5 space-y-4 border-t border-slate-200 dark:border-slate-700 pt-5">
                 <div>
-                  <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                    1. Enter this key in your authenticator app (Google Authenticator, Authy, etc.)
-                  </p>
+                  <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("1. Enter this key in your authenticator app (Google Authenticator, Authy, etc.)")}</p>
                   <div className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-sm tracking-wider text-slate-900 dark:text-white select-all">
                     {formatSecret(enrollment.secret)}
                   </div>
                 </div>
 
                 <div>
-                  <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                    Or use the setup URI if your app supports importing one:
-                  </p>
+                  <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Or use the setup URI if your app supports importing one:")}</p>
                   <code className="block px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 break-all select-all">
                     {enrollment.otpauth_uri}
                   </code>
                 </div>
 
                 <form onSubmit={handleConfirm} className="space-y-2">
-                  <label htmlFor="confirmCode" className="block text-xs font-medium text-slate-600 dark:text-slate-400">
-                    2. Enter the 6-digit verification code
-                  </label>
+                  <label htmlFor="confirmCode" className="block text-xs font-medium text-slate-600 dark:text-slate-400">{t("2. Enter the 6-digit verification code")}</label>
                   <div className="flex gap-2">
                     <input
                       id="confirmCode"
@@ -277,7 +265,7 @@ function SecurityInner() {
                       disabled={confirming}
                       className="px-4 py-2 bg-slate-900 dark:bg-slate-700 text-white rounded-lg text-sm font-medium hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors disabled:opacity-50"
                     >
-                      {confirming ? 'Verifying…' : 'Verify & activate'}
+                      {confirming ? t("Verifying…") : t("Verify & activate")}
                     </button>
                   </div>
                   {enrollError && <p className="text-xs text-rose-600 dark:text-rose-400">{enrollError}</p>}
@@ -295,10 +283,9 @@ function SecurityInner() {
                 <ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Two-factor authentication is on</div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Two-factor authentication is on")}</div>
                 <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {status.recovery_codes_remaining} recovery code{status.recovery_codes_remaining === 1 ? '' : 's'} remaining.
-                </div>
+                  {status.recovery_codes_remaining}{' '}{t("recovery code")}{status.recovery_codes_remaining === 1 ? '' : 's'}{' '}{t("remaining.")}</div>
               </div>
             </div>
 
@@ -310,24 +297,20 @@ function SecurityInner() {
               <div>
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">Regenerate recovery codes</div>
-                    <div className="text-xs text-slate-500">Invalidates your existing codes and issues 10 new ones.</div>
+                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">{t("Regenerate recovery codes")}</div>
+                    <div className="text-xs text-slate-500">{t("Invalidates your existing codes and issues 10 new ones.")}</div>
                   </div>
                   <button
                     type="button"
                     onClick={() => { setShowRegenPrompt((v) => !v); setActionError(''); }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
                   >
-                    <KeyRound size={12} />
-                    Regenerate
-                  </button>
+                    <KeyRound size={12} />{t("Regenerate")}</button>
                 </div>
                 {showRegenPrompt && (
                   <form onSubmit={handleRegenerate} className="mt-3 flex items-end gap-2">
                     <div className="flex-1">
-                      <label htmlFor="regenPassword" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                        Confirm your password
-                      </label>
+                      <label htmlFor="regenPassword" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Confirm your password")}</label>
                       <input
                         id="regenPassword"
                         name="regenPassword"
@@ -343,7 +326,7 @@ function SecurityInner() {
                       disabled={regenLoading || !regenPassword}
                       className="px-4 py-2 bg-slate-900 dark:bg-slate-700 text-white rounded-lg text-sm font-medium hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors disabled:opacity-50"
                     >
-                      {regenLoading ? 'Working…' : 'Confirm'}
+                      {regenLoading ? t("Working…") : t("Confirm")}
                     </button>
                   </form>
                 )}
@@ -352,23 +335,19 @@ function SecurityInner() {
               <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">Disable 2FA</div>
-                    <div className="text-xs text-slate-500">Removes the second sign-in step from your account.</div>
+                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">{t("Disable 2FA")}</div>
+                    <div className="text-xs text-slate-500">{t("Removes the second sign-in step from your account.")}</div>
                   </div>
                   <button
                     type="button"
                     onClick={() => { setShowDisablePrompt((v) => !v); setActionError(''); }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-900/20"
-                  >
-                    Disable 2FA
-                  </button>
+                  >{t("Disable 2FA")}</button>
                 </div>
                 {showDisablePrompt && (
                   <form onSubmit={handleDisable} className="mt-3 flex items-end gap-2">
                     <div className="flex-1">
-                      <label htmlFor="disablePassword" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                        Confirm your password
-                      </label>
+                      <label htmlFor="disablePassword" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Confirm your password")}</label>
                       <input
                         id="disablePassword"
                         name="disablePassword"
@@ -384,7 +363,7 @@ function SecurityInner() {
                       disabled={disableLoading || !disablePassword}
                       className="px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 transition-colors disabled:opacity-50"
                     >
-                      {disableLoading ? 'Working…' : 'Confirm'}
+                      {disableLoading ? t("Working…") : t("Confirm")}
                     </button>
                   </form>
                 )}
@@ -398,10 +377,11 @@ function SecurityInner() {
 }
 
 export default function SecuritySettingsPage() {
+  const t = useT();
   return (
     <Suspense fallback={
       <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10 flex items-center justify-center py-20">
-        <p className="text-sm text-slate-500 dark:text-slate-400">Loading…</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t("Loading…")}</p>
       </div>
     }>
       <SecurityInner />
@@ -410,12 +390,11 @@ export default function SecuritySettingsPage() {
 }
 
 function RecoveryCodesCard({ codes, copied, onCopy, onDownload, onAcknowledge, acknowledgeLabel = "I've saved these codes" }) {
+  const t = useT();
   return (
     <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-      <div className="text-sm font-semibold text-slate-900 dark:text-white">Save your recovery codes</div>
-      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-        Each code can be used once to sign in if you lose access to your authenticator app. Store them somewhere safe.
-      </p>
+      <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Save your recovery codes")}</div>
+      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t("Each code can be used once to sign in if you lose access to your authenticator app. Store them somewhere safe.")}</p>
 
       <ul className="mt-4 grid grid-cols-2 gap-2 font-mono text-sm">
         {codes.map((code) => (
@@ -432,16 +411,14 @@ function RecoveryCodesCard({ codes, copied, onCopy, onDownload, onAcknowledge, a
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
         >
           <Copy size={12} />
-          {copied ? 'Copied' : 'Copy codes'}
+          {copied ? t("Copied") : t("Copy codes")}
         </button>
         <button
           type="button"
           onClick={onDownload}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
         >
-          <Download size={12} />
-          Download as .txt
-        </button>
+          <Download size={12} />{t("Download as .txt")}</button>
       </div>
 
       <button

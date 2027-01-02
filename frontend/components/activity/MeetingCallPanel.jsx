@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, Loader2, Phone } from 'lucide-react';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 function toLocalInput(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -18,6 +19,7 @@ function localInputToIso(value) {
 }
 
 export default function MeetingCallPanel({ parentType, parentId, onChanged, hideHistory }) {
+  const t = useT();
   const parentKey = `${parentType}_id`;
   const [meetings, setMeetings] = useState([]);
   const [calls, setCalls] = useState([]);
@@ -55,7 +57,7 @@ export default function MeetingCallPanel({ parentType, parentId, onChanged, hide
       setCalls(cRes.data.items || []);
     } catch (err) {
       const detail = err.response?.data?.detail;
-      setError(typeof detail === 'string' ? detail : 'Unable to load meetings and calls');
+      setError(typeof detail === 'string' ? detail : t("Unable to load meetings and calls"));
     } finally {
       setLoading(false);
     }
@@ -78,7 +80,7 @@ export default function MeetingCallPanel({ parentType, parentId, onChanged, hide
     try {
       const startsIso = localInputToIso(startsAt);
       if (!startsIso) {
-        setError('Enter a valid meeting start time');
+        setError(t("Enter a valid meeting start time"));
         return;
       }
       await api.post('/meetings', {
@@ -93,7 +95,7 @@ export default function MeetingCallPanel({ parentType, parentId, onChanged, hide
       await refresh();
     } catch (err) {
       const detail = err.response?.data?.detail;
-      setError(typeof detail === 'string' ? detail : 'Could not schedule meeting');
+      setError(typeof detail === 'string' ? detail : t("Could not schedule meeting"));
     } finally {
       setSaving(false);
     }
@@ -120,7 +122,7 @@ export default function MeetingCallPanel({ parentType, parentId, onChanged, hide
       await refresh();
     } catch (err) {
       const detail = err.response?.data?.detail;
-      setError(typeof detail === 'string' ? detail : 'Could not log call');
+      setError(typeof detail === 'string' ? detail : t("Could not log call"));
     } finally {
       setSaving(false);
     }
@@ -131,58 +133,57 @@ export default function MeetingCallPanel({ parentType, parentId, onChanged, hide
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 space-y-5">
-      <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">Meetings & calls</h2>
+      <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t("Meetings & calls")}</h2>
 
       {!hideHistory && loading && (
         <p className="text-xs text-slate-400 flex items-center gap-2">
-          <Loader2 size={12} className="animate-spin" /> Loading activity…
-        </p>
+          <Loader2 size={12} className="animate-spin" />{' '}{t("Loading activity…")}</p>
       )}
 
-      {error && <p className="text-xs text-red-600">{typeof error === 'string' ? error : 'Something went wrong'}</p>}
+      {error && <p className="text-xs text-red-600">{typeof error === 'string' ? error : t("Something went wrong")}</p>}
 
       <form onSubmit={handleCall} className="space-y-2">
-        <p className="text-[10px] font-bold text-slate-400 uppercase">Log call</p>
+        <p className="text-[10px] font-bold text-slate-400 uppercase">{t("Log call")}</p>
         <label className="block">
-          <span className="sr-only">Direction</span>
+          <span className="sr-only">{t("Direction")}</span>
           <select
             value={direction}
             onChange={(e) => setDirection(e.target.value)}
             className={inputClass}
           >
-            <option value="outbound">Outbound</option>
-            <option value="inbound">Inbound</option>
+            <option value="outbound">{t("Outbound")}</option>
+            <option value="inbound">{t("Inbound")}</option>
           </select>
         </label>
         <label className="block">
-          <span className="sr-only">Duration in seconds</span>
+          <span className="sr-only">{t("Duration in seconds")}</span>
           <input
             type="number"
             min="0"
             value={duration}
             onChange={(e) => setDuration(e.target.value)}
-            placeholder="Duration (seconds)"
+            placeholder={t("Duration (seconds)")}
             className={inputClass}
           />
         </label>
         <label className="block">
-          <span className="sr-only">Outcome</span>
+          <span className="sr-only">{t("Outcome")}</span>
           <input
             type="text"
             maxLength={255}
             value={outcome}
             onChange={(e) => setOutcome(e.target.value)}
-            placeholder="Outcome"
+            placeholder={t("Outcome")}
             className={inputClass}
           />
         </label>
         <label className="block">
-          <span className="sr-only">Call notes</span>
+          <span className="sr-only">{t("Call notes")}</span>
           <textarea
             rows={2}
             value={callNotes}
             onChange={(e) => setCallNotes(e.target.value)}
-            placeholder="Notes"
+            placeholder={t("Notes")}
             className={inputClass}
           />
         </label>
@@ -192,36 +193,34 @@ export default function MeetingCallPanel({ parentType, parentId, onChanged, hide
           className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium rounded-lg disabled:opacity-50"
         >
           <Phone size={12} />
-          {saving ? 'Saving…' : 'Log call'}
+          {saving ? t("Saving…") : t("Log call")}
         </button>
       </form>
 
       <form onSubmit={handleMeeting} className="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-700/50">
-        <p className="text-[10px] font-bold text-slate-400 uppercase">Schedule meeting</p>
+        <p className="text-[10px] font-bold text-slate-400 uppercase">{t("Schedule meeting")}</p>
         {calendar && !calendar.connected && (
-          <p className="text-xs text-slate-500">
-            Saves in CRM only.{' '}
-            <Link href="/settings/calendar" className="underline">Connect Google or Outlook</Link>
-            {' '}to push site visits to your calendar.
-          </p>
+          <p className="text-xs text-slate-500">{t("Saves in CRM only.")}{' '}
+            <Link href="/settings/calendar" className="underline">{t("Connect Google or Outlook")}</Link>
+            {' '}{t("to push site visits to your calendar.")}</p>
         )}
         {calendar?.connected && (
-          <p className="text-xs text-slate-500">Also creating an event on {calendar.email}</p>
+          <p className="text-xs text-slate-500">{t("Also creating an event on")}{' '}{calendar.email}</p>
         )}
         <label className="block">
-          <span className="sr-only">Subject</span>
+          <span className="sr-only">{t("Subject")}</span>
           <input
             type="text"
             required
             maxLength={255}
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="Subject"
+            placeholder={t("Subject")}
             className={inputClass}
           />
         </label>
         <label className="block">
-          <span className="sr-only">Start time</span>
+          <span className="sr-only">{t("Start time")}</span>
           <input
             type="datetime-local"
             required
@@ -231,13 +230,13 @@ export default function MeetingCallPanel({ parentType, parentId, onChanged, hide
           />
         </label>
         <label className="block">
-          <span className="sr-only">Location or meeting URL</span>
+          <span className="sr-only">{t("Location or meeting URL")}</span>
           <input
             type="text"
             maxLength={255}
             value={location}
             onChange={(e) => setLocation(e.target.value)}
-            placeholder="Location or URL"
+            placeholder={t("Location or URL")}
             className={inputClass}
           />
         </label>
@@ -247,19 +246,19 @@ export default function MeetingCallPanel({ parentType, parentId, onChanged, hide
           className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg disabled:opacity-50"
         >
           <Calendar size={12} />
-          {saving ? 'Saving…' : 'Schedule meeting'}
+          {saving ? t("Saving…") : t("Schedule meeting")}
         </button>
       </form>
 
       {!hideHistory && !loading && meetings.length === 0 && calls.length === 0 && !error && (
-        <p className="text-xs text-slate-400 text-center py-2 italic">No meetings or calls yet.</p>
+        <p className="text-xs text-slate-400 text-center py-2 italic">{t("No meetings or calls yet.")}</p>
       )}
 
       {!hideHistory && !loading && (meetings.length > 0 || calls.length > 0) && (
         <ul className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-700/50">
           {calls.map((c) => (
             <li key={`call-${c.id}`} className="text-xs text-slate-600 dark:text-slate-300">
-              <span className="font-medium capitalize">{c.direction} call</span>
+              <span className="font-medium capitalize">{c.direction}{' '}{t("call")}</span>
               {c.duration_seconds != null ? ` · ${c.duration_seconds}s` : ''}
               {c.outcome ? ` · ${c.outcome}` : ''}
             </li>

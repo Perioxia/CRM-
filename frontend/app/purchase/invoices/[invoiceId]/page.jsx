@@ -170,9 +170,7 @@ export default function InvoiceDetailPage() {
                 href="/purchase/invoices"
                 className="inline-flex items-center gap-2 text-[13px] font-medium text-slate-500 hover:text-emerald-600 transition-colors"
             >
-                <ArrowLeft size={16} />
-                Back to Invoices
-            </Link>
+                <ArrowLeft size={16} />{t("Back to Invoices")}</Link>
 
             {/* Header */}
             <div className="flex items-start justify-between">
@@ -185,7 +183,7 @@ export default function InvoiceDetailPage() {
                 </div>
                 <div className="text-right">
                     <div className="text-[24px] font-bold text-slate-900 dark:text-white">{invoice.amount}</div>
-                    <div className="text-[12px] text-slate-500">Due: {invoice.dueDate}</div>
+                    <div className="text-[12px] text-slate-500">{t("Due:")}{' '}{invoice.dueDate}</div>
                 </div>
             </div>
 
@@ -196,16 +194,16 @@ export default function InvoiceDetailPage() {
 
                     {/* Invoice Items */}
                     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">Invoice Items</h3>
+                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">{t("Invoice Items")}</h3>
                         <div className="overflow-x-auto">
                             <table className="w-full text-[13px]">
                                 <thead>
                                     <tr className="border-b border-slate-100 dark:border-slate-700/50">
-                                        <th className="text-left py-2 font-medium text-slate-500 whitespace-nowrap">Description</th>
+                                        <th className="text-left py-2 font-medium text-slate-500 whitespace-nowrap">{t("Description")}</th>
                                         <th className="text-left py-2 font-medium text-slate-500 w-24 whitespace-nowrap">HSN</th>
-                                        <th className="text-center py-2 font-medium text-slate-500 w-20 whitespace-nowrap">Qty</th>
-                                        <th className="text-right py-2 font-medium text-slate-500 w-28 whitespace-nowrap">Unit Price</th>
-                                        <th className="text-right py-2 font-medium text-slate-500 w-28 whitespace-nowrap">Total</th>
+                                        <th className="text-center py-2 font-medium text-slate-500 w-20 whitespace-nowrap">{t("Qty")}</th>
+                                        <th className="text-right py-2 font-medium text-slate-500 w-28 whitespace-nowrap">{t("Unit Price")}</th>
+                                        <th className="text-right py-2 font-medium text-slate-500 w-28 whitespace-nowrap">{t("Total")}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
@@ -223,12 +221,12 @@ export default function InvoiceDetailPage() {
                         </div>
                         <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/50 space-y-2">
                             <div className="flex justify-between text-[14px]">
-                                <span className="text-slate-600 dark:text-slate-400">Subtotal</span>
+                                <span className="text-slate-600 dark:text-slate-400">{t("Subtotal")}</span>
                                 <span className="text-slate-800 dark:text-slate-200">{invoice.subtotal}</span>
                             </div>
                             <InvoiceGstSummary invoice={invoice} />
                             <div className="border-t border-slate-100 dark:border-slate-700/50 pt-2 flex justify-between text-[16px] font-semibold">
-                                <span className="text-slate-900 dark:text-white">Total</span>
+                                <span className="text-slate-900 dark:text-white">{t("Total")}</span>
                                 <span className="text-slate-900 dark:text-white">{invoice.amount}</span>
                             </div>
                         </div>
@@ -236,7 +234,7 @@ export default function InvoiceDetailPage() {
 
                     {/* Payment Status Timeline */}
                     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">Payment Timeline</h3>
+                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">{t("Payment Timeline")}</h3>
                         <div className="relative">
                             <div className="absolute left-[11px] top-3 bottom-3 w-0.5 bg-slate-200 dark:bg-slate-700"></div>
                             <div className="space-y-4">
@@ -251,7 +249,7 @@ export default function InvoiceDetailPage() {
                                         </div>
                                         <div>
                                             <div className="text-[13px] font-medium text-slate-800 dark:text-slate-200">{step.event}</div>
-                                            <div className="text-[12px] text-slate-500">{step.date || (step.status === 'complete' ? 'Done' : 'Pending')}</div>
+                                            <div className="text-[12px] text-slate-500">{step.date || (step.status === 'complete' ? t("Done") : t("Pending"))}</div>
                                         </div>
                                     </div>
                                 ))}
@@ -261,7 +259,7 @@ export default function InvoiceDetailPage() {
 
                     {/* Audit Log */}
                     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">Audit Log</h3>
+                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">{t("Audit Log")}</h3>
                         <div className="space-y-3">
                             {invoice.auditLog.map((log, i) => (
                                 <div key={i} className="flex items-start gap-3 text-[12px]">
@@ -278,7 +276,7 @@ export default function InvoiceDetailPage() {
                 <div className="col-span-12 lg:col-span-4 space-y-6">
 
                     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-3">Client portal</h3>
+                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-3">{t("Client portal")}</h3>
                         <ShareLinkControls
                             kind="invoice"
                             id={invoice.db_id}
@@ -327,7 +325,7 @@ export default function InvoiceDetailPage() {
                     {/* Linked Sale */}
                     {invoice.linkedSale && (
                         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-                            <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">Linked Sale</h3>
+                            <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">{t("Linked Sale")}</h3>
                             <div className="space-y-3">
                                 <div className="flex items-center gap-2">
                                     <Receipt size={16} className="text-emerald-500" />
@@ -338,11 +336,9 @@ export default function InvoiceDetailPage() {
                                         {invoice.linkedSale.saleId}
                                     </Link>
                                 </div>
-                                <div className="text-[13px] text-slate-600 dark:text-slate-400">
-                                    Amount: {invoice.linkedSale.amount}
+                                <div className="text-[13px] text-slate-600 dark:text-slate-400">{t("Amount:")}{' '}{invoice.linkedSale.amount}
                                 </div>
-                                <div className="text-[12px] text-slate-500">
-                                    Rep: {invoice.linkedSale.rep}
+                                <div className="text-[12px] text-slate-500">{t("Rep:")}{' '}{invoice.linkedSale.rep}
                                 </div>
                             </div>
                         </div>
@@ -350,7 +346,7 @@ export default function InvoiceDetailPage() {
 
                     {/* Client Info */}
                     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">Client Information</h3>
+                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">{t("Client Information")}</h3>
                         <div className="space-y-3">
                             <div className="flex items-center gap-3">
                                 <Building size={16} className="text-slate-400" />
@@ -372,35 +368,35 @@ export default function InvoiceDetailPage() {
 
                     {/* Invoice Details */}
                     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
-                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">Invoice Details</h3>
+                        <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white mb-4">{t("Invoice Details")}</h3>
                         <div className="space-y-3 text-[13px]">
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Issue Date</span>
+                                <span className="text-slate-500">{t("Issue Date")}</span>
                                 <span className="text-slate-800 dark:text-slate-200">{invoice.issueDate}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Due Date</span>
+                                <span className="text-slate-500">{t("Due Date")}</span>
                                 <span className="text-slate-800 dark:text-slate-200">{invoice.dueDate}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Payment Terms</span>
+                                <span className="text-slate-500">{t("Payment Terms")}</span>
                                 <span className="text-slate-800 dark:text-slate-200">{invoice.paymentTerms}</span>
                             </div>
                             {invoice.sellerGstin && (
                                 <div className="flex justify-between gap-3">
-                                    <span className="text-slate-500 shrink-0">Seller GSTIN</span>
+                                    <span className="text-slate-500 shrink-0">{t("Seller GSTIN")}</span>
                                     <span className="text-slate-800 dark:text-slate-200 font-mono text-right break-all">{invoice.sellerGstin}</span>
                                 </div>
                             )}
                             {invoice.buyerGstin && (
                                 <div className="flex justify-between gap-3">
-                                    <span className="text-slate-500 shrink-0">Buyer GSTIN</span>
+                                    <span className="text-slate-500 shrink-0">{t("Buyer GSTIN")}</span>
                                     <span className="text-slate-800 dark:text-slate-200 font-mono text-right break-all">{invoice.buyerGstin}</span>
                                 </div>
                             )}
                             {invoice.placeOfSupply && (
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Place of supply</span>
+                                    <span className="text-slate-500">{t("Place of supply")}</span>
                                     <span className="text-slate-800 dark:text-slate-200">{invoice.placeOfSupply}</span>
                                 </div>
                             )}
@@ -415,14 +411,14 @@ export default function InvoiceDetailPage() {
                     <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowPaymentModal(false)} />
                     <div className="relative bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md border border-slate-200 dark:border-slate-700 p-6">
                         <div className="flex items-center justify-between mb-5">
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Record Payment</h3>
+                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t("Record Payment")}</h3>
                             <button onClick={() => setShowPaymentModal(false)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded">
                                 <X size={20} />
                             </button>
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Payment Date</label>
+                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">{t("Payment Date")}</label>
                                 <input
                                     type="date"
                                     value={paymentData.payment_date}
@@ -431,31 +427,31 @@ export default function InvoiceDetailPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Payment Method</label>
+                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">{t("Payment Method")}</label>
                                 <select
                                     value={paymentData.payment_method}
                                     onChange={(e) => setPaymentData({ ...paymentData, payment_method: e.target.value })}
                                     className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none"
                                 >
-                                    <option value="bank_transfer">Bank Transfer</option>
+                                    <option value="bank_transfer">{t("Bank Transfer")}</option>
                                     <option value="upi">UPI</option>
-                                    <option value="cash">Cash</option>
-                                    <option value="cheque">Cheque</option>
+                                    <option value="cash">{t("Cash")}</option>
+                                    <option value="cheque">{t("Cheque")}</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Reference / UTR Number</label>
+                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">{t("Reference / UTR Number")}</label>
                                 <input
                                     type="text"
                                     value={paymentData.reference}
                                     onChange={(e) => setPaymentData({ ...paymentData, reference: e.target.value })}
-                                    placeholder="e.g. UTR123456789"
+                                    placeholder={t("e.g. UTR123456789")}
                                     className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none"
                                 />
                             </div>
                             <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-3 border border-slate-100 dark:border-slate-700">
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-slate-500">Amount</span>
+                                    <span className="text-slate-500">{t("Amount")}</span>
                                     <span className="font-bold text-slate-900 dark:text-white">{invoice.amount}</span>
                                 </div>
                             </div>
@@ -465,7 +461,7 @@ export default function InvoiceDetailPage() {
                                 className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-bold transition-colors disabled:opacity-50"
                             >
                                 <CreditCard size={18} />
-                                {actionLoading ? 'Processing...' : 'Confirm Payment'}
+                                {actionLoading ? t("Processing...") : t("Confirm Payment")}
                             </button>
                         </div>
                     </div>

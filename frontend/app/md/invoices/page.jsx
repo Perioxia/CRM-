@@ -14,6 +14,7 @@ import {
     Calendar,
     RefreshCw
 } from 'lucide-react';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function MDInvoicesPage() {
     const router = useRouter();
@@ -285,11 +286,12 @@ function InvoiceStatusBadge({ status }) {
 }
 
 function PaymentStatusBadge({ status }) {
+  const t = useT();
     if (status === 'Settled') {
         return (
             <div className="flex items-center gap-1.5">
                 <div className="w-1 h-1 rounded-full bg-success"></div>
-                <span className="text-[11px] font-black text-success uppercase tracking-widest">Settled</span>
+                <span className="text-[11px] font-black text-success uppercase tracking-widest">{t("Settled")}</span>
             </div>
         );
     }
@@ -297,7 +299,7 @@ function PaymentStatusBadge({ status }) {
         return (
             <div className="flex items-center gap-1.5 text-muted/60">
                 <div className="w-1 h-1 rounded-full bg-current"></div>
-                <span className="text-[11px] font-black uppercase tracking-widest">Awaiting</span>
+                <span className="text-[11px] font-black uppercase tracking-widest">{t("Awaiting")}</span>
             </div>
         );
     }

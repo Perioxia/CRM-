@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { History, Loader2 } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 const KIND_LABEL = {
   email: 'Email',
@@ -27,6 +28,7 @@ function formatWhen(iso) {
 }
 
 export default function ActivityFeed({ entityType, entityId, reloadKey }) {
+  const t = useT();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -47,7 +49,7 @@ export default function ActivityFeed({ entityType, entityId, reloadKey }) {
       .catch((err) => {
         if (!cancelled) {
           const detail = err.response?.data?.detail;
-          setError(typeof detail === 'string' ? detail : 'Unable to load activity');
+          setError(typeof detail === 'string' ? detail : t("Unable to load activity"));
           setItems([]);
         }
       })
@@ -62,17 +64,14 @@ export default function ActivityFeed({ entityType, entityId, reloadKey }) {
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
       <h2 className="text-sm font-bold text-slate-800 dark:text-white mb-6 flex items-center gap-2">
-        <History size={16} className="text-slate-400" />
-        Activity
-      </h2>
+        <History size={16} className="text-slate-400" />{t("Activity")}</h2>
       {loading && items.length === 0 && (
         <p className="text-xs text-slate-400 flex items-center gap-2">
-          <Loader2 size={12} className="animate-spin" /> Loading activity…
-        </p>
+          <Loader2 size={12} className="animate-spin" />{' '}{t("Loading activity…")}</p>
       )}
       {error && <p className="text-xs text-red-600">{error}</p>}
       {!loading && !error && items.length === 0 && (
-        <p className="text-xs text-slate-400 text-center py-4 italic">No activity yet.</p>
+        <p className="text-xs text-slate-400 text-center py-4 italic">{t("No activity yet.")}</p>
       )}
       {!error && items.length > 0 && (
         <div className="relative space-y-8 pl-3 border-l-2 border-slate-100 dark:border-slate-700 ml-2">
@@ -101,7 +100,7 @@ export default function ActivityFeed({ entityType, entityId, reloadKey }) {
           ))}
           <div className="relative pl-6">
             <div className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-slate-200 dark:bg-slate-700" />
-            <p className="text-[10px] text-slate-400 italic">Start of timeline</p>
+            <p className="text-[10px] text-slate-400 italic">{t("Start of timeline")}</p>
           </div>
         </div>
       )}

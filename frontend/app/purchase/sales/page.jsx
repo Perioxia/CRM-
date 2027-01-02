@@ -13,8 +13,10 @@ import {
     ShoppingCart,
     Filter
 } from 'lucide-react';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function PurchaseSalesPage() {
+  const t = useT();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [sales, setSales] = useState([]);
@@ -80,19 +82,19 @@ export default function PurchaseSalesPage() {
             {/* Header: Procurement Review Cockpit */}
             <div className="flex items-center justify-between py-4 border-b border-border">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-primary">Sales Review Matrix</h1>
-                    <p className="text-[13px] text-muted font-bold uppercase tracking-widest mt-0.5 opacity-80">Transaction Approval & Fiscal Validation</p>
+                    <h1 className="text-2xl font-bold tracking-tight text-primary">{t("Sales Review Matrix")}</h1>
+                    <p className="text-[13px] text-muted font-bold uppercase tracking-widest mt-0.5 opacity-80">{t("Transaction Approval & Fiscal Validation")}</p>
                 </div>
                 <div className="flex items-center gap-2.5">
                     {statusCounts['Pending Review'] > 0 && (
                         <div className="flex items-center gap-2 px-3 py-1.5 bg-warning/10 border border-warning/20 rounded-md">
                             <Clock size={14} className="text-warning" strokeWidth={2.5} />
-                            <span className="text-[12px] font-black text-warning uppercase tracking-tight">{statusCounts['Pending Review']} Awaiting Verification</span>
+                            <span className="text-[12px] font-black text-warning uppercase tracking-tight">{statusCounts['Pending Review']}{' '}{t("Awaiting Verification")}</span>
                         </div>
                     )}
                     <button className="flex items-center gap-2 px-3 py-1.5 bg-surface border border-border rounded-md text-secondary text-[12px] font-bold uppercase tracking-tight hover:bg-surface-elevated shadow-sm transition-all">
                         <Calendar size={14} className="text-muted" strokeWidth={2.5} />
-                        <span>Filter Period</span>
+                        <span>{t("Filter Period")}</span>
                     </button>
                 </div>
             </div>
@@ -109,7 +111,7 @@ export default function PurchaseSalesPage() {
                                 : 'text-muted hover:text-secondary'
                                 }`}
                         >
-                            {status === 'Pending Review' ? 'Pending' : status}
+                            {status === 'Pending Review' ? t("Pending") : status}
                             <span className="ml-1.5 opacity-50">({statusCounts[status]})</span>
                         </button>
                     ))}
@@ -122,7 +124,7 @@ export default function PurchaseSalesPage() {
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="SEARCH TRANSACTIONS..."
+                            placeholder={t("SEARCH TRANSACTIONS...")}
                             className="pl-9 pr-4 py-1.5 bg-surface-elevated border border-border rounded-md text-[11px] font-bold uppercase tracking-widest placeholder:text-muted/50 focus:outline-none focus:ring-1 focus:ring-accent min-w-[240px]"
                         />
                     </div>
@@ -135,13 +137,13 @@ export default function PurchaseSalesPage() {
                     <table className="w-full text-left">
                         <thead>
                             <tr className="border-b border-border bg-surface-elevated/20">
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">Sale ID</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">Client Identity</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">Value (₹)</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">Variance</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">Status</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">Origin Date</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">Audit State</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">{t("Sale ID")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">{t("Client Identity")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">{t("Value (₹)")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">{t("Variance")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">{t("Status")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">{t("Origin Date")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">{t("Audit State")}</th>
                                 <th className="py-3 px-5"></th>
                             </tr>
                         </thead>
@@ -182,7 +184,7 @@ export default function PurchaseSalesPage() {
                         <div className="w-12 h-12 rounded-full bg-surface-elevated border border-border flex items-center justify-center mb-4">
                             <ShoppingCart size={20} className="text-muted/30" />
                         </div>
-                        <p className="text-[13px] font-bold text-muted uppercase tracking-widest">No matching sales records</p>
+                        <p className="text-[13px] font-bold text-muted uppercase tracking-widest">{t("No matching sales records")}</p>
                     </div>
                 )}
             </div>
@@ -193,6 +195,7 @@ export default function PurchaseSalesPage() {
 // --- SUBCOMPONENTS ---
 
 function StatusBadge({ status }) {
+  const t = useT();
     const maps = {
         'Pending Review': { colors: 'bg-warning/10 text-warning border-warning/20', icon: Clock },
         Approved: { colors: 'bg-success/10 text-success border-success/20', icon: CheckCircle },
@@ -204,7 +207,7 @@ function StatusBadge({ status }) {
     return (
         <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] border text-[10px] font-black uppercase tracking-widest ${colors}`}>
             <Icon size={12} strokeWidth={2.5} />
-            {status === 'Pending Review' ? 'Pending' : status}
+            {status === 'Pending Review' ? t("Pending") : status}
         </span>
     );
 }

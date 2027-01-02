@@ -35,8 +35,10 @@ import { clientsHomePath, invoicesHomePath } from '../../lib/leadsPaths';
 import { useAuth } from '../../contexts/AuthContext';
 import ChurnBadge from '../ChurnBadge';
 import { formatMoney } from '../../lib/money.cjs';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function ClientDetailPage() {
+  const tr = useT();
     const params = useParams();
     const router = useRouter();
     const pathname = usePathname();
@@ -109,17 +111,17 @@ export default function ClientDetailPage() {
             a.remove();
             window.URL.revokeObjectURL(url);
         } catch (err) {
-            alert(err.response?.data?.detail || 'Could not export client');
+            alert(err.response?.data?.detail || tr("Could not export client"));
         }
     };
 
     const handleEraseClient = async () => {
-        if (!window.confirm('Erase personal data on this contact? Invoices are kept. This cannot be undone.')) return;
+        if (!window.confirm(tr("Erase personal data on this contact? Invoices are kept. This cannot be undone."))) return;
         try {
             await api.post(`/privacy/erase/clients/${params.id}`);
             fetchClientData();
         } catch (err) {
-            alert(err.response?.data?.detail || 'Could not erase client');
+            alert(err.response?.data?.detail || tr("Could not erase client"));
         }
     };
 
@@ -134,7 +136,7 @@ export default function ClientDetailPage() {
     if (loading) {
         return (
             <div className="min-h-full bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
-                <div className="text-slate-500">Loading client details...</div>
+                <div className="text-slate-500">{tr("Loading client details...")}</div>
             </div>
         );
     }
@@ -142,14 +144,12 @@ export default function ClientDetailPage() {
     if (!client) {
         return (
             <div className="min-h-full bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-8">
-                <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">Client Not Found</h2>
-                <p className="text-slate-500 mb-6">The client you are looking for does not exist.</p>
+                <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">{tr("Client Not Found")}</h2>
+                <p className="text-slate-500 mb-6">{tr("The client you are looking for does not exist.")}</p>
                 <Link
                     href={basePath}
                     className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                    Return to Clients
-                </Link>
+                >{tr("Return to Clients")}</Link>
             </div>
         );
     }
@@ -173,9 +173,7 @@ export default function ClientDetailPage() {
                         <div>
                             <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
                                 {client.name}
-                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 uppercase tracking-wide">
-                                    Client
-                                </span>
+                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 uppercase tracking-wide">{tr("Client")}</span>
                                 <ChurnBadge id={params.id} />
                             </h1>
                             <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5">
@@ -188,40 +186,32 @@ export default function ClientDetailPage() {
                         {canPrivacy && (
                             <>
                                 <button type="button" onClick={handleExportClient}
-                                    className="hidden sm:inline-flex items-center px-3 py-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-medium rounded-lg">
-                                    Export data
-                                </button>
+                                    className="hidden sm:inline-flex items-center px-3 py-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-medium rounded-lg">{tr("Export data")}</button>
                                 <button type="button" onClick={handleEraseClient}
-                                    className="hidden sm:inline-flex items-center px-3 py-1.5 border border-red-200 text-red-700 text-sm font-medium rounded-lg">
-                                    Erase PII
-                                </button>
+                                    className="hidden sm:inline-flex items-center px-3 py-1.5 border border-red-200 text-red-700 text-sm font-medium rounded-lg">{tr("Erase PII")}</button>
                             </>
                         )}
                         {/* PERMISSION CHECK: Add Note */}
                         {client.permissions?.canAddNote && (
                             <button onClick={handleAddNote} className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-medium rounded-lg hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors shadow-sm">
-                                <Plus size={14} /> Add Note
-                            </button>
+                                <Plus size={14} />{' '}{tr("Add Note")}</button>
                         )}
                         {/* PERMISSION CHECK: Create Order (Initiate Order) */}
                         {client.permissions?.canCreateTask && (
                             <button onClick={() => setIsOrderModalOpen(true)} className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
-                                <Receipt size={14} /> Create Order
-                            </button>
+                                <Receipt size={14} />{' '}{tr("Create Order")}</button>
                         )}
                         {pathname?.startsWith('/sales') && (
                             <Link
                                 href={`/sales/quotes/new?client_id=${client.id}`}
                                 className="inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-medium rounded-lg hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors shadow-sm"
                             >
-                                <FileText size={14} /> Quotation
-                            </Link>
+                                <FileText size={14} />{' '}{tr("Quotation")}</Link>
                         )}
                         {/* PERMISSION CHECK: Create Task */}
                         {client.permissions?.canCreateTask && (
                             <button onClick={handleCreateTask} className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
-                                <CheckSquare size={14} /> Create Task
-                            </button>
+                                <CheckSquare size={14} />{' '}{tr("Create Task")}</button>
                         )}
                         {/* PERMISSION CHECK: Edit (More) */}
                         {client.permissions?.canEdit && (
@@ -268,11 +258,11 @@ export default function ClientDetailPage() {
 
                             <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-700/50">
                                 <div className="flex justify-between items-center text-xs">
-                                    <span className="text-slate-500">Status</span>
+                                    <span className="text-slate-500">{tr("Status")}</span>
                                     <span className="font-medium text-emerald-600 dark:text-emerald-400">{client.status}</span>
                                 </div>
                                 <div className="flex justify-between items-center text-xs mt-2">
-                                    <span className="text-slate-500">Since</span>
+                                    <span className="text-slate-500">{tr("Since")}</span>
                                     <span className="font-medium text-slate-700 dark:text-slate-300">{client.since}</span>
                                 </div>
                             </div>
@@ -284,7 +274,7 @@ export default function ClientDetailPage() {
                                 onClick={() => setIsDetailsOpen(!isDetailsOpen)}
                                 className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors"
                             >
-                                <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">Additional Details</span>
+                                <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{tr("Additional Details")}</span>
                                 <ChevronDown size={16} className={`text-slate-400 transition-transform duration-200 ${isDetailsOpen ? 'rotate-180' : ''}`} />
                             </button>
 
@@ -305,19 +295,19 @@ export default function ClientDetailPage() {
                                             onSaved={() => fetchClientData()}
                                         />
                                         <div>
-                                            <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Industry</span>
+                                            <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">{tr("Industry")}</span>
                                             <p className="text-sm text-slate-700 dark:text-slate-300">{client.industry}</p>
                                         </div>
                                         <div>
-                                            <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Source</span>
+                                            <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">{tr("Source")}</span>
                                             <p className="text-sm text-slate-700 dark:text-slate-300">{client.source}</p>
                                         </div>
                                         <div>
-                                            <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Internal Ref</span>
+                                            <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">{tr("Internal Ref")}</span>
                                             <p className="text-sm text-slate-700 dark:text-slate-300 font-mono text-xs">{client.internal_id}</p>
                                         </div>
                                         <div>
-                                            <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Account Owner</span>
+                                            <span className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">{tr("Account Owner")}</span>
                                             <p className="text-sm text-slate-700 dark:text-slate-300">{client.owner}</p>
                                         </div>
                                     </div>
@@ -334,10 +324,8 @@ export default function ClientDetailPage() {
                         <div>
                             <div className="flex items-center justify-between mb-4">
                                 <h2 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                                    <CheckSquare size={18} className="text-blue-500" />
-                                    Tasks
-                                </h2>
-                                <span className="text-xs font-medium text-slate-400">{getTasks().filter(t => t.status === 'Open').length} Open</span>
+                                    <CheckSquare size={18} className="text-blue-500" />{tr("Tasks")}</h2>
+                                <span className="text-xs font-medium text-slate-400">{getTasks().filter(t => t.status === 'Open').length}{' '}{tr("Open")}</span>
                             </div>
 
                             <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden divide-y divide-slate-100 dark:divide-slate-700/50 mb-8">
@@ -356,7 +344,7 @@ export default function ClientDetailPage() {
                                             </div>
                                             <div className="flex items-center gap-6">
                                                 {task.priority === 'High' && (
-                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-100 dark:bg-red-900/20 dark:text-red-400">High Priority</span>
+                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700 border border-red-100 dark:bg-red-900/20 dark:text-red-400">{tr("High Priority")}</span>
                                                 )}
                                                 <div className="flex items-center gap-1.5 text-xs text-slate-500 w-24 justify-end">
                                                     <Calendar size={12} className="opacity-70" />
@@ -366,33 +354,25 @@ export default function ClientDetailPage() {
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="px-5 py-8 text-center text-sm text-slate-500">
-                                        No tasks found for this client.
-                                    </div>
+                                    <div className="px-5 py-8 text-center text-sm text-slate-500">{tr("No tasks found for this client.")}</div>
                                 )}
                                 {getTasks().length > 0 && (
                                     <div className="px-5 py-2 bg-slate-50 dark:bg-slate-800/50 text-center">
-                                        <button className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 hover:underline">
-                                            View all tasks
-                                        </button>
+                                        <button className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 hover:underline">{tr("View all tasks")}</button>
                                     </div>
                                 )}
                             </div>
 
                             <div className="flex items-center justify-between mb-4">
                                 <h2 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                                    <Receipt size={18} className="text-emerald-500" />
-                                    Orders & Invoices
-                                </h2>
+                                    <Receipt size={18} className="text-emerald-500" />{tr("Orders & Invoices")}</h2>
                                 <div className="flex items-center gap-3">
                                     <button
                                         type="button"
                                         onClick={() => router.push(isMD ? `${invoicesHomePath(pathname)}?search=${encodeURIComponent(String(client.id || params.id))}` : `/sales/orders?clientId=${encodeURIComponent(params.id)}&clientName=${encodeURIComponent(client.name)}`)}
                                         className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
-                                    >
-                                        View all
-                                    </button>
-                                    <span className="text-xs font-medium text-slate-400">{client.invoices?.length || 0} Total</span>
+                                    >{tr("View all")}</button>
+                                    <span className="text-xs font-medium text-slate-400">{client.invoices?.length || 0}{' '}{tr("Total")}</span>
                                 </div>
                             </div>
 
@@ -412,8 +392,7 @@ export default function ClientDetailPage() {
                                                     <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                                                         {inv.invoice_number}
                                                     </p>
-                                                    <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-widest font-bold">
-                                                        Issue: {inv.issued_date || 'Draft'}
+                                                    <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-widest font-bold">{tr("Issue:")}{' '}{inv.issued_date || tr("Draft")}
                                                     </p>
                                                 </div>
                                             </div>
@@ -435,9 +414,7 @@ export default function ClientDetailPage() {
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="px-5 py-8 text-center text-sm text-slate-500">
-                                        No transaction history found.
-                                    </div>
+                                    <div className="px-5 py-8 text-center text-sm text-slate-500">{tr("No transaction history found.")}</div>
                                 )}
                             </div>
                         </div>
@@ -456,11 +433,9 @@ export default function ClientDetailPage() {
                             <div>
                                 <div className="flex items-center justify-between mb-4">
                                     <h2 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                                        <FileText size={18} className="text-amber-500" />
-                                        Notes
-                                    </h2>
+                                        <FileText size={18} className="text-amber-500" />{tr("Notes")}</h2>
                                     {client.permissions?.canAddNote && (
-                                        <button onClick={handleAddNote} className="text-xs text-blue-600 hover:underline font-medium">Add Note</button>
+                                        <button onClick={handleAddNote} className="text-xs text-blue-600 hover:underline font-medium">{tr("Add Note")}</button>
                                     )}
                                 </div>
 
@@ -478,7 +453,7 @@ export default function ClientDetailPage() {
                                             </div>
                                         ))
                                     ) : (
-                                        <div className="text-sm text-slate-400 italic">No notes available.</div>
+                                        <div className="text-sm text-slate-400 italic">{tr("No notes available.")}</div>
                                     )}
                                 </div>
                             </div>

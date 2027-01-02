@@ -2,8 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { Upload, File, FileText, Download, Trash2, Loader2, Image as ImageIcon } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function DocumentsList({ entityType, entityId, canUpload = true, canDelete = true }) {
+  const t = useT();
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -41,7 +43,7 @@ export default function DocumentsList({ entityType, entityId, canUpload = true, 
       fetchDocuments();
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
-      alert(err.response?.data?.detail || 'Upload failed');
+      alert(err.response?.data?.detail || t("Upload failed"));
     } finally {
       setUploading(false);
     }
@@ -58,7 +60,7 @@ export default function DocumentsList({ entityType, entityId, canUpload = true, 
       link.click();
       link.remove();
     } catch (err) {
-      alert('Download failed');
+      alert(t("Download failed"));
     }
   };
 
@@ -68,7 +70,7 @@ export default function DocumentsList({ entityType, entityId, canUpload = true, 
       await api.delete(`/documents/${doc.id}`);
       fetchDocuments();
     } catch (err) {
-      alert(err.response?.data?.detail || 'Delete failed');
+      alert(err.response?.data?.detail || t("Delete failed"));
     }
   };
 
@@ -82,7 +84,7 @@ export default function DocumentsList({ entityType, entityId, canUpload = true, 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">Documents</h2>
+        <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t("Documents")}</h2>
         {canUpload && (
           <div>
             <input 
@@ -96,20 +98,18 @@ export default function DocumentsList({ entityType, entityId, canUpload = true, 
               htmlFor={`upload-doc-${entityType}`}
               className="cursor-pointer text-xs flex items-center gap-1 text-blue-600 hover:text-blue-700 hover:underline font-bold bg-blue-50 dark:bg-blue-900/30 px-2 py-1.5 rounded transition-all"
             >
-              {uploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
-              Upload File
-            </label>
+              {uploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}{t("Upload File")}</label>
           </div>
         )}
       </div>
 
       <div className="space-y-2">
         {loading ? (
-          <p className="text-xs text-slate-400 text-center py-2 animate-pulse">Loading documents...</p>
+          <p className="text-xs text-slate-400 text-center py-2 animate-pulse">{t("Loading documents...")}</p>
         ) : documents.length === 0 ? (
           <div className="text-center py-6 px-4 bg-slate-50 dark:bg-slate-700/30 rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">No documents uploaded</p>
-            <p className="text-[10px] text-slate-400">Supported files: PDF, Images, Docs</p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{t("No documents uploaded")}</p>
+            <p className="text-[10px] text-slate-400">{t("Supported files: PDF, Images, Docs")}</p>
           </div>
         ) : (
           documents.map(doc => {
@@ -135,7 +135,7 @@ export default function DocumentsList({ entityType, entityId, canUpload = true, 
                   <button 
                     onClick={() => handleDownload(doc.id, doc.filename)}
                     className="p-1.5 text-slate-400 hover:text-blue-600 bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 rounded transition-colors"
-                    title="Download"
+                    title={t("Download")}
                   >
                     <Download size={12} />
                   </button>
@@ -143,7 +143,7 @@ export default function DocumentsList({ entityType, entityId, canUpload = true, 
                     <button 
                       onClick={() => handleDelete(doc)}
                       className="p-1.5 text-slate-400 hover:text-red-600 bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 rounded transition-colors"
-                      title="Delete"
+                      title={t("Delete")}
                     >
                       <Trash2 size={12} />
                     </button>

@@ -125,7 +125,7 @@ export default function SearchDropdown() {
             {/* No results */}
             {open && query.length >= 2 && results.length === 0 && !loading && (
                 <div className="absolute top-full left-0 right-0 mt-1 bg-surface border border-border rounded-lg shadow-lg z-50 p-6 text-center">
-                    <p className="text-sm text-muted">No results found for "{query}"</p>
+                    <p className="text-sm text-muted">{t("No results found for \"")}{query}"</p>
                 </div>
             )}
         </div>

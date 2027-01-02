@@ -18,8 +18,10 @@ import {
     AlertCircle,
 } from 'lucide-react';
 import OnboardingChecklist from '../../../components/onboarding/OnboardingChecklist';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function ManagerDashboard() {
+  const t = useT();
     const router = useRouter();
     const [metrics, setMetrics] = useState({
         totalLeads: 0,
@@ -64,7 +66,7 @@ export default function ManagerDashboard() {
             setPriorityTasks(data.priority_tasks || []);
         } catch (err) {
             console.error('Dashboard fetch failed:', err);
-            setError('Unable to load manager dashboard. Please try again.');
+            setError(t("Unable to load manager dashboard. Please try again."));
         } finally {
             setLoading(false);
         }
@@ -73,7 +75,7 @@ export default function ManagerDashboard() {
     if (loading) {
         return (
             <div className="flex items-center justify-center h-[calc(100vh-56px)] bg-page">
-                <div className="text-[13px] text-muted animate-pulse">Loading dashboard…</div>
+                <div className="text-[13px] text-muted animate-pulse">{t("Loading dashboard…")}</div>
             </div>
         );
     }
@@ -83,9 +85,7 @@ export default function ManagerDashboard() {
             <div className="flex items-center justify-center h-[calc(100vh-56px)] bg-page">
                 <div className="flex flex-col items-center gap-3">
                     <div className="text-[13px] text-error">{error}</div>
-                    <button type="button" onClick={fetchDashboardData} className="btn btn-primary">
-                        Retry
-                    </button>
+                    <button type="button" onClick={fetchDashboardData} className="btn btn-primary">{t("Retry")}</button>
                 </div>
             </div>
         );
@@ -126,18 +126,14 @@ export default function ManagerDashboard() {
         <div className="min-h-[calc(100vh-56px)] bg-page pb-8">
             <div className="page-header">
                 <div>
-                    <h1 className="page-title">Team</h1>
-                    <p className="page-subtitle">Pipeline and work that needs a manager</p>
+                    <h1 className="page-title">{t("Team")}</h1>
+                    <p className="page-subtitle">{t("Pipeline and work that needs a manager")}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Link href="/manager/leads" className="btn btn-secondary">
-                        Team leads
-                    </Link>
+                    <Link href="/manager/leads" className="btn btn-secondary">{t("Team leads")}</Link>
                     {canAddLead && (
                         <Link href="/manager/leads?action=new" className="btn btn-primary">
-                            <Plus size={14} strokeWidth={2.25} />
-                            Add lead
-                        </Link>
+                            <Plus size={14} strokeWidth={2.25} />{t("Add lead")}</Link>
                     )}
                 </div>
             </div>
@@ -152,7 +148,7 @@ export default function ManagerDashboard() {
                         onClick={() => router.push(stat.route)}
                         className="panel p-3 cursor-pointer hover:border-border-strong transition-colors"
                     >
-                        <div className="text-[12px] font-medium text-muted mb-1">{stat.label}</div>
+                        <div className="text-[12px] font-medium text-muted mb-1">{t(stat.label)}</div>
                         <div className="font-mono text-[22px] font-semibold text-primary tabular-nums">
                             {stat.value}
                         </div>
@@ -164,7 +160,7 @@ export default function ManagerDashboard() {
             {metrics.totalRevenue > 0 && (
                 <div className="panel p-4">
                     <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-[13px] font-medium text-secondary">Team revenue</h3>
+                        <h3 className="text-[13px] font-medium text-secondary">{t("Team revenue")}</h3>
                         <span className="font-mono text-[13px] font-medium text-primary tabular-nums">
                             ₹{metrics.totalRevenue.toLocaleString()}
                         </span>
@@ -184,14 +180,12 @@ export default function ManagerDashboard() {
                     <div className="flex items-center gap-4 mt-2.5">
                         <div className="flex items-center gap-1.5">
                             <div className="w-1.5 h-1.5 rounded-full bg-success" />
-                            <span className="text-[12px] text-secondary">
-                                Paid ₹{metrics.paidRevenue.toLocaleString()}
+                            <span className="text-[12px] text-secondary">{t("Paid ₹")}{metrics.paidRevenue.toLocaleString()}
                             </span>
                         </div>
                         <div className="flex items-center gap-1.5">
                             <div className="w-1.5 h-1.5 rounded-full bg-warning" />
-                            <span className="text-[12px] text-secondary">
-                                Outstanding ₹{metrics.outstandingRevenue.toLocaleString()}
+                            <span className="text-[12px] text-secondary">{t("Outstanding ₹")}{metrics.outstandingRevenue.toLocaleString()}
                             </span>
                         </div>
                     </div>
@@ -202,7 +196,7 @@ export default function ManagerDashboard() {
                 <div className="panel">
                     <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
                         <AlertCircle size={16} className="text-warning" />
-                        <h3 className="text-[13px] font-medium text-secondary">Needs attention</h3>
+                        <h3 className="text-[13px] font-medium text-secondary">{t("Needs attention")}</h3>
                         <span className="ml-auto text-[12px] text-muted tabular-nums">
                             {priorityTasks.length}
                         </span>
@@ -211,8 +205,8 @@ export default function ManagerDashboard() {
                         {priorityTasks.length === 0 ? (
                             <div className="px-4 py-10 text-center">
                                 <CheckCircle className="text-success mx-auto mb-2" size={18} />
-                                <p className="text-sm font-medium text-primary">Team is caught up</p>
-                                <p className="text-[13px] text-muted mt-1">No overdue team tasks.</p>
+                                <p className="text-sm font-medium text-primary">{t("Team is caught up")}</p>
+                                <p className="text-[13px] text-muted mt-1">{t("No overdue team tasks.")}</p>
                             </div>
                         ) : (
                             priorityTasks.map((task) => (
@@ -229,11 +223,11 @@ export default function ManagerDashboard() {
                                         />
                                         <div className="min-w-0">
                                             <span className="text-sm text-secondary truncate block">
-                                                {task.title}
+                                                {t(task.title)}
                                             </span>
                                             <span className="text-[11px] text-muted">
                                                 {task.statusReason === 'OVERDUE'
-                                                    ? 'Overdue'
+                                                    ? t("Overdue")
                                                     : task.statusReason}
                                                 {task.dueDate
                                                     ? ` · ${(() => {
@@ -256,8 +250,7 @@ export default function ManagerDashboard() {
                         <Link
                             href="/manager/tasks"
                             className="text-xs font-medium text-muted hover:text-primary inline-flex items-center gap-1"
-                        >
-                            Team tasks <ArrowRight size={12} />
+                        >{t("Team tasks")}{' '}<ArrowRight size={12} />
                         </Link>
                     </div>
                 </div>
@@ -265,7 +258,7 @@ export default function ManagerDashboard() {
                 <div className="panel">
                     <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
                         <ShieldAlert size={16} className="text-muted" />
-                        <h3 className="text-[13px] font-medium text-secondary">Quick links</h3>
+                        <h3 className="text-[13px] font-medium text-secondary">{t("Quick links")}</h3>
                     </div>
                     <div className="divide-y divide-border">
                         {[
@@ -280,7 +273,7 @@ export default function ManagerDashboard() {
                                 className="group flex items-center justify-between px-4 py-2.5 hover:bg-surface-elevated transition-colors"
                             >
                                 <span className="text-sm text-secondary group-hover:text-primary">
-                                    {item.label}
+                                    {t(item.label)}
                                 </span>
                                 <ArrowRight
                                     size={14}

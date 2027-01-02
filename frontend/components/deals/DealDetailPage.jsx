@@ -14,8 +14,10 @@ import ScoreBadge from '../ScoreBadge';
 import PredictionBadge from '../PredictionBadge';
 import QuotationWizard from '../quotes/QuotationWizard';
 import Link from 'next/link';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function DealDetailPage() {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const { id } = useParams();
@@ -63,7 +65,7 @@ export default function DealDetailPage() {
       if (err.response?.status === 404) {
         setNotFound(true);
       } else {
-        setError('Unable to load this deal. Please try again.');
+        setError(t("Unable to load this deal. Please try again."));
       }
     } finally {
       setLoading(false);
@@ -78,11 +80,11 @@ export default function DealDetailPage() {
       if (probability !== '') payload.probability = Number(probability);
       payload.expected_close = expectedClose || null;
       await api.patch(`/deals/${id}`, payload);
-      showToast('Deal updated', 'success');
+      showToast(t("Deal updated"), 'success');
       await fetchDeal();
     } catch (err) {
       console.error('Failed to update deal', err);
-      showToast(err.response?.data?.detail || 'Failed to update deal', 'error');
+      showToast(err.response?.data?.detail || t("Failed to update deal"), 'error');
     } finally {
       setSaving(false);
     }
@@ -108,7 +110,7 @@ export default function DealDetailPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Could not download PDF', 'error');
+      showToast(err.response?.data?.detail || t("Could not download PDF"), 'error');
     } finally {
       setQuoteBusy(false);
     }
@@ -118,10 +120,10 @@ export default function DealDetailPage() {
     setQuoteBusy(true);
     try {
       await api.post(`/sales-orders/${salesOrderId}/invoice`);
-      showToast('Invoice created and sent to Purchase for approval', 'success');
+      showToast(t("Invoice created and sent to Purchase for approval"), 'success');
       await refreshQuotes();
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Could not create invoice', 'error');
+      showToast(err.response?.data?.detail || t("Could not create invoice"), 'error');
     } finally {
       setQuoteBusy(false);
     }
@@ -132,14 +134,14 @@ export default function DealDetailPage() {
     try {
       const res = await api.post(`/quotes/${quoteId}/${action}`);
       if (action === 'accept' && res.data.sales_order_id) {
-        showToast('Quote accepted — sales order created', 'success');
+        showToast(t("Quote accepted — sales order created"), 'success');
         await refreshQuotes();
         return;
       }
-      showToast(action === 'reject' ? 'Quote rejected' : 'Updated', 'success');
+      showToast(action === 'reject' ? t("Quote rejected") : t("Updated"), 'success');
       await refreshQuotes();
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Quote action failed', 'error');
+      showToast(err.response?.data?.detail || t("Quote action failed"), 'error');
     } finally {
       setQuoteBusy(false);
     }
@@ -148,11 +150,11 @@ export default function DealDetailPage() {
   const scheduleNextTask = async () => {
     const title = nextTaskTitle.trim();
     if (!title) {
-      showToast('Task title is required', 'error');
+      showToast(t("Task title is required"), 'error');
       return;
     }
     if (!nextTaskDue) {
-      showToast('Due date is required', 'error');
+      showToast(t("Due date is required"), 'error');
       return;
     }
     setNextTaskBusy(true);
@@ -163,12 +165,12 @@ export default function DealDetailPage() {
         deal_id: Number(id),
         assigned_to_id: deal?.assigned_to_id || user?.id || null,
       });
-      showToast('Next step scheduled', 'success');
+      showToast(t("Next step scheduled"), 'success');
       setNextTaskTitle('');
       setNextTaskDue('');
       await fetchDeal();
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Could not schedule task', 'error');
+      showToast(err.response?.data?.detail || t("Could not schedule task"), 'error');
     } finally {
       setNextTaskBusy(false);
     }
@@ -178,10 +180,10 @@ export default function DealDetailPage() {
     setQuoteBusy(true);
     try {
       await api.post(`/deals/${id}/approve`);
-      showToast('Deal approved', 'success');
+      showToast(t("Deal approved"), 'success');
       await fetchDeal();
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Could not approve deal', 'error');
+      showToast(err.response?.data?.detail || t("Could not approve deal"), 'error');
     } finally {
       setQuoteBusy(false);
     }
@@ -191,10 +193,10 @@ export default function DealDetailPage() {
     setQuoteBusy(true);
     try {
       await api.post(`/quotes/${quoteId}/approve`);
-      showToast('Quote approved', 'success');
+      showToast(t("Quote approved"), 'success');
       await refreshQuotes();
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Could not approve quote', 'error');
+      showToast(err.response?.data?.detail || t("Could not approve quote"), 'error');
     } finally {
       setQuoteBusy(false);
     }
@@ -214,8 +216,8 @@ export default function DealDetailPage() {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-56px)] bg-page">
         <div className="flex flex-col items-center gap-3">
-          <div className="text-[13px] text-muted font-bold uppercase tracking-widest">Deal not found</div>
-          <button onClick={() => router.push(backHref)} className="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md text-[11px] font-black uppercase tracking-tight">Back to Deals</button>
+          <div className="text-[13px] text-muted font-bold uppercase tracking-widest">{t("Deal not found")}</div>
+          <button onClick={() => router.push(backHref)} className="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md text-[11px] font-black uppercase tracking-tight">{t("Back to Deals")}</button>
         </div>
       </div>
     );
@@ -226,7 +228,7 @@ export default function DealDetailPage() {
       <div className="flex items-center justify-center h-[calc(100vh-56px)] bg-page">
         <div className="flex flex-col items-center gap-3">
           <div className="text-[13px] text-error font-bold uppercase tracking-widest">{error}</div>
-          <button onClick={fetchDeal} className="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md text-[11px] font-black uppercase tracking-tight">Retry</button>
+          <button onClick={fetchDeal} className="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md text-[11px] font-black uppercase tracking-tight">{t("Retry")}</button>
         </div>
       </div>
     );
@@ -251,20 +253,16 @@ export default function DealDetailPage() {
               <ScoreBadge entity="deals" id={id} />
               <PredictionBadge id={id} />
               {deal.approval_status === 'pending' && (
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wide border border-amber-200">
-                  Pending approval
-                </span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wide border border-amber-200">{t("Pending approval")}</span>
               )}
               {deal.approval_status === 'rejected' && (
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800 uppercase tracking-wide border border-red-200">
-                  Approval rejected
-                </span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800 uppercase tracking-wide border border-red-200">{t("Approval rejected")}</span>
               )}
             </div>
             <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 dark:text-slate-400">
-              <span>Amount: {deal.amount}</span>
+              <span>{t("Amount:")}{' '}{deal.amount}</span>
               <span>•</span>
-              <span>Effective probability: {deal.effective_probability != null ? `${deal.effective_probability}%` : '—'}</span>
+              <span>{t("Effective probability:")}{' '}{deal.effective_probability != null ? `${deal.effective_probability}%` : '—'}</span>
             </div>
           </div>
         </div>
@@ -272,28 +270,28 @@ export default function DealDetailPage() {
 
       <div className="max-w-4xl mx-auto px-6 py-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 space-y-4">
-          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">Deal Overview</h2>
+          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t("Deal Overview")}</h2>
           <div className="space-y-1 text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500">Created</span>
+              <span className="text-slate-500">{t("Created")}</span>
               <span className="text-slate-700 dark:text-slate-300">{deal.created_at ? new Date(deal.created_at).toLocaleDateString() : '—'}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Closed at</span>
+              <span className="text-slate-500">{t("Closed at")}</span>
               <span className="text-slate-700 dark:text-slate-300">{deal.closed_at ? new Date(deal.closed_at).toLocaleDateString() : '—'}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Weighted value</span>
+              <span className="text-slate-500">{t("Weighted value")}</span>
               <span className="text-slate-700 dark:text-slate-300">{deal.weighted_value ?? '—'}</span>
             </div>
           </div>
         </div>
 
         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 space-y-4">
-          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">Edit Deal</h2>
+          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t("Edit Deal")}</h2>
 
           <label className="block">
-            <span className="block text-[10px] text-slate-400 uppercase mb-1">Amount</span>
+            <span className="block text-[10px] text-slate-400 uppercase mb-1">{t("Amount")}</span>
             <input
               type="number"
               value={amount}
@@ -303,7 +301,7 @@ export default function DealDetailPage() {
           </label>
 
           <label className="block">
-            <span className="block text-[10px] text-slate-400 uppercase mb-1">Probability (%)</span>
+            <span className="block text-[10px] text-slate-400 uppercase mb-1">{t("Probability (%)")}</span>
             <input
               type="number"
               min="0"
@@ -315,7 +313,7 @@ export default function DealDetailPage() {
           </label>
 
           <label className="block">
-            <span className="block text-[10px] text-slate-400 uppercase mb-1">Expected close</span>
+            <span className="block text-[10px] text-slate-400 uppercase mb-1">{t("Expected close")}</span>
             <input
               type="date"
               value={expectedClose}
@@ -329,9 +327,7 @@ export default function DealDetailPage() {
             disabled={saving}
             className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            {saving && <Loader2 size={14} className="animate-spin" />}
-            Save changes
-          </button>
+            {saving && <Loader2 size={14} className="animate-spin" />}{t("Save changes")}</button>
         </div>
       </div>
 
@@ -342,24 +338,18 @@ export default function DealDetailPage() {
             onClick={approveDeal}
             disabled={quoteBusy}
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg disabled:opacity-50"
-          >
-            Approve deal amount
-          </button>
+          >{t("Approve deal amount")}</button>
         </div>
       )}
 
       {deal.missing_next_activity && (
         <div className="max-w-4xl mx-auto px-6 pb-6">
           <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-5 space-y-3">
-            <h2 className="text-xs font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wide">
-              Schedule next step
-            </h2>
-            <p className="text-sm text-amber-900/80 dark:text-amber-100/80">
-              This open deal has no upcoming task or meeting. Add one before moving stages.
-            </p>
+            <h2 className="text-xs font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wide">{t("Schedule next step")}</h2>
+            <p className="text-sm text-amber-900/80 dark:text-amber-100/80">{t("This open deal has no upcoming task or meeting. Add one before moving stages.")}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block sm:col-span-2">
-                <span className="block text-[10px] text-amber-800/70 dark:text-amber-200/70 uppercase mb-1">Task title</span>
+                <span className="block text-[10px] text-amber-800/70 dark:text-amber-200/70 uppercase mb-1">{t("Task title")}</span>
                 <input
                   type="text"
                   value={nextTaskTitle}
@@ -368,7 +358,7 @@ export default function DealDetailPage() {
                 />
               </label>
               <label className="block">
-                <span className="block text-[10px] text-amber-800/70 dark:text-amber-200/70 uppercase mb-1">Due date</span>
+                <span className="block text-[10px] text-amber-800/70 dark:text-amber-200/70 uppercase mb-1">{t("Due date")}</span>
                 <input
                   type="date"
                   value={nextTaskDue}
@@ -383,9 +373,7 @@ export default function DealDetailPage() {
                   disabled={nextTaskBusy}
                   className="w-full px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {nextTaskBusy && <Loader2 size={14} className="animate-spin" />}
-                  Add next task
-                </button>
+                  {nextTaskBusy && <Loader2 size={14} className="animate-spin" />}{t("Add next task")}</button>
               </div>
             </div>
           </div>
@@ -395,27 +383,23 @@ export default function DealDetailPage() {
       <div className="max-w-4xl mx-auto px-6">
         <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">Quotes</h2>
+            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t("Quotes")}</h2>
             <div className="flex items-center gap-2">
               <Link
                 href={`/sales/quotes?deal_id=${id}`}
                 className="px-3 py-1.5 border border-slate-300 text-[11px] font-bold uppercase rounded-lg text-slate-600"
-              >
-                View all
-              </Link>
+              >{t("View all")}</Link>
               <button
                 type="button"
                 onClick={openQuoteEditor}
                 disabled={quoteBusy || !deal.client_id}
                 className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold uppercase rounded-lg disabled:opacity-50"
-              >
-                New quotation
-              </button>
+              >{t("New quotation")}</button>
             </div>
           </div>
 
           {!deal.client_id && (
-            <p className="text-sm text-amber-700">Attach a client on this deal before creating a quotation.</p>
+            <p className="text-sm text-amber-700">{t("Attach a client on this deal before creating a quotation.")}</p>
           )}
 
           {quoteEditorOpen && deal.client_id && (
@@ -427,7 +411,7 @@ export default function DealDetailPage() {
                 lockDeal
                 onCancel={() => setQuoteEditorOpen(false)}
                 onCreated={async (quote) => {
-                  showToast('Quotation created', 'success');
+                  showToast(t("Quotation created"), 'success');
                   setQuoteEditorOpen(false);
                   await refreshQuotes();
                   try {
@@ -441,7 +425,7 @@ export default function DealDetailPage() {
           )}
 
           {quotes.length === 0 ? (
-            <p className="text-sm text-slate-500">No quotes yet. Create a plan-based quotation from this deal.</p>
+            <p className="text-sm text-slate-500">{t("No quotes yet. Create a plan-based quotation from this deal.")}</p>
           ) : (
             <ul className="space-y-3">
               {quotes.map((q) => (
@@ -454,15 +438,14 @@ export default function DealDetailPage() {
                     <div className="text-slate-600 mt-1">{q.plan_name || q.title}</div>
                   )}
                   {q.approval_status === 'pending' && (
-                    <div className="text-[10px] font-bold uppercase text-amber-700 mt-1">Discount pending approval</div>
+                    <div className="text-[10px] font-bold uppercase text-amber-700 mt-1">{t("Discount pending approval")}</div>
                   )}
-                  <div className="text-slate-500 mt-1">
-                    Subtotal {q.subtotal ?? '—'} · Tax {q.tax ?? 0} · Total {q.total}
+                  <div className="text-slate-500 mt-1">{t("Subtotal")}{' '}{q.subtotal ?? '—'}{' '}{t("· Tax")}{' '}{q.tax ?? 0}{' '}{t("· Total")}{' '}{q.total}
                   </div>
                   {q.sales_order_id && !q.invoice_id && (
-                    <div className="text-slate-500 mt-1">Sales order #{q.sales_order_id}</div>
+                    <div className="text-slate-500 mt-1">{t("Sales order #")}{q.sales_order_id}</div>
                   )}
-                  {q.invoice_id && <div className="text-slate-500">Invoice #{q.invoice_id}</div>}
+                  {q.invoice_id && <div className="text-slate-500">{t("Invoice #")}{q.invoice_id}</div>}
                   {q.payment_url && (
                     <div className="mt-1 break-all text-xs text-blue-600">{q.payment_url}</div>
                   )}
@@ -489,9 +472,7 @@ export default function DealDetailPage() {
                         disabled={quoteBusy}
                         onClick={() => convertQuoteToInvoice(q.id, q.sales_order_id)}
                         className="px-2 py-1 bg-blue-600 text-white text-[11px] font-bold uppercase rounded"
-                      >
-                        Create invoice
-                      </button>
+                      >{t("Create invoice")}</button>
                     </div>
                   )}
                   {q.status === 'draft' && q.approval_status === 'pending' && canApprove && (
@@ -501,17 +482,15 @@ export default function DealDetailPage() {
                         disabled={quoteBusy}
                         onClick={() => approveQuote(q.id)}
                         className="px-2 py-1 bg-emerald-600 text-white text-[11px] font-bold uppercase rounded"
-                      >
-                        Approve quote
-                      </button>
+                      >{t("Approve quote")}</button>
                     </div>
                   )}
                   {q.status === 'draft' && q.approval_status !== 'pending' && (
                     <div className="flex gap-2 mt-2">
                       <button type="button" disabled={quoteBusy} onClick={() => quoteAction(q.id, 'accept')}
-                        className="px-2 py-1 bg-emerald-600 text-white text-[11px] font-bold uppercase rounded">Accept</button>
+                        className="px-2 py-1 bg-emerald-600 text-white text-[11px] font-bold uppercase rounded">{t("Accept")}</button>
                       <button type="button" disabled={quoteBusy} onClick={() => quoteAction(q.id, 'reject')}
-                        className="px-2 py-1 border border-slate-300 text-[11px] font-bold uppercase rounded">Reject</button>
+                        className="px-2 py-1 border border-slate-300 text-[11px] font-bold uppercase rounded">{t("Reject")}</button>
                     </div>
                   )}
                 </li>

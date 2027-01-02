@@ -21,9 +21,11 @@ import {
     LineChart, Line, CartesianGrid, XAxis, Tooltip
 } from 'recharts';
 import ChartWrapper from '../../../../components/shared/ChartWrapper';
+import { useT } from '../../../../contexts/LocaleContext';
 
 
 export default function EmployeeDetailPage() {
+  const t = useT();
     const { id } = useParams();
     const router = useRouter();
     const [data, setData] = useState(null);
@@ -39,9 +41,9 @@ export default function EmployeeDetailPage() {
                 setData(res.data);
             } catch (err) {
                 if (err?.response?.status === 404) {
-                    setError('Employee not found');
+                    setError(t("Employee not found"));
                 } else {
-                    setError('Failed to load employee data');
+                    setError(t("Failed to load employee data"));
                 }
             } finally {
                 setLoading(false);
@@ -62,12 +64,11 @@ export default function EmployeeDetailPage() {
         return (
             <div className="mx-auto max-w-[1360px] px-6 py-12">
                 <button onClick={() => router.back()} className="flex items-center gap-2 text-sm text-muted hover:text-primary transition-colors mb-8">
-                    <ArrowLeft size={16} /> Back to Teams
-                </button>
+                    <ArrowLeft size={16} />{' '}{t("Back to Teams")}</button>
                 <div className="bg-surface rounded-lg border border-border p-12 text-center">
                     <User size={48} className="mx-auto text-muted/30 mb-4" />
-                    <p className="text-lg font-bold text-primary">{error || 'Employee not found'}</p>
-                    <p className="text-sm text-muted mt-2">The employee ID may be invalid or does not belong to your company.</p>
+                    <p className="text-lg font-bold text-primary">{error || t("Employee not found")}</p>
+                    <p className="text-sm text-muted mt-2">{t("The employee ID may be invalid or does not belong to your company.")}</p>
                 </div>
             </div>
         );
@@ -96,8 +97,7 @@ export default function EmployeeDetailPage() {
             {/* Back Button */}
             <div className="pt-4">
                 <button onClick={() => router.back()} className="flex items-center gap-2 text-sm text-muted hover:text-primary transition-colors">
-                    <ArrowLeft size={16} /> Back to Teams
-                </button>
+                    <ArrowLeft size={16} />{' '}{t("Back to Teams")}</button>
             </div>
 
             {/* Employee Header Card */}
@@ -125,20 +125,20 @@ export default function EmployeeDetailPage() {
                     </div>
                     <div className="hidden md:flex items-center gap-8 text-right">
                         <div>
-                            <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-1">Team</div>
-                            <div className="text-[15px] font-bold text-primary">{emp.team || 'Unassigned'}</div>
+                            <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-1">{t("Team")}</div>
+                            <div className="text-[15px] font-bold text-primary">{emp.team || t("Unassigned")}</div>
                         </div>
                         {emp.email && (
                             <div>
-                                <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-1">Email</div>
+                                <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-1">{t("Email")}</div>
                                 <div className="text-[13px] font-medium text-secondary truncate max-w-[200px]">{emp.email}</div>
                             </div>
                         )}
                         <div>
-                            <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-1">Status</div>
+                            <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-1">{t("Status")}</div>
                             <div className="flex items-center gap-1.5">
                                 <span className={`w-2 h-2 rounded-full ${emp.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                                <span className="text-[13px] font-bold text-primary capitalize">{emp.status || 'active'}</span>
+                                <span className="text-[13px] font-bold text-primary capitalize">{emp.status || t("active")}</span>
                             </div>
                         </div>
                     </div>
@@ -155,7 +155,7 @@ export default function EmployeeDetailPage() {
                                 <div className="w-8 h-8 rounded-lg bg-surface-elevated border border-border flex items-center justify-center">
                                     <Icon size={16} className={kpi.color} />
                                 </div>
-                                <span className="text-[10px] font-black text-muted uppercase tracking-widest">{kpi.label}</span>
+                                <span className="text-[10px] font-black text-muted uppercase tracking-widest">{t(kpi.label)}</span>
                             </div>
                             <div className="text-[26px] font-black text-primary tabular-nums leading-none">{kpi.value}</div>
                         </div>
@@ -166,7 +166,7 @@ export default function EmployeeDetailPage() {
             {/* Trends Chart */}
             <div className="bg-surface rounded-lg border border-border shadow-sm p-6">
                 <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">7-Day Activity Trends</h3>
+                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">{t("7-Day Activity Trends")}</h3>
                     <div className="flex bg-surface-elevated p-1 rounded-md border border-border">
                         {['sales', 'conversion', 'activity'].map((tab) => (
                             <button
@@ -204,11 +204,11 @@ export default function EmployeeDetailPage() {
             {/* Team Benchmark */}
             {teamPerf && (
                 <div className="bg-surface rounded-lg border border-border shadow-sm p-6">
-                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight mb-4">Team Benchmark Comparison</h3>
+                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight mb-4">{t("Team Benchmark Comparison")}</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <BenchmarkRow label="Avg Leads/Member" individual={leads} teamAvg={teamPerf.avg_leads_per_member || 0} />
-                        <BenchmarkRow label="Avg Conversions/Member" individual={converted} teamAvg={teamPerf.avg_converted_per_member || 0} />
-                        <BenchmarkRow label="Conversion Rate" individual={convRate} teamAvg={teamPerf.avg_conversion_rate || 0} suffix="%" />
+                        <BenchmarkRow label={t("Avg Leads/Member")} individual={leads} teamAvg={teamPerf.avg_leads_per_member || 0} />
+                        <BenchmarkRow label={t("Avg Conversions/Member")} individual={converted} teamAvg={teamPerf.avg_converted_per_member || 0} />
+                        <BenchmarkRow label={t("Conversion Rate")} individual={convRate} teamAvg={teamPerf.avg_conversion_rate || 0} suffix="%" />
                     </div>
                 </div>
             )}
@@ -217,6 +217,7 @@ export default function EmployeeDetailPage() {
 }
 
 function BenchmarkRow({ label, individual, teamAvg, suffix = '' }) {
+  const t = useT();
     const diff = individual - teamAvg;
     const isAbove = diff > 0;
     return (
@@ -224,11 +225,11 @@ function BenchmarkRow({ label, individual, teamAvg, suffix = '' }) {
             <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-3">{label}</div>
             <div className="flex items-end justify-between">
                 <div>
-                    <div className="text-[9px] text-muted uppercase tracking-widest mb-0.5">Individual</div>
+                    <div className="text-[9px] text-muted uppercase tracking-widest mb-0.5">{t("Individual")}</div>
                     <div className="text-[20px] font-black text-primary tabular-nums">{individual}{suffix}</div>
                 </div>
                 <div className="text-right">
-                    <div className="text-[9px] text-muted uppercase tracking-widest mb-0.5">Team Avg</div>
+                    <div className="text-[9px] text-muted uppercase tracking-widest mb-0.5">{t("Team Avg")}</div>
                     <div className="text-[16px] font-bold text-secondary tabular-nums">{teamAvg}{suffix}</div>
                 </div>
                 <div className={`px-2 py-0.5 rounded text-[10px] font-black tabular-nums border ${

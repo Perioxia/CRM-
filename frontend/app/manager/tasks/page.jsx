@@ -5,8 +5,10 @@ import { CornerDownRight, Briefcase, UserCircle, Plus, Check, Clock, User, X } f
 import { startOfDay, isPast, isSameDay, isFuture } from 'date-fns';
 import { parseTaskDueDate } from '../../../lib/taskDue';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function ManagerTasksPage() {
+  const tr = useT();
     const [activeTab, setActiveTab] = useState('all');
     const [tasks, setTasks] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -51,7 +53,7 @@ export default function ManagerTasksPage() {
             setForm({ title: '', assignee_id: '', due_date: '', priority: 'medium' });
             fetchTasks();
         } catch (err) {
-            alert(err.response?.data?.detail || 'Failed to create task');
+            alert(err.response?.data?.detail || tr("Failed to create task"));
         } finally {
             setCreating(false);
         }
@@ -68,7 +70,7 @@ export default function ManagerTasksPage() {
             await api.put(`/tasks/${id}`, { status: nextStatus });
             await fetchTasks(); // re-sync from backend so refresh shows correct state
         } catch (err) {
-            alert(err.response?.data?.detail || 'Failed to update task');
+            alert(err.response?.data?.detail || tr("Failed to update task"));
             console.error(err);
         }
     };
@@ -104,40 +106,39 @@ export default function ManagerTasksPage() {
         <div className="min-h-screen bg-page">
             <div className="page-header">
                 <div>
-                    <h1 className="page-title">Team tasks</h1>
-                    <p className="page-subtitle">Work assigned across the team</p>
+                    <h1 className="page-title">{tr("Team tasks")}</h1>
+                    <p className="page-subtitle">{tr("Work assigned across the team")}</p>
                 </div>
                 <button onClick={() => setShowCreate(true)} className="btn btn-primary">
-                    <Plus size={14} /> Add task
-                </button>
+                    <Plus size={14} />{' '}{tr("Add task")}</button>
             </div>
 
             {showCreate && (
                 <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowCreate(false)}>
                     <div className="bg-surface rounded-xl shadow-2xl border border-border w-full max-w-md" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-                            <h3 className="text-base font-bold text-primary">Assign New Task</h3>
+                            <h3 className="text-base font-bold text-primary">{tr("Assign New Task")}</h3>
                             <button onClick={() => setShowCreate(false)} className="text-muted hover:text-primary"><X size={18} /></button>
                         </div>
                         <form onSubmit={handleCreate} className="p-5 space-y-3">
-                            <input required placeholder="Task Title *" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })}
+                            <input required placeholder={tr("Task Title *")} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })}
                                 className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-primary placeholder:text-muted focus:ring-2 focus:ring-accent/20 focus:border-accent" />
                             <select required value={form.assignee_id} onChange={e => setForm({ ...form, assignee_id: e.target.value })}
                                 className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent">
-                                <option value="">Assign to... *</option>
+                                <option value="">{tr("Assign to... *")}</option>
                                 {teamMembers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                             </select>
                             <input required type="date" value={form.due_date} onChange={e => setForm({ ...form, due_date: e.target.value })}
                                 className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent" />
                             <select value={form.priority} onChange={e => setForm({ ...form, priority: e.target.value })}
                                 className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent">
-                                <option value="low">Low Priority</option>
-                                <option value="medium">Medium Priority</option>
-                                <option value="high">High Priority</option>
+                                <option value="low">{tr("Low Priority")}</option>
+                                <option value="medium">{tr("Medium Priority")}</option>
+                                <option value="high">{tr("High Priority")}</option>
                             </select>
                             <button type="submit" disabled={creating}
                                 className="w-full py-2.5 bg-accent hover:bg-accent-hover text-white font-bold rounded-lg text-sm disabled:opacity-50 transition-all">
-                                {creating ? 'Creating...' : 'Create & Assign Task'}
+                                {creating ? tr("Creating...") : tr("Create & Assign Task")}
                             </button>
                         </form>
                     </div>
@@ -150,7 +151,7 @@ export default function ManagerTasksPage() {
                         <button key={tab} onClick={() => setActiveTab(tab)}
                             className={`px-3 py-1 text-[11px] font-bold uppercase tracking-wider rounded-md transition-all ${activeTab === tab
                                 ? 'bg-surface text-accent shadow-sm ring-1 ring-border' : 'text-muted hover:text-secondary hover:bg-surface-elevated'}`}>
-                            {tab === 'all' ? 'All' : tab}
+                            {tab === 'all' ? tr("All") : tab}
                         </button>
                     ))}
                 </div>
@@ -159,9 +160,9 @@ export default function ManagerTasksPage() {
                     <div className="bg-surface border border-border rounded shadow-sm overflow-hidden min-w-[600px] min-h-[400px]">
                         <div className="divide-y divide-border/50">
                             {loading ? (
-                                <div className="p-16 text-center text-muted text-[13px] font-medium animate-pulse">Loading tasks...</div>
+                                <div className="p-16 text-center text-muted text-[13px] font-medium animate-pulse">{tr("Loading tasks...")}</div>
                             ) : getTasksForTab().length === 0 ? (
-                                <div className="p-16 text-center text-muted text-[13px] font-medium italic">No tasks found.</div>
+                                <div className="p-16 text-center text-muted text-[13px] font-medium italic">{tr("No tasks found.")}</div>
                             ) : (
                                 getTasksForTab().map((task) => {
                                     const isCompleted = (task.status || '').toLowerCase() === 'completed';
@@ -198,7 +199,7 @@ export default function ManagerTasksPage() {
                                         <div className="shrink-0 flex items-center gap-2 tabular-nums">
                                             <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-tight text-muted">
                                                 <Clock size={12} strokeWidth={2.5} />
-                                                {task.dueDate || task.due_date || 'No date'}
+                                                {task.dueDate || task.due_date || tr("No date")}
                                             </div>
                                         </div>
                                     </div>
@@ -211,15 +212,14 @@ export default function ManagerTasksPage() {
 
                 <div className="bg-surface-elevated/30 border border-border p-3 rounded flex items-center justify-between text-[11px] font-bold text-muted uppercase tracking-tight">
                     <div className="flex items-center gap-4">
-                        <span>{getTasksForTab().length} tasks</span>
+                        <span>{getTasksForTab().length}{' '}{tr("tasks")}</span>
                         <div className="w-1 h-1 bg-border rounded-full" />
-                        <span>
-                            Completion: {Math.round(((tasks.filter(t => (t.status || '').toLowerCase() === 'completed').length) / (tasks.length || 1)) * 100)}%
+                        <span>{tr("Completion:")}{' '}{Math.round(((tasks.filter(t => (t.status || '').toLowerCase() === 'completed').length) / (tasks.length || 1)) * 100)}%
                         </span>
                     </div>
                     <div className="flex items-center gap-2">
                         <div className="w-1.5 h-1.5 bg-success rounded-full shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
-                        <span>Live</span>
+                        <span>{tr("Live")}</span>
                     </div>
                 </div>
             </div>

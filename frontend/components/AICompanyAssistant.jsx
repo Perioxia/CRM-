@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import api, { getActiveTeamId } from '../services/api';
 import { Send, Loader2, Sparkles, CheckCircle2, Circle, Wrench } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useT } from '../contexts/LocaleContext';
 
 const DEFAULT_PARAMS = {
   model: 'gpt-5.3-codex',
@@ -292,19 +293,18 @@ function recentForApi(messages) {
 }
 
 function AgentProcessingCard({ phase }) {
+  const t = useT();
   const phaseLabel = AGENT_PHASES[Math.min(phase, AGENT_PHASES.length - 1)]?.label ?? '';
   return (
     <div className="rounded-md border border-accent/25 bg-accent/5 p-3 sm:p-4 space-y-2 sm:space-y-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-primary">
         <Loader2 className="animate-spin text-accent shrink-0" size={16} aria-hidden />
-        <span>Working on your request</span>
+        <span>{t("Working on your request")}</span>
         <span className="text-xs font-medium text-muted w-full sm:w-auto sm:ml-1">
           ({phase + 1}/{AGENT_PHASES.length}) {phaseLabel}
         </span>
       </div>
-      <p className="text-[11px] text-muted leading-snug">
-        The server is calling the AI and may run tools. This usually takes a few seconds; you can keep typing your next idea below once the reply appears.
-      </p>
+      <p className="text-[11px] text-muted leading-snug">{t("The server is calling the AI and may run tools. This usually takes a few seconds; you can keep typing your next idea below once the reply appears.")}</p>
       <ul className="space-y-2.5 text-xs text-secondary">
         {AGENT_PHASES.map((p, i) => {
           const done = i < phase;
@@ -319,7 +319,7 @@ function AgentProcessingCard({ phase }) {
                 <Circle className="text-muted/50 shrink-0 mt-0.5" size={15} aria-hidden />
               )}
               <span className={active ? 'text-primary font-medium' : done ? 'text-secondary' : 'text-muted'}>
-                {p.label}
+                {t(p.label)}
               </span>
             </li>
           );
@@ -394,6 +394,7 @@ function toolOutcome(result) {
 }
 
 function ToolRunBlock({ action }) {
+  const t = useT();
   const { action: name, params, result } = action;
   const outcome = toolOutcome(result);
   const skipped = outcome.tone === 'warning';
@@ -452,29 +453,27 @@ function ToolRunBlock({ action }) {
           ))}
         </ul>
       ) : !issue && !skipped ? (
-        <p className="px-3 py-2 text-xs text-muted">See technical details for the raw response.</p>
+        <p className="px-3 py-2 text-xs text-muted">{t("See technical details for the raw response.")}</p>
       ) : null}
 
       {paramLine && !issue ? (
         <p className="px-3 pb-2 text-[11px] text-muted">
-          <span className="font-semibold text-secondary">Inputs: </span>
+          <span className="font-semibold text-secondary">{t("Inputs:")}{' '}</span>
           {paramLine}
         </p>
       ) : null}
 
       <details className="border-t border-border/50 bg-page/40">
-        <summary className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-muted cursor-pointer hover:bg-surface-elevated/30">
-          Technical details (JSON)
-        </summary>
+        <summary className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-muted cursor-pointer hover:bg-surface-elevated/30">{t("Technical details (JSON)")}</summary>
         <div className="grid sm:grid-cols-2 gap-0 divide-y sm:divide-y-0 sm:divide-x divide-border/50 px-0 pb-2">
           <div className="p-2.5 min-w-0">
-            <div className="text-[9px] font-bold uppercase tracking-wider text-muted mb-1">Parameters</div>
+            <div className="text-[9px] font-bold uppercase tracking-wider text-muted mb-1">{t("Parameters")}</div>
             <pre className="text-[10px] text-secondary font-mono whitespace-pre-wrap break-all max-h-40 overflow-y-auto leading-relaxed">
               {params && Object.keys(params).length ? JSON.stringify(params, null, 2) : '{}'}
             </pre>
           </div>
           <div className="p-2.5 min-w-0">
-            <div className="text-[9px] font-bold uppercase tracking-wider text-muted mb-1">Raw result</div>
+            <div className="text-[9px] font-bold uppercase tracking-wider text-muted mb-1">{t("Raw result")}</div>
             <pre className="text-[10px] text-secondary font-mono whitespace-pre-wrap break-all max-h-40 overflow-y-auto leading-relaxed">
               {result !== undefined && result !== null ? JSON.stringify(result, null, 2) : '—'}
             </pre>

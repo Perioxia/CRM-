@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import {
   Filter, DollarSign, Users, Target, CheckCircle, Briefcase, BarChart3,
 } from 'lucide-react';
+import { useT } from '../../../contexts/LocaleContext';
 
 function KpiCard({ label, value, icon: Icon, prefix = '', suffix = '', subtitle }) {
   return (
@@ -50,6 +51,7 @@ const INV_STATUS_BADGE = {
 };
 
 export default function CustomReportsPage() {
+  const t = useT();
   const { user } = useAuth();
   const canSave = user?.role === 'admin' || user?.role === 'md';
   const [loading, setLoading] = useState(true);
@@ -79,7 +81,7 @@ export default function CustomReportsPage() {
       setError(null);
     } catch (err) {
       console.error('Failed to fetch report:', err);
-      setError('Failed to load report data.');
+      setError(t("Failed to load report data."));
     } finally {
       setLoading(false);
     }
@@ -134,73 +136,67 @@ export default function CustomReportsPage() {
     <div className="min-h-[calc(100vh-56px)] bg-page pb-8">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Reports</h1>
-          <p className="page-subtitle">Company-wide revenue and pipeline</p>
+          <h1 className="page-title">{t("Reports")}</h1>
+          <p className="page-subtitle">{t("Company-wide revenue and pipeline")}</p>
         </div>
       </div>
 
       <div className="page-body space-y-5">
         <div className="panel p-4 space-y-4">
           <div className="flex items-center gap-2 text-[13px] font-medium text-secondary">
-            <Filter size={14} className="text-muted" />
-            Filters
-          </div>
+            <Filter size={14} className="text-muted" />{t("Filters")}</div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div>
-              <label className="block text-[12px] font-medium text-muted mb-1" htmlFor="md-report-start">Start date</label>
+              <label className="block text-[12px] font-medium text-muted mb-1" htmlFor="md-report-start">{t("Start date")}</label>
               <input id="md-report-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="input" />
             </div>
             <div>
-              <label className="block text-[12px] font-medium text-muted mb-1" htmlFor="md-report-end">End date</label>
+              <label className="block text-[12px] font-medium text-muted mb-1" htmlFor="md-report-end">{t("End date")}</label>
               <input id="md-report-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="input" />
             </div>
             <div>
-              <label className="block text-[12px] font-medium text-muted mb-1" htmlFor="md-report-source">Lead source</label>
+              <label className="block text-[12px] font-medium text-muted mb-1" htmlFor="md-report-source">{t("Lead source")}</label>
               <select id="md-report-source" value={source} onChange={(e) => setSource(e.target.value)} className="input">
-                <option value="All">All sources</option>
-                <option value="Website">Website</option>
-                <option value="Referral">Referral</option>
-                <option value="Cold Call">Cold Call</option>
-                <option value="Partner">Partner</option>
-                <option value="Organic Search">Organic Search</option>
-                <option value="Other">Other</option>
+                <option value="All">{t("All sources")}</option>
+                <option value="Website">{t("Website")}</option>
+                <option value="Referral">{t("Referral")}</option>
+                <option value="Cold Call">{t("Cold Call")}</option>
+                <option value="Partner">{t("Partner")}</option>
+                <option value="Organic Search">{t("Organic Search")}</option>
+                <option value="Other">{t("Other")}</option>
               </select>
             </div>
             <div>
-              <label className="block text-[12px] font-medium text-muted mb-1" htmlFor="md-report-product">Product line</label>
+              <label className="block text-[12px] font-medium text-muted mb-1" htmlFor="md-report-product">{t("Product line")}</label>
               <select id="md-report-product" value={serviceType} onChange={(e) => setServiceType(e.target.value)} className="input">
-                <option value="All">All products</option>
-                <option value="Solar Installation">Solar Installation</option>
-                <option value="Battery Storage">Battery Storage</option>
-                <option value="Maintenance">Maintenance</option>
-                <option value="Commercial">Commercial</option>
-                <option value="Upgrades">Upgrades</option>
+                <option value="All">{t("All products")}</option>
+                <option value="Solar Installation">{t("Solar Installation")}</option>
+                <option value="Battery Storage">{t("Battery Storage")}</option>
+                <option value="Maintenance">{t("Maintenance")}</option>
+                <option value="Commercial">{t("Commercial")}</option>
+                <option value="Upgrades">{t("Upgrades")}</option>
               </select>
             </div>
           </div>
           <div className="flex justify-between items-center gap-3 flex-wrap pt-1">
             {canSave && (
               <form onSubmit={handleSave} className="flex flex-wrap items-center gap-2">
-                <label className="sr-only" htmlFor="md-save-name">Report name</label>
+                <label className="sr-only" htmlFor="md-save-name">{t("Report name")}</label>
                 <input
                   id="md-save-name"
                   required
                   value={saveName}
                   onChange={(e) => setSaveName(e.target.value)}
-                  placeholder="Name this report"
+                  placeholder={t("Name this report")}
                   className="input"
                 />
                 <button type="submit" disabled={saving} className="btn btn-primary">
-                  {saving ? 'Saving…' : 'Save report'}
+                  {saving ? t("Saving…") : t("Save report")}
                 </button>
-                <Link href="/reports" className="text-[12px] font-medium text-accent hover:underline">
-                  Saved reports
-                </Link>
+                <Link href="/reports" className="text-[12px] font-medium text-accent hover:underline">{t("Saved reports")}</Link>
               </form>
             )}
-            <button type="button" onClick={handleClearFilters} className="btn btn-secondary">
-              Clear filters
-            </button>
+            <button type="button" onClick={handleClearFilters} className="btn btn-secondary">{t("Clear filters")}</button>
           </div>
           {saveMessage && <p className="text-[12px] text-muted">{saveMessage}</p>}
         </div>
@@ -208,37 +204,35 @@ export default function CustomReportsPage() {
         {error && (
           <div className="rounded-lg border border-error/30 bg-error/5 px-4 py-3 flex items-center justify-between" role="alert">
             <p className="text-sm text-error">{error}</p>
-            <button type="button" onClick={fetchReport} className="text-[12px] font-medium text-error underline">
-              Retry
-            </button>
+            <button type="button" onClick={fetchReport} className="text-[12px] font-medium text-error underline">{t("Retry")}</button>
           </div>
         )}
 
         {loading && !data ? (
           <div className="flex items-center justify-center h-48">
-            <span className="text-[13px] text-muted animate-pulse">Loading report…</span>
+            <span className="text-[13px] text-muted animate-pulse">{t("Loading report…")}</span>
           </div>
         ) : data ? (
           <>
             <section className="space-y-3">
-              <h2 className="text-[13px] font-medium text-secondary">Key metrics</h2>
+              <h2 className="text-[13px] font-medium text-secondary">{t("Key metrics")}</h2>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <KpiCard
-                  label="Total revenue"
+                  label={t("Total revenue")}
                   value={Math.round(kpis.totalRevenue || 0)}
                   icon={DollarSign}
                   prefix="₹"
                   subtitle={`Across ${kpis.totalInvoices || 0} invoices`}
                 />
-                <KpiCard label="Total leads" value={totalLeads} icon={Users} subtitle="Pipeline opportunities" />
+                <KpiCard label={t("Total leads")} value={totalLeads} icon={Users} subtitle={t("Pipeline opportunities")} />
                 <KpiCard
-                  label="Converted"
+                  label={t("Converted")}
                   value={kpis.convertedLeads || 0}
                   icon={Target}
                   subtitle={`${winRate}% win rate`}
                 />
                 <KpiCard
-                  label="Active filter"
+                  label={t("Active filter")}
                   value={gridData.length}
                   icon={Briefcase}
                   subtitle={`${source === 'All' ? 'All sources' : source} · ${serviceType === 'All' ? 'All products' : serviceType}`}
@@ -249,12 +243,10 @@ export default function CustomReportsPage() {
             {chartData.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-[13px] font-medium text-secondary flex items-center gap-2">
-                  <BarChart3 size={14} className="text-muted" />
-                  Breakdown
-                </h2>
+                  <BarChart3 size={14} className="text-muted" />{t("Breakdown")}</h2>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <div className="panel p-4">
-                    <h3 className="text-[13px] font-medium text-secondary mb-4">Revenue by segment</h3>
+                    <h3 className="text-[13px] font-medium text-secondary mb-4">{t("Revenue by segment")}</h3>
                     <div className="space-y-3">
                       {[...chartData]
                         .sort((a, b) => (b.revenue || 0) - (a.revenue || 0))
@@ -263,7 +255,7 @@ export default function CustomReportsPage() {
                           return (
                             <BreakdownRow
                               key={item.name}
-                              label={item.name || 'Unknown'}
+                              label={item.name || t("Unknown")}
                               count={Math.round(item.revenue || 0)}
                               total={maxRev}
                               barClass="bg-accent"
@@ -273,14 +265,14 @@ export default function CustomReportsPage() {
                     </div>
                   </div>
                   <div className="panel p-4">
-                    <h3 className="text-[13px] font-medium text-secondary mb-4">Leads by segment</h3>
+                    <h3 className="text-[13px] font-medium text-secondary mb-4">{t("Leads by segment")}</h3>
                     <div className="space-y-3">
                       {[...chartData]
                         .sort((a, b) => (b.leads || 0) - (a.leads || 0))
                         .map((item) => (
                           <BreakdownRow
                             key={item.name}
-                            label={item.name || 'Unknown'}
+                            label={item.name || t("Unknown")}
                             count={item.leads || 0}
                             total={totalLeads || 1}
                             barClass="bg-success"
@@ -294,22 +286,20 @@ export default function CustomReportsPage() {
 
             <section className="space-y-3">
               <h2 className="text-[13px] font-medium text-secondary flex items-center gap-2">
-                <CheckCircle size={14} className="text-muted" />
-                Transactions
-                <span className="text-[11px] text-muted font-normal">Top 50</span>
+                <CheckCircle size={14} className="text-muted" />{t("Transactions")}<span className="text-[11px] text-muted font-normal">{t("Top 50")}</span>
               </h2>
               <div className="panel overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-border bg-surface-elevated/40">
-                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">Invoice</th>
-                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">Client</th>
-                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">Date</th>
-                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">Source</th>
-                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">Product</th>
-                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">Status</th>
-                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted text-right">Amount</th>
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">{t("Invoice")}</th>
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">{t("Client")}</th>
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">{t("Date")}</th>
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">{t("Source")}</th>
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">{t("Product")}</th>
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted">{t("Status")}</th>
+                        <th className="px-4 py-2.5 text-[12px] font-medium text-muted text-right">{t("Amount")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -331,9 +321,7 @@ export default function CustomReportsPage() {
                         ))
                       ) : (
                         <tr>
-                          <td colSpan={7} className="px-4 py-10 text-center text-muted text-[13px]">
-                            No transactions match the current filters.
-                          </td>
+                          <td colSpan={7} className="px-4 py-10 text-center text-muted text-[13px]">{t("No transactions match the current filters.")}</td>
                         </tr>
                       )}
                     </tbody>

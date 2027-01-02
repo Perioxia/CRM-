@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { Plus, Search, Trash2, Loader2 } from 'lucide-react';
 import { financeService } from '../../services/financeService';
+import { useT } from '../../contexts/LocaleContext';
 
 const HIDDEN_KEYS = new Set(['id', 'company_id', 'created_at', 'updated_at']);
 
@@ -28,6 +29,7 @@ export default function FinancialLedgerGrid({
     rows: initialRows,
     onRefresh
 }) {
+  const t = useT();
     const [rows, setRows] = useState(Array.isArray(initialRows) ? initialRows : []);
     useEffect(() => {
         setRows(Array.isArray(initialRows) ? initialRows : []);
@@ -92,7 +94,7 @@ export default function FinancialLedgerGrid({
     const handleCancelNewRow = useCallback(() => setNewRow(null), []);
 
     const handleDelete = useCallback(async (rowId) => {
-        if (!canEdit || !window.confirm('Delete this entry? This cannot be undone.')) return;
+        if (!canEdit || !window.confirm(t("Delete this entry? This cannot be undone."))) return;
         try {
             await financeService.deleteEntry(ledgerSlug, rowId);
             setRows(prev => prev.filter(r => r.id !== rowId));
@@ -112,7 +114,7 @@ export default function FinancialLedgerGrid({
                         <Search className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                         <input
                             type="text"
-                            placeholder="Search..."
+                            placeholder={t("Search...")}
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
                             className="pl-7 pr-2 py-1.5 text-sm border border-slate-200 dark:border-slate-600 rounded bg-white dark:bg-slate-800 w-44 focus:outline-none focus:ring-1 focus:ring-slate-400"
@@ -133,8 +135,7 @@ export default function FinancialLedgerGrid({
                         onClick={handleAddRow}
                         className="flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-medium text-white bg-slate-700 hover:bg-slate-600 rounded border border-slate-600"
                     >
-                        <Plus size={14} /> Add Row
-                    </button>
+                        <Plus size={14} />{' '}{t("Add Row")}</button>
                 )}
             </div>
 
@@ -153,9 +154,7 @@ export default function FinancialLedgerGrid({
                                 </th>
                             ))}
                             {canEdit && (
-                                <th className="px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider w-16 text-center">
-                                    Actions
-                                </th>
+                                <th className="px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider w-16 text-center">{t("Actions")}</th>
                             )}
                         </tr>
                     </thead>
@@ -195,17 +194,15 @@ export default function FinancialLedgerGrid({
                                         disabled={savingId === 'new'}
                                         className="text-xs font-medium text-slate-600 hover:text-slate-800 disabled:opacity-50"
                                     >
-                                        {savingId === 'new' ? <Loader2 size={14} className="animate-spin inline" /> : 'Save'}
+                                        {savingId === 'new' ? <Loader2 size={14} className="animate-spin inline" /> : t("Save")}
                                     </button>
-                                    <button type="button" onClick={handleCancelNewRow} className="ml-2 text-xs text-slate-400 hover:text-slate-600">Cancel</button>
+                                    <button type="button" onClick={handleCancelNewRow} className="ml-2 text-xs text-slate-400 hover:text-slate-600">{t("Cancel")}</button>
                                 </td>
                             </tr>
                         )}
                         {filteredRows.length === 0 && !newRow ? (
                             <tr>
-                                <td colSpan={visibleColumns.length + (canEdit ? 1 : 0)} className="px-4 py-8 text-center text-sm text-slate-500">
-                                    No records.
-                                </td>
+                                <td colSpan={visibleColumns.length + (canEdit ? 1 : 0)} className="px-4 py-8 text-center text-sm text-slate-500">{t("No records.")}</td>
                             </tr>
                         ) : (
                             filteredRows.map(row => (
@@ -264,7 +261,7 @@ export default function FinancialLedgerGrid({
                                                 type="button"
                                                 onClick={() => handleDelete(row.id)}
                                                 className="p-1 text-slate-400 hover:text-red-600 rounded"
-                                                title="Delete"
+                                                title={t("Delete")}
                                             >
                                                 <Trash2 size={14} />
                                             </button>

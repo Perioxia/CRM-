@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Copy, Trash2 } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { outboundWebhooks } from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function canManage(user) {
   const role = user?.role;
@@ -12,6 +13,7 @@ function canManage(user) {
 }
 
 export default function WebhooksSettingsPage() {
+  const t = useT();
   const { user } = useAuth();
   const allowed = canManage(user);
   const [loading, setLoading] = useState(true);
@@ -33,7 +35,7 @@ export default function WebhooksSettingsPage() {
       const data = await outboundWebhooks.list();
       setItems(data.items || []);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not load webhooks.');
+      setError(err.response?.data?.detail || t("Could not load webhooks."));
     } finally {
       setLoading(false);
     }
@@ -52,7 +54,7 @@ export default function WebhooksSettingsPage() {
       setUrl('');
       await load();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not create endpoint.');
+      setError(err.response?.data?.detail || t("Could not create endpoint."));
     } finally {
       setCreating(false);
     }
@@ -61,8 +63,8 @@ export default function WebhooksSettingsPage() {
   if (!allowed) {
     return (
       <div className="p-8">
-        <p className="text-sm text-slate-600">Only company admins and managing directors can manage webhooks.</p>
-        <Link href="/settings" className="mt-4 inline-block text-sm underline">Back to settings</Link>
+        <p className="text-sm text-slate-600">{t("Only company admins and managing directors can manage webhooks.")}</p>
+        <Link href="/settings" className="mt-4 inline-block text-sm underline">{t("Back to settings")}</Link>
       </div>
     );
   }
@@ -71,17 +73,15 @@ export default function WebhooksSettingsPage() {
     <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Outbound webhooks</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            POST signed JSON for lead.created, deal.stage_changed, and invoice.paid.
-          </p>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("Outbound webhooks")}</h1>
+          <p className="text-sm text-slate-500 mt-1">{t("POST signed JSON for lead.created, deal.stage_changed, and invoice.paid.")}</p>
         </div>
       </div>
       <div className="max-w-4xl mx-auto px-8 space-y-6">
-        {error && <p className="text-sm text-red-600">{typeof error === 'string' ? error : 'Request failed'}</p>}
+        {error && <p className="text-sm text-red-600">{typeof error === 'string' ? error : t("Request failed")}</p>}
         {newSecret && (
           <div className="p-6 rounded-xl border border-amber-300 bg-amber-50" role="status">
-            <h2 className="text-sm font-semibold">Copy this signing secret now</h2>
+            <h2 className="text-sm font-semibold">{t("Copy this signing secret now")}</h2>
             <code className="mt-3 block break-all text-xs bg-white p-3 rounded border">{newSecret}</code>
             <button
               type="button"
@@ -91,12 +91,12 @@ export default function WebhooksSettingsPage() {
                 setCopied(true);
               }}
             >
-              <Copy size={12} /> {copied ? 'Copied' : 'Copy'}
+              <Copy size={12} /> {copied ? t("Copied") : t("Copy")}
             </button>
           </div>
         )}
         <form onSubmit={handleCreate} className="p-6 rounded-xl border bg-white dark:bg-slate-800 space-y-3">
-          <label className="block text-xs font-medium" htmlFor="webhook-url">HTTPS endpoint</label>
+          <label className="block text-xs font-medium" htmlFor="webhook-url">{t("HTTPS endpoint")}</label>
           <input
             id="webhook-url"
             type="url"
@@ -107,13 +107,13 @@ export default function WebhooksSettingsPage() {
             className="w-full rounded-md border px-3 py-2 text-sm"
           />
           <button type="submit" disabled={creating} className="px-3 py-2 text-sm font-semibold rounded-md bg-slate-900 text-white disabled:opacity-50">
-            {creating ? 'Saving…' : 'Add endpoint'}
+            {creating ? t("Saving…") : t("Add endpoint")}
           </button>
         </form>
         {loading ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="text-sm text-slate-500">{t("Loading…")}</p>
         ) : items.length === 0 ? (
-          <p className="text-sm text-slate-500">No endpoints yet</p>
+          <p className="text-sm text-slate-500">{t("No endpoints yet")}</p>
         ) : (
           <ul className="divide-y rounded-xl border bg-white dark:bg-slate-800">
             {items.map((row) => (
@@ -124,9 +124,9 @@ export default function WebhooksSettingsPage() {
                 </div>
                 <button
                   type="button"
-                  aria-label="Delete endpoint"
+                  aria-label={t("Delete endpoint")}
                   onClick={async () => {
-                    if (!window.confirm('Remove this endpoint?')) return;
+                    if (!window.confirm(t("Remove this endpoint?"))) return;
                     await outboundWebhooks.remove(row.id);
                     await load();
                   }}

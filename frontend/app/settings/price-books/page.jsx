@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { BookMarked, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function canManage(user) {
   const role = user?.role;
@@ -12,6 +13,7 @@ function canManage(user) {
 }
 
 export default function PriceBooksSettingsPage() {
+  const t = useT();
   const { user } = useAuth();
   const allowed = canManage(user);
 
@@ -45,7 +47,7 @@ export default function PriceBooksSettingsPage() {
     try {
       await Promise.all([loadBooks(), loadProducts()]);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not load price books.');
+      setError(err.response?.data?.detail || t("Could not load price books."));
     } finally {
       setLoading(false);
     }
@@ -86,7 +88,7 @@ export default function PriceBooksSettingsPage() {
       await loadBooks();
       setSelectedId(String(res.data.id));
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not create book.');
+      setError(err.response?.data?.detail || t("Could not create book."));
     } finally {
       setSaving(false);
     }
@@ -99,7 +101,7 @@ export default function PriceBooksSettingsPage() {
       await loadBooks();
       if (String(bookId) === selectedId) await loadBookDetail(bookId);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not set default.');
+      setError(err.response?.data?.detail || t("Could not set default."));
     } finally {
       setSaving(false);
     }
@@ -120,14 +122,14 @@ export default function PriceBooksSettingsPage() {
       await loadBookDetail(selectedId);
       await loadBooks();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not save entries.');
+      setError(err.response?.data?.detail || t("Could not save entries."));
     } finally {
       setSaving(false);
     }
   };
 
   const deleteBook = async (bookId) => {
-    if (!window.confirm('Delete this price book?')) return;
+    if (!window.confirm(t("Delete this price book?"))) return;
     setSaving(true);
     try {
       await api.delete(`/price-books/${bookId}`);
@@ -138,7 +140,7 @@ export default function PriceBooksSettingsPage() {
       }
       await loadBooks();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not delete book.');
+      setError(err.response?.data?.detail || t("Could not delete book."));
     } finally {
       setSaving(false);
     }
@@ -155,7 +157,7 @@ export default function PriceBooksSettingsPage() {
 
   if (!allowed) {
     return (
-      <div className="p-8 text-sm text-slate-500">Only admin, MD, or purchase can manage price books.</div>
+      <div className="p-8 text-sm text-slate-500">{t("Only admin, MD, or purchase can manage price books.")}</div>
     );
   }
 
@@ -164,53 +166,47 @@ export default function PriceBooksSettingsPage() {
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-5xl mx-auto">
           <p className="text-xs text-slate-400 mb-1">
-            <Link href="/settings" className="hover:underline">Settings</Link>
+            <Link href="/settings" className="hover:underline">{t("Settings")}</Link>
             {' / Price books'}
           </p>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Price books</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Named price lists per product. The default book applies to new quotes and invoices when no book is chosen.
-          </p>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("Price books")}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("Named price lists per product. The default book applies to new quotes and invoices when no book is chosen.")}</p>
         </div>
       </div>
       <div className="max-w-5xl mx-auto px-8 space-y-6">
         {error && <p className="text-sm text-red-600">{error}</p>}
         {loading ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="text-sm text-slate-500">{t("Loading…")}</p>
         ) : (
           <>
             <form onSubmit={createBook} className="flex flex-wrap gap-2 items-end p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-              <label className="text-xs flex-1 min-w-[200px]">
-                New book name
-                <input
+              <label className="text-xs flex-1 min-w-[200px]">{t("New book name")}<input
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600"
                 />
               </label>
               <button type="submit" disabled={saving} className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-900 text-white text-xs rounded-lg disabled:opacity-50">
-                <Plus size={12} /> Add book
-              </button>
+                <Plus size={12} />{' '}{t("Add book")}</button>
             </form>
 
             <div className="grid md:grid-cols-3 gap-4">
               <div className="md:col-span-1 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-2">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Books</p>
-                {books.length === 0 && <p className="text-xs text-slate-400">No books yet.</p>}
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t("Books")}</p>
+                {books.length === 0 && <p className="text-xs text-slate-400">{t("No books yet.")}</p>}
                 {books.map((b) => (
                   <div key={b.id} className={`rounded-lg border p-2 ${selectedId === String(b.id) ? 'border-blue-400 bg-blue-50/50 dark:bg-blue-900/20' : 'border-slate-200 dark:border-slate-700'}`}>
                     <button type="button" onClick={() => setSelectedId(String(b.id))} className="text-left w-full text-sm font-medium text-slate-900 dark:text-white">
                       {b.name}
-                      {b.is_default && <span className="ml-1 text-[10px] text-emerald-600">default</span>}
+                      {b.is_default && <span className="ml-1 text-[10px] text-emerald-600">{t("default")}</span>}
                     </button>
-                    <p className="text-[10px] text-slate-400 mt-1">{b.entry_count || 0} prices</p>
+                    <p className="text-[10px] text-slate-400 mt-1">{b.entry_count || 0}{' '}{t("prices")}</p>
                     <div className="flex gap-2 mt-2">
                       {!b.is_default && (
-                        <button type="button" onClick={() => setDefault(b.id)} className="text-[10px] text-blue-600 hover:underline">Set default</button>
+                        <button type="button" onClick={() => setDefault(b.id)} className="text-[10px] text-blue-600 hover:underline">{t("Set default")}</button>
                       )}
                       <button type="button" onClick={() => deleteBook(b.id)} className="text-[10px] text-red-600 hover:underline inline-flex items-center gap-0.5">
-                        <Trash2 size={10} /> Delete
-                      </button>
+                        <Trash2 size={10} />{' '}{t("Delete")}</button>
                     </div>
                   </div>
                 ))}
@@ -218,22 +214,20 @@ export default function PriceBooksSettingsPage() {
 
               <div className="md:col-span-2 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
                 {!selectedBook ? (
-                  <p className="text-sm text-slate-500">Select a book to edit product prices.</p>
+                  <p className="text-sm text-slate-500">{t("Select a book to edit product prices.")}</p>
                 ) : (
                   <>
                     <div className="flex items-center justify-between mb-3">
                       <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{selectedBook.name}</h2>
-                      <button type="button" onClick={saveEntries} disabled={saving} className="px-3 py-1.5 bg-slate-900 text-white text-xs rounded-lg disabled:opacity-50">
-                        Save prices
-                      </button>
+                      <button type="button" onClick={saveEntries} disabled={saving} className="px-3 py-1.5 bg-slate-900 text-white text-xs rounded-lg disabled:opacity-50">{t("Save prices")}</button>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs">
                         <thead>
                           <tr className="text-left text-slate-500 border-b border-slate-200 dark:border-slate-700">
-                            <th className="py-2 pr-2">Product</th>
-                            <th className="py-2 pr-2">List price</th>
-                            <th className="py-2">Book price</th>
+                            <th className="py-2 pr-2">{t("Product")}</th>
+                            <th className="py-2 pr-2">{t("List price")}</th>
+                            <th className="py-2">{t("Book price")}</th>
                           </tr>
                         </thead>
                         <tbody>

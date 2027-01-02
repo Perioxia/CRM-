@@ -133,7 +133,7 @@ export default function Leads() {
     } catch (err) {
       console.error("Failed to fetch leads", err);
       // A failed background refresh keeps the list on screen; the next one will try again.
-      if (!silent) setError('Unable to load leads. Please try again.');
+      if (!silent) setError(t("Unable to load leads. Please try again."));
     } finally {
       if (request === latestRequest.current) setLoading(false);
     }
@@ -166,7 +166,7 @@ export default function Leads() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      showToast('Could not copy link', 'error');
+      showToast(t("Could not copy link"), 'error');
     }
   };
 
@@ -179,7 +179,7 @@ export default function Leads() {
       setCopiedWidget(true);
       setTimeout(() => setCopiedWidget(false), 1500);
     } catch {
-      showToast('Could not copy widget snippet', 'error');
+      showToast(t("Could not copy widget snippet"), 'error');
     }
   };
 
@@ -189,7 +189,7 @@ export default function Leads() {
       const res = await api.patch('/lead-forms', { default_team_id: value });
       setFormMeta(res.data);
     } catch {
-      showToast('Could not update form team', 'error');
+      showToast(t("Could not update form team"), 'error');
     }
   };
 
@@ -270,9 +270,9 @@ export default function Leads() {
                     value={formMeta.default_team_id ?? ''}
                     onChange={onDefaultTeamChange}
                     className="h-8 text-[13px] border border-border rounded-md px-2 bg-surface text-primary"
-                    aria-label="Website form default team"
+                    aria-label={t("Website form default team")}
                   >
-                    <option value="">No team</option>
+                    <option value="">{t("No team")}</option>
                     {formMeta.teams.map((t) => (
                       <option key={t.id} value={t.id}>{t.name}</option>
                     ))}
@@ -398,7 +398,7 @@ export default function Leads() {
                           <div className="flex items-center gap-2">
                             <p className={`text-[13px] font-medium truncate ${isMuted ? 'text-muted' : 'text-primary'}`}>{lead.name}</p>
                             {!lead.assigned_to_id && (
-                              <span className="badge badge-warning shrink-0">Open</span>
+                              <span className="badge badge-warning shrink-0">{t("Open")}</span>
                             )}
                           </div>
                           {lead.company && (

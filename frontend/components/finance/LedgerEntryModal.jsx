@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { X, Save, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function LedgerEntryModal({
     isOpen,
@@ -12,6 +13,7 @@ export default function LedgerEntryModal({
     onSave,
     isSaving
 }) {
+  const t = useT();
     const [formData, setFormData] = useState({});
 
     // Initialize form data when modal opens or initialData changes
@@ -60,7 +62,7 @@ export default function LedgerEntryModal({
                 >
                     <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200">
                         <h2 className="text-lg font-bold text-stone-800">
-                            {initialData ? 'Edit Entry' : 'Add New Entry'}
+                            {initialData ? t("Edit Entry") : t("Add New Entry")}
                         </h2>
                         <button onClick={onClose} className="text-stone-400 hover:text-stone-600">
                             <X size={20} />
@@ -98,16 +100,14 @@ export default function LedgerEntryModal({
                                 onClick={onClose}
                                 className="px-4 py-2 text-sm font-medium text-stone-600 bg-stone-100 rounded-md hover:bg-stone-200"
                                 disabled={isSaving}
-                            >
-                                Cancel
-                            </button>
+                            >{t("Cancel")}</button>
                             <button
                                 type="submit"
                                 disabled={isSaving}
                                 className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-stone-900 rounded-md hover:bg-stone-800 disabled:opacity-50"
                             >
                                 {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                                {initialData ? 'Update Entry' : 'Save Entry'}
+                                {initialData ? t("Update Entry") : t("Save Entry")}
                             </button>
                         </div>
                     </form>

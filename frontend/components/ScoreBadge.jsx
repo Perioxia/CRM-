@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Target, ChevronDown, ChevronRight } from 'lucide-react';
 import api from '../services/api';
+import { useT } from '../contexts/LocaleContext';
 
 const OP_LABELS = {
   eq: '=', ne: '≠', in: 'in', gt: '>', gte: '≥', lt: '<', lte: '≤',
@@ -14,6 +15,7 @@ const OP_LABELS = {
  * entity: 'leads' | 'deals'
  */
 export default function ScoreBadge({ entity, id, score: seedScore }) {
+  const t = useT();
   const [data, setData] = useState(
     seedScore != null ? { score: seedScore, breakdown: [] } : null
   );
@@ -35,7 +37,7 @@ export default function ScoreBadge({ entity, id, score: seedScore }) {
   }, [entity, id]);
 
   if (loading && data == null) {
-    return <span className="text-xs text-slate-400">Score…</span>;
+    return <span className="text-xs text-slate-400">{t("Score…")}</span>;
   }
   if ((error || !data) && seedScore == null) return null;
 
@@ -51,16 +53,15 @@ export default function ScoreBadge({ entity, id, score: seedScore }) {
         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
         aria-expanded={open}
       >
-        <Target size={12} className="text-slate-500" />
-        Score {score}
+        <Target size={12} className="text-slate-500" />{t("Score")}{' '}{score}
         {hasRules && (open ? <ChevronDown size={12} /> : <ChevronRight size={12} />)}
       </button>
       {open && (
         <div className="mt-2 w-64 p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs space-y-1">
           {!hasRules ? (
-            <p className="text-slate-400">No scoring rules configured.</p>
+            <p className="text-slate-400">{t("No scoring rules configured.")}</p>
           ) : matched.length === 0 ? (
-            <p className="text-slate-400">No rules matched.</p>
+            <p className="text-slate-400">{t("No rules matched.")}</p>
           ) : (
             matched.map((b) => (
               <div key={b.rule_id} className="flex items-center justify-between gap-2">

@@ -18,9 +18,11 @@ import {
     LineChart, Line
 } from 'recharts';
 import ChartWrapper from '../../../components/shared/ChartWrapper';
+import { useT } from '../../../contexts/LocaleContext';
 
 
 export default function PurchaseMonitoringPage() {
+  const t = useT();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState(null);
@@ -84,7 +86,7 @@ export default function PurchaseMonitoringPage() {
 
     if (!data) return (
         <div className="flex items-center justify-center h-[60vh]">
-            <p className="text-[15px] text-slate-500 dark:text-slate-400">No signals detected for selected period.</p>
+            <p className="text-[15px] text-slate-500 dark:text-slate-400">{t("No signals detected for selected period.")}</p>
         </div>
     );
 
@@ -100,13 +102,13 @@ export default function PurchaseMonitoringPage() {
             {/* Header: Purchase Oversight Command */}
             <div className="flex items-center justify-between py-4 border-b border-border">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-primary">Purchase Monitoring</h1>
-                    <p className="text-[13px] text-muted font-bold uppercase tracking-widest mt-0.5 opacity-80">Procurement Control & Signal Intelligence</p>
+                    <h1 className="text-2xl font-bold tracking-tight text-primary">{t("Purchase Monitoring")}</h1>
+                    <p className="text-[13px] text-muted font-bold uppercase tracking-widest mt-0.5 opacity-80">{t("Procurement Control & Signal Intelligence")}</p>
                 </div>
                 <div className="flex items-center gap-2.5">
                     <button className="flex items-center gap-2 px-3 py-1.5 bg-surface border border-border rounded-md text-secondary text-[12px] font-bold uppercase tracking-tight hover:bg-surface-elevated shadow-sm transition-all">
                         <Calendar size={14} className="text-muted" strokeWidth={2.5} />
-                        <span>Live Stream</span>
+                        <span>{t("Live Stream")}</span>
                     </button>
                 </div>
             </div>
@@ -115,15 +117,15 @@ export default function PurchaseMonitoringPage() {
             <div className="grid grid-cols-12 gap-5">
                 <div className="col-span-12 lg:col-span-8 bg-surface rounded-md border border-border shadow-sm p-5 flex flex-col justify-between">
                     <div className="flex items-center justify-between mb-6">
-                        <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">Purchase Signal Summary</h3>
+                        <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">{t("Purchase Signal Summary")}</h3>
                         <div className="flex items-center gap-4">
                             <div className="flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-error"></span>
-                                <span className="text-[10px] font-black text-muted uppercase tracking-widest">{highCount} Critical</span>
+                                <span className="text-[10px] font-black text-muted uppercase tracking-widest">{highCount}{' '}{t("Critical")}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-warning"></span>
-                                <span className="text-[10px] font-black text-muted uppercase tracking-widest">{medCount} Warning</span>
+                                <span className="text-[10px] font-black text-muted uppercase tracking-widest">{medCount}{' '}{t("Warning")}</span>
                             </div>
                         </div>
                     </div>
@@ -131,11 +133,11 @@ export default function PurchaseMonitoringPage() {
                     <div className="grid grid-cols-3 gap-8">
                         <div>
                             <div className="text-[32px] font-black text-primary tracking-tighter tabular-nums leading-none">{data.summary.activeAlerts}</div>
-                            <div className="text-[10px] text-muted font-black uppercase tracking-widest mt-2">Active Signals</div>
+                            <div className="text-[10px] text-muted font-black uppercase tracking-widest mt-2">{t("Active Signals")}</div>
                         </div>
                         <div>
                             <div className="text-[32px] font-black text-error tracking-tighter tabular-nums leading-none">{highCount}</div>
-                            <div className="text-[10px] text-muted font-black uppercase tracking-widest mt-2">Critical Path</div>
+                            <div className="text-[10px] text-muted font-black uppercase tracking-widest mt-2">{t("Critical Path")}</div>
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
@@ -149,13 +151,13 @@ export default function PurchaseMonitoringPage() {
                                     {trendText}
                                 </span>
                             </div>
-                            <div className="text-[10px] text-muted font-black uppercase tracking-widest mt-2">Velocity Vector</div>
+                            <div className="text-[10px] text-muted font-black uppercase tracking-widest mt-2">{t("Velocity Vector")}</div>
                         </div>
                     </div>
                 </div>
 
                 <div className="col-span-12 lg:col-span-4 bg-surface rounded-md border border-border shadow-sm p-5">
-                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight mb-4">Risk Trajectory</h3>
+                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight mb-4">{t("Risk Trajectory")}</h3>
                     <div className="h-[80px] w-full mb-4">
                         <ChartWrapper width="100%" height="100%">
                             <LineChart data={data.riskTrend}>
@@ -163,7 +165,7 @@ export default function PurchaseMonitoringPage() {
                             </LineChart>
                         </ChartWrapper>
                     </div>
-                    <p className="text-[12px] text-secondary font-bold uppercase tracking-tight mb-1 opacity-70">Detection Volume</p>
+                    <p className="text-[12px] text-secondary font-bold uppercase tracking-tight mb-1 opacity-70">{t("Detection Volume")}</p>
                     <p className="text-[13px] text-primary font-bold">{data.trendSummary}</p>
                 </div>
             </div>
@@ -171,20 +173,20 @@ export default function PurchaseMonitoringPage() {
             {/* SECTION 2: SIGNAL LEDGER */}
             <div className="bg-surface rounded-md border border-border shadow-sm overflow-hidden min-h-[400px]">
                 <div className="px-5 py-3 border-b border-border bg-surface-elevated/20 flex items-center justify-between">
-                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">Signal Interface</h3>
-                    <div className="text-[10px] font-black text-muted uppercase tracking-widest">Real-time Stream Active</div>
+                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">{t("Signal Interface")}</h3>
+                    <div className="text-[10px] font-black text-muted uppercase tracking-widest">{t("Real-time Stream Active")}</div>
                 </div>
 
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
                         <thead>
                             <tr className="border-b border-border bg-surface-elevated/5">
-                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Severity</th>
-                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Signal</th>
-                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Category</th>
-                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Evidence</th>
-                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest text-center">Trend</th>
-                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Detected</th>
+                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Severity")}</th>
+                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Signal")}</th>
+                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Category")}</th>
+                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Evidence")}</th>
+                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest text-center">{t("Trend")}</th>
+                                <th className="py-2.5 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Detected")}</th>
                                 <th className="py-2.5 px-5"></th>
                             </tr>
                         </thead>
@@ -206,7 +208,7 @@ export default function PurchaseMonitoringPage() {
                                             </span>
                                         </div>
                                     </td>
-                                    <td className="py-3 px-5 text-[13px] font-bold text-primary group-hover:text-accent transition-colors">{alert.title}</td>
+                                    <td className="py-3 px-5 text-[13px] font-bold text-primary group-hover:text-accent transition-colors">{t(alert.title)}</td>
                                     <td className="py-3 px-5">
                                         <span className="text-[10px] font-black text-muted uppercase tracking-widest bg-surface-elevated px-1.5 py-0.5 rounded-[4px] border border-border">
                                             {alert.category}
@@ -238,11 +240,11 @@ export default function PurchaseMonitoringPage() {
             {/* SECTION 3: OPERATIONAL METRICS */}
             <div className="grid grid-cols-12 gap-5">
                 <div className="col-span-12 lg:col-span-6 bg-surface rounded-md border border-border shadow-sm p-5">
-                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight mb-5">Operational Metrics</h3>
+                    <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight mb-5">{t("Operational Metrics")}</h3>
                     <div className="space-y-1.5">
                         {(data.operationalMetrics || []).map((item, i) => (
                             <div key={i} onClick={() => router.push(item.route)} className="flex items-center justify-between px-3 py-2 bg-surface hover:bg-surface-elevated border border-border rounded-md cursor-pointer transition-all group">
-                                <span className="text-[12px] font-bold text-secondary uppercase tracking-tight">{item.label}</span>
+                                <span className="text-[12px] font-bold text-secondary uppercase tracking-tight">{t(item.label)}</span>
                                 <div className="flex items-center gap-4">
                                     <span className={`text-[12px] font-black tabular-nums font-mono ${item.trend === 'up' ? 'text-success' : 'text-error'}`}>{item.delta}</span>
                                     <ChevronRight size={14} className="text-muted group-hover:text-accent transition-all" />
@@ -259,7 +261,7 @@ export default function PurchaseMonitoringPage() {
                     <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedAlert(null)}></div>
                     <div className="relative w-full max-w-sm bg-surface h-full shadow-2xl border-l border-border p-6 overflow-y-auto animate-in slide-in-from-right duration-200">
                         <div className="flex items-center justify-between mb-8">
-                            <h2 className="text-[16px] font-bold text-primary uppercase tracking-tight">Signal forensics</h2>
+                            <h2 className="text-[16px] font-bold text-primary uppercase tracking-tight">{t("Signal forensics")}</h2>
                             <button onClick={() => setSelectedAlert(null)} className="p-1 rounded-md hover:bg-surface-elevated text-muted transition-colors">
                                 <X size={18} strokeWidth={2.5} />
                             </button>
@@ -271,13 +273,12 @@ export default function PurchaseMonitoringPage() {
                                         'bg-info/10 text-info border-info/20'
                                     }`}>
                                     <div className="w-1.5 h-1.5 rounded-full bg-current"></div>
-                                    {selectedAlert.severity} SEVERITY
-                                </div>
-                                <h3 className="text-[16px] font-bold text-primary leading-tight mb-2">{selectedAlert.title}</h3>
-                                <p className="text-[13px] text-secondary font-medium leading-relaxed opacity-90">{selectedAlert.description}</p>
+                                    {selectedAlert.severity}{' '}{t("SEVERITY")}</div>
+                                <h3 className="text-[16px] font-bold text-primary leading-tight mb-2">{t(selectedAlert.title)}</h3>
+                                <p className="text-[13px] text-secondary font-medium leading-relaxed opacity-90">{t(selectedAlert.description)}</p>
                             </div>
                             <div>
-                                <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-3">Evidence Matrix</h4>
+                                <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-3">{t("Evidence Matrix")}</h4>
                                 <div className="space-y-2">
                                     {selectedAlert.evidence?.map((ev, i) => (
                                         <div key={i} className="p-2.5 bg-surface-elevated/30 border border-border rounded-md text-[12px] font-black text-accent tabular-nums font-mono">{ev}</div>

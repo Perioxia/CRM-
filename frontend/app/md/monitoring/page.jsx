@@ -17,6 +17,7 @@ import {
     LineChart, Line
 } from 'recharts';
 import ChartWrapper from '../../../components/shared/ChartWrapper';
+import { useT } from '../../../contexts/LocaleContext';
 
 
 // Signal definitions for each alert type (read-only reference)
@@ -335,6 +336,7 @@ export default function MDMonitoringPage() {
 // --- ALERT DRAWER COMPONENT ---
 
 function AlertDrawer({ alert, onClose, riskTrend, router }) {
+  const t = useT();
     const signalDef = SIGNAL_DEFINITIONS[alert.title] || null;
 
     return (
@@ -342,7 +344,7 @@ function AlertDrawer({ alert, onClose, riskTrend, router }) {
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity" onClick={onClose}></div>
             <div className="relative w-full max-w-sm bg-surface h-full shadow-2xl border-l border-border p-6 overflow-y-auto animate-in slide-in-from-right duration-200">
                 <div className="flex items-center justify-between mb-8">
-                    <h2 className="text-[16px] font-bold text-primary uppercase tracking-tight"> forensics analysis</h2>
+                    <h2 className="text-[16px] font-bold text-primary uppercase tracking-tight">{' '}{t("forensics analysis")}</h2>
                     <button onClick={onClose} className="p-1 rounded-md hover:bg-surface-elevated text-muted transition-colors">
                         <X size={18} strokeWidth={2.5} />
                     </button>
@@ -355,45 +357,44 @@ function AlertDrawer({ alert, onClose, riskTrend, router }) {
                             'bg-info/10 text-info border-info/20'
                         }`}>
                         <div className="w-1.5 h-1.5 rounded-full bg-current"></div>
-                        {alert.severity} SEVERITY
-                    </div>
-                    <h3 className="text-[16px] font-bold text-primary leading-tight mb-2">{alert.title}</h3>
+                        {alert.severity}{' '}{t("SEVERITY")}</div>
+                    <h3 className="text-[16px] font-bold text-primary leading-tight mb-2">{t(alert.title)}</h3>
                     <div className="flex items-center gap-2 text-[10px] font-black text-muted uppercase tracking-widest">
                         <span>{alert.category}</span>
                         <span>•</span>
-                        <span>Detected {alert.detected}</span>
+                        <span>{t("Detected")}{' '}{alert.detected}</span>
                     </div>
                 </div>
 
                 <div className="space-y-6">
                     {/* forensics Observation */}
                     <div>
-                        <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-3"> forensics Observation</h4>
-                        <p className="text-[13px] text-secondary font-medium leading-relaxed opacity-90">{alert.description}</p>
+                        <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-3">{' '}{t("forensics Observation")}</h4>
+                        <p className="text-[13px] text-secondary font-medium leading-relaxed opacity-90">{t(alert.description)}</p>
                     </div>
 
                     {/* Evidence Matrix */}
                     <div>
-                        <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-3">Evidence Matrix</h4>
+                        <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-3">{t("Evidence Matrix")}</h4>
                         {alert.evidence && alert.evidence.length > 0 ? (
                             <div className="space-y-2">
                                 {alert.evidence.slice(0, 6).map((ev, i) => (
                                     <div key={i} className="flex items-center justify-between p-2.5 bg-surface-elevated/30 border border-border rounded-md">
-                                        <span className="text-[11px] font-black text-muted uppercase tracking-widest">Signal Value</span>
+                                        <span className="text-[11px] font-black text-muted uppercase tracking-widest">{t("Signal Value")}</span>
                                         <span className="text-[12px] font-black text-accent tabular-nums font-mono">{ev}</span>
                                     </div>
                                 ))}
                             </div>
                         ) : (
                             <div className="p-4 bg-surface-elevated/20 rounded-md border border-border border-dashed text-center">
-                                <p className="text-[11px] text-muted font-bold uppercase tracking-tight italic opacity-50">Forensic data synchronized</p>
+                                <p className="text-[11px] text-muted font-bold uppercase tracking-tight italic opacity-50">{t("Forensic data synchronized")}</p>
                             </div>
                         )}
                     </div>
 
                     {/* Trajectory */}
                     <div>
-                        <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-3">Trajectory Vector</h4>
+                        <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-3">{t("Trajectory Vector")}</h4>
                         <div className="h-[60px] w-full bg-surface-elevated/20 rounded-md border border-border p-2">
                             <ChartWrapper width="100%" height="100%">
                                 <LineChart data={riskTrend}>
@@ -407,20 +408,18 @@ function AlertDrawer({ alert, onClose, riskTrend, router }) {
                     {signalDef && (
                         <div className="p-4 bg-surface-elevated/40 rounded-md border border-border">
                             <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-4 flex items-center gap-2">
-                                <Info size={14} className="opacity-50" />
-                                Operational Definition
-                            </h4>
+                                <Info size={14} className="opacity-50" />{t("Operational Definition")}</h4>
                             <div className="space-y-3">
                                 <div className="flex justify-between items-center">
-                                    <span className="text-[11px] font-bold text-muted uppercase tracking-tight">Metric Class</span>
+                                    <span className="text-[11px] font-bold text-muted uppercase tracking-tight">{t("Metric Class")}</span>
                                     <span className="text-[11px] font-black text-primary uppercase tracking-tight">{signalDef.metric}</span>
                                 </div>
                                 <div className="flex justify-between items-center">
-                                    <span className="text-[11px] font-bold text-muted uppercase tracking-tight">Delta Reference</span>
+                                    <span className="text-[11px] font-bold text-muted uppercase tracking-tight">{t("Delta Reference")}</span>
                                     <span className="text-[11px] font-black text-primary uppercase tracking-tight">{signalDef.comparison}</span>
                                 </div>
                                 <div className="flex justify-between items-center">
-                                    <span className="text-[11px] font-bold text-muted uppercase tracking-tight">Alert Threshold</span>
+                                    <span className="text-[11px] font-bold text-muted uppercase tracking-tight">{t("Alert Threshold")}</span>
                                     <span className="text-[11px] font-black text-error uppercase tracking-tight">{signalDef.threshold}</span>
                                 </div>
                             </div>
@@ -430,7 +429,7 @@ function AlertDrawer({ alert, onClose, riskTrend, router }) {
 
                 {/* Navigational Anchors */}
                 <div className="mt-8 pt-6 border-t border-border">
-                    <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-4">Integrations</h4>
+                    <h4 className="text-[10px] text-muted uppercase tracking-widest font-black mb-4">{t("Integrations")}</h4>
                     <div className="grid grid-cols-2 gap-2">
                         {[
                             { label: 'Revenue Matrix', route: '/md/revenue' },
@@ -443,7 +442,7 @@ function AlertDrawer({ alert, onClose, riskTrend, router }) {
                                 onClick={() => router.push(link.route)}
                                 className="flex items-center justify-between px-3 py-2 bg-surface hover:bg-surface-elevated border border-border rounded-md text-[11px] font-bold text-secondary transition-all group"
                             >
-                                {link.label}
+                                {t(link.label)}
                                 <ChevronRight size={12} className="text-muted group-hover:text-accent transition-all" />
                             </button>
                         ))}

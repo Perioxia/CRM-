@@ -6,6 +6,7 @@ import { Brain, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotification } from '../../../contexts/NotificationContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function canManage(user) {
   const role = user?.role;
@@ -25,6 +26,7 @@ function bandPill(band) {
 }
 
 export default function PredictionsSettingsPage() {
+  const t = useT();
   const { user } = useAuth();
   const { showToast } = useNotification();
   const allowed = canManage(user);
@@ -73,7 +75,7 @@ export default function PredictionsSettingsPage() {
         res.data.model === 'trained'
           ? `Trained on ${res.data.sample_count} closed deals`
           : `Not enough closed deals yet (have ${res.data.sample_count}); using base rate`,
-        res.data.model === 'trained' ? 'success' : 'info',
+        res.data.model === 'trained' ? t("success") : t("info"),
       );
       await load();
     } catch (err) {
@@ -88,7 +90,7 @@ export default function PredictionsSettingsPage() {
   if (!allowed) {
     return (
       <div className="max-w-3xl mx-auto px-8 py-12">
-        <p className="text-sm text-slate-500">Only admin or MD can manage predictions.</p>
+        <p className="text-sm text-slate-500">{t("Only admin or MD can manage predictions.")}</p>
       </div>
     );
   }
@@ -97,14 +99,9 @@ export default function PredictionsSettingsPage() {
     <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-3xl mx-auto">
-          <Link href="/settings" className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
-            ← Settings
-          </Link>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-2">Predictive AI</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            A deal win-probability model learned from your closed deals, and churn risk from
-            invoice history.
-          </p>
+          <Link href="/settings" className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">{t("← Settings")}</Link>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-2">{t("Predictive AI")}</h1>
+          <p className="text-sm text-slate-500 mt-1">{t("A deal win-probability model learned from your closed deals, and churn risk from invoice history.")}</p>
         </div>
       </div>
 
@@ -112,14 +109,13 @@ export default function PredictionsSettingsPage() {
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
         {loading ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="text-sm text-slate-500">{t("Loading…")}</p>
         ) : (
           <>
             <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Brain size={14} /> Deal win-probability model
-                </h2>
+                  <Brain size={14} />{' '}{t("Deal win-probability model")}</h2>
                 <button
                   type="button"
                   onClick={train}
@@ -127,21 +123,20 @@ export default function PredictionsSettingsPage() {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold rounded-lg disabled:opacity-50"
                 >
                   <RefreshCw size={12} className={training ? 'animate-spin' : ''} />
-                  {training ? 'Training…' : 'Train now'}
+                  {training ? t("Training…") : t("Train now")}
                 </button>
               </div>
               {model ? (
-                <p className="text-xs text-slate-500">
-                  Status: <span className="font-semibold">{model.model === 'trained' ? 'Trained' : 'Baseline (needs ≥10 closed deals with both wins and losses)'}</span>
-                  {' · '}{model.sample_count} closed deals · base win rate {Math.round((model.base_rate || 0) * 100)}%
+                <p className="text-xs text-slate-500">{t("Status:")}{' '}<span className="font-semibold">{model.model === 'trained' ? t("Trained") : t("Baseline (needs ≥10 closed deals with both wins and losses)")}</span>
+                  {' · '}{model.sample_count}{' '}{t("closed deals · base win rate")}{' '}{Math.round((model.base_rate || 0) * 100)}%
                 </p>
               ) : (
-                <p className="text-xs text-slate-400">No model yet — click Train now once you have closed deals.</p>
+                <p className="text-xs text-slate-400">{t("No model yet — click Train now once you have closed deals.")}</p>
               )}
 
               {weights && Object.keys(weights).length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Learned win-rates</p>
+                  <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{t("Learned win-rates")}</p>
                   {Object.entries(weights).map(([feature, table]) => (
                     <div key={feature} className="text-xs">
                       <span className="font-mono text-slate-500">{feature}</span>
@@ -161,21 +156,21 @@ export default function PredictionsSettingsPage() {
             <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
               <div className="flex items-center justify-between gap-3 mb-4">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                  <AlertTriangle size={14} /> At-risk clients ({visibleChurn.length})
+                  <AlertTriangle size={14} />{' '}{t("At-risk clients (")}{visibleChurn.length})
                 </h2>
                 <select
                   value={bandFilter}
                   onChange={(e) => setBandFilter(e.target.value)}
                   className="px-2 py-1.5 border border-slate-200 dark:border-slate-600 rounded text-xs bg-white dark:bg-slate-900"
                 >
-                  <option value="">All bands</option>
-                  <option value="high">High</option>
-                  <option value="med">Medium</option>
-                  <option value="low">Low</option>
+                  <option value="">{t("All bands")}</option>
+                  <option value="high">{t("High")}</option>
+                  <option value="med">{t("Medium")}</option>
+                  <option value="low">{t("Low")}</option>
                 </select>
               </div>
               {visibleChurn.length === 0 ? (
-                <p className="text-xs text-slate-400">No clients with invoice history yet.</p>
+                <p className="text-xs text-slate-400">{t("No clients with invoice history yet.")}</p>
               ) : (
                 <ul className="space-y-1.5">
                   {visibleChurn.map((c) => (
@@ -185,7 +180,7 @@ export default function PredictionsSettingsPage() {
                     >
                       <span className="text-slate-700 dark:text-slate-200">{c.client_name}</span>
                       <span className="flex items-center gap-2 text-slate-500">
-                        <span>{c.days_since_last_invoice}d since last invoice</span>
+                        <span>{c.days_since_last_invoice}{t("d since last invoice")}</span>
                         <span className={`px-2 py-0.5 rounded font-semibold uppercase ${bandPill(c.band)}`}>{c.band}</span>
                       </span>
                     </li>

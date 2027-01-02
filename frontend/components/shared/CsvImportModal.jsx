@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { X, Loader2, Upload } from 'lucide-react';
 import api, { getActiveTeamId, setActiveTeamId } from '../../services/api';
 import { suggestNotesExtra } from '../../lib/leadCsv.cjs';
+import { useT } from '../../contexts/LocaleContext';
 
 const NONE = '__none__';
 
@@ -50,6 +51,7 @@ const ENTITY_CONFIG = {
 };
 
 export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
+  const t = useT();
   const config = ENTITY_CONFIG[entity];
   const [file, setFile] = useState(null);
   const [headers, setHeaders] = useState([]);
@@ -150,7 +152,7 @@ export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
       setPreview(res.data);
     } catch (err) {
       const detail = err.response?.data?.detail;
-      setError(typeof detail === 'string' ? detail : 'Could not read the file.');
+      setError(typeof detail === 'string' ? detail : t("Could not read the file."));
     } finally {
       setLoading(false);
     }
@@ -166,7 +168,7 @@ export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
       setPreview(res.data);
     } catch (err) {
       const detail = err.response?.data?.detail;
-      setError(typeof detail === 'string' ? detail : 'Could not preview CSV.');
+      setError(typeof detail === 'string' ? detail : t("Could not preview CSV."));
     } finally {
       setLoading(false);
     }
@@ -181,7 +183,7 @@ export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
       onClose();
     } catch (err) {
       const detail = err.response?.data?.detail;
-      setError(typeof detail === 'string' ? detail : 'Import failed.');
+      setError(typeof detail === 'string' ? detail : t("Import failed."));
     } finally {
       setCommitting(false);
     }
@@ -193,22 +195,21 @@ export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200 dark:border-slate-700">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">{config.title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-slate-500 hover:text-slate-800">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">{t(config.title)}</h2>
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="text-slate-500 hover:text-slate-800">
             <X size={16} />
           </button>
         </div>
         <div className="p-5 overflow-y-auto space-y-4">
           <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-8 cursor-pointer hover:border-blue-400">
             <Upload size={24} className="text-slate-400 mb-2" />
-            <span className="text-sm text-slate-600 dark:text-slate-300">{file ? file.name : (config.pick || 'Choose CSV file')}</span>
+            <span className="text-sm text-slate-600 dark:text-slate-300">{file ? file.name : (config.pick || t("Choose CSV file"))}</span>
             <input type="file" accept={config.accept || '.csv'} className="hidden" onChange={handleFile} />
           </label>
 
           {loading && (
             <div className="flex items-center gap-2 text-sm text-slate-500">
-              <Loader2 size={16} className="animate-spin" /> Previewing…
-            </div>
+              <Loader2 size={16} className="animate-spin" />{' '}{t("Previewing…")}</div>
           )}
 
           {preview && (
@@ -216,7 +217,7 @@ export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {config.fields.map((field) => (
                   <label key={field.key} className="block text-xs">
-                    <span className="text-slate-500 uppercase font-semibold">{field.label}</span>
+                    <span className="text-slate-500 uppercase font-semibold">{t(field.label)}</span>
                     <select
                       value={mapping[field.key] || NONE}
                       onChange={(e) => {
@@ -232,7 +233,7 @@ export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
                       }}
                       className="mt-1 w-full text-sm rounded border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-2 py-1"
                     >
-                      <option value={NONE}>— skip —</option>
+                      <option value={NONE}>{t("— skip —")}</option>
                       {headers.map((h) => (
                         <option key={h} value={h}>{h}</option>
                       ))}
@@ -242,9 +243,7 @@ export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
               </div>
               {entity === 'leads' && extraNoteColumns.length > 0 && (
                 <div className="rounded border border-slate-200 dark:border-slate-600 p-3 space-y-2">
-                  <p className="text-xs font-semibold text-slate-500 uppercase">
-                    Extra CSV columns → append to notes (optional)
-                  </p>
+                  <p className="text-xs font-semibold text-slate-500 uppercase">{t("Extra CSV columns → append to notes (optional)")}</p>
                   <div className="flex flex-wrap gap-x-4 gap-y-2 max-h-36 overflow-y-auto">
                     {extraNoteColumns.map((col) => (
                       <label key={col} className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200">
@@ -265,12 +264,9 @@ export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
                 </div>
               )}
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                {counts.new} new · {counts.duplicate} duplicate · {counts.invalid} invalid
-              </p>
+                {counts.new}{' '}{t("new ·")}{' '}{counts.duplicate}{' '}{t("duplicate ·")}{' '}{counts.invalid}{' '}{t("invalid")}</p>
               {entity === 'leads' && (
-                <p className="text-xs text-slate-500">
-                  Importing this file again adds only new rows. A row is a duplicate when its email or phone already belongs to a lead.
-                </p>
+                <p className="text-xs text-slate-500">{t("Importing this file again adds only new rows. A row is a duplicate when its email or phone already belongs to a lead.")}</p>
               )}
               <div className="max-h-48 overflow-auto border border-slate-200 dark:border-slate-600 rounded text-xs">
                 <table className="w-full">
@@ -290,16 +286,14 @@ export default function CsvImportModal({ entity, isOpen, onClose, onRefresh }) {
           {error && <p className="text-sm text-red-600">{error}</p>}
         </div>
         <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-3 py-1.5 text-sm border rounded-lg">Cancel</button>
+          <button type="button" onClick={onClose} className="px-3 py-1.5 text-sm border rounded-lg">{t("Cancel")}</button>
           <button
             type="button"
             disabled={!preview || counts.new === 0 || committing}
             onClick={commit}
             className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg disabled:opacity-50 flex items-center gap-2"
           >
-            {committing && <Loader2 size={14} className="animate-spin" />}
-            Import {counts.new} new
-          </button>
+            {committing && <Loader2 size={14} className="animate-spin" />}{t("Import")}{' '}{counts.new}{' '}{t("new")}</button>
         </div>
       </div>
     </div>

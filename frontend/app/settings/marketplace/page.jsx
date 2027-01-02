@@ -6,6 +6,7 @@ import { Store } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotification } from '../../../contexts/NotificationContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function canManage(user) {
   const role = user?.role;
@@ -19,6 +20,7 @@ function formatError(err, fallback) {
 }
 
 export default function MarketplaceSettingsPage() {
+  const t = useT();
   const { user } = useAuth();
   const { showToast } = useNotification();
   const allowed = canManage(user);
@@ -49,7 +51,7 @@ export default function MarketplaceSettingsPage() {
     setBusySlug(slug);
     try {
       await api.post(`/marketplace/apps/${slug}/install`);
-      showToast('Installed', 'success');
+      showToast(t("Installed"), 'success');
       await load();
     } catch (err) {
       showToast(formatError(err, 'Could not install.'), 'error');
@@ -62,7 +64,7 @@ export default function MarketplaceSettingsPage() {
     setBusySlug(slug);
     try {
       await api.delete(`/marketplace/apps/${slug}`);
-      showToast('Uninstalled', 'success');
+      showToast(t("Uninstalled"), 'success');
       await load();
     } catch (err) {
       showToast(formatError(err, 'Could not uninstall.'), 'error');
@@ -75,16 +77,10 @@ export default function MarketplaceSettingsPage() {
     <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-3xl mx-auto">
-          <Link href="/settings" className="text-xs text-slate-500 hover:text-blue-600">
-            Settings
-          </Link>
+          <Link href="/settings" className="text-xs text-slate-500 hover:text-blue-600">{t("Settings")}</Link>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-1 flex items-center gap-2">
-            <Store size={18} />
-            Marketplace
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            First-party apps only. Installing bookmarks a feature we already ship — there is no third-party store.
-          </p>
+            <Store size={18} />{t("Marketplace")}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("First-party apps only. Installing bookmarks a feature we already ship — there is no third-party store.")}</p>
         </div>
       </div>
 
@@ -93,9 +89,9 @@ export default function MarketplaceSettingsPage() {
           <div className="text-sm text-red-600 dark:text-red-400">{error}</div>
         )}
         {loading ? (
-          <div className="text-sm text-slate-500">Loading…</div>
+          <div className="text-sm text-slate-500">{t("Loading…")}</div>
         ) : apps.length === 0 ? (
-          <p className="text-sm text-slate-500">No apps in the catalog.</p>
+          <p className="text-sm text-slate-500">{t("No apps in the catalog.")}</p>
         ) : (
           apps.map((app) => {
             const installed = app.status === 'installed';
@@ -113,25 +109,21 @@ export default function MarketplaceSettingsPage() {
                     {app.summary}
                   </p>
                   <p className="text-xs text-slate-400 mt-1">
-                    {installed ? 'Installed' : app.status === 'uninstalled' ? 'Uninstalled' : 'Not installed'}
+                    {installed ? t("Installed") : app.status === 'uninstalled' ? t("Uninstalled") : t("Not installed")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={app.settings_href}
                     className="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
-                  >
-                    Open settings
-                  </Link>
+                  >{t("Open settings")}</Link>
                   {allowed && !installed && (
                     <button
                       type="button"
                       onClick={() => install(app.slug)}
                       disabled={busy}
                       className="px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-                    >
-                      Install
-                    </button>
+                    >{t("Install")}</button>
                   )}
                   {allowed && installed && (
                     <button
@@ -139,9 +131,7 @@ export default function MarketplaceSettingsPage() {
                       onClick={() => uninstall(app.slug)}
                       disabled={busy}
                       className="px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 disabled:opacity-50"
-                    >
-                      Uninstall
-                    </button>
+                    >{t("Uninstall")}</button>
                   )}
                 </div>
               </div>

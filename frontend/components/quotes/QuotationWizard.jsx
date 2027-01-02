@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 function apiDetail(err, fallback) {
   const detail = err?.response?.data?.detail;
@@ -18,6 +19,7 @@ export default function QuotationWizard({
   onCreated,
   onCancel,
 }) {
+  const t = useT();
   const [clients, setClients] = useState([]);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -83,15 +85,15 @@ export default function QuotationWizard({
   const submit = async (e) => {
     e.preventDefault();
     if (!clientId) {
-      setError('Select a client.');
+      setError(t("Select a client."));
       return;
     }
     if (!planName.trim() && !planId) {
-      setError('Select a plan or enter a plan name.');
+      setError(t("Select a plan or enter a plan name."));
       return;
     }
     if (fee === '' || Number(fee) < 0) {
-      setError('Enter a valid fee.');
+      setError(t("Enter a valid fee."));
       return;
     }
     setBusy(true);
@@ -139,7 +141,7 @@ export default function QuotationWizard({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Client</span>
+          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Client")}</span>
           <select
             value={clientId}
             disabled={lockClient}
@@ -147,7 +149,7 @@ export default function QuotationWizard({
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-surface"
             required
           >
-            <option value="">Select client</option>
+            <option value="">{t("Select client")}</option>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
@@ -155,25 +157,25 @@ export default function QuotationWizard({
         </label>
 
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Deal ID (optional)</span>
+          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Deal ID (optional)")}</span>
           <input
             type="number"
             value={dealId}
             disabled={lockDeal}
             onChange={(e) => setDealId(e.target.value)}
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-surface"
-            placeholder="Link to a deal"
+            placeholder={t("Link to a deal")}
           />
         </label>
 
         <label className="block md:col-span-2">
-          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Plan</span>
+          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Plan")}</span>
           <select
             value={planId}
             onChange={(e) => setPlanId(e.target.value)}
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-surface"
           >
-            <option value="">Custom / one-off</option>
+            <option value="">{t("Custom / one-off")}</option>
             {plans.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} · ₹{Number(p.default_fee).toLocaleString('en-IN')} ({p.billing_interval})
@@ -183,7 +185,7 @@ export default function QuotationWizard({
         </label>
 
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Plan name</span>
+          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Plan name")}</span>
           <input
             type="text"
             value={planName}
@@ -194,19 +196,19 @@ export default function QuotationWizard({
         </label>
 
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Billing</span>
+          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Billing")}</span>
           <select
             value={billingInterval}
             onChange={(e) => setBillingInterval(e.target.value)}
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-surface"
           >
-            <option value="monthly">Monthly</option>
-            <option value="one_time">One time</option>
+            <option value="monthly">{t("Monthly")}</option>
+            <option value="one_time">{t("One time")}</option>
           </select>
         </label>
 
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Fee (₹)</span>
+          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Fee (₹)")}</span>
           <input
             type="number"
             min={0}
@@ -225,11 +227,11 @@ export default function QuotationWizard({
             onChange={(e) => setFeeInclusive(e.target.checked)}
             className="rounded border-border"
           />
-          <span className="text-sm text-secondary">Fee includes GST</span>
+          <span className="text-sm text-secondary">{t("Fee includes GST")}</span>
         </label>
 
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Project</span>
+          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Project")}</span>
           <input
             type="text"
             value={project}
@@ -239,7 +241,7 @@ export default function QuotationWizard({
         </label>
 
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Website</span>
+          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Website")}</span>
           <input
             type="text"
             value={website}
@@ -250,7 +252,7 @@ export default function QuotationWizard({
         </label>
 
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Validity (days)</span>
+          <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Validity (days)")}</span>
           <input
             type="number"
             min={1}
@@ -262,18 +264,18 @@ export default function QuotationWizard({
       </div>
 
       <label className="block">
-        <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Executive summary</span>
+        <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Executive summary")}</span>
         <textarea
           value={executiveSummary}
           onChange={(e) => setExecutiveSummary(e.target.value)}
           rows={3}
           className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-surface"
-          placeholder="Optional commercial proposal paragraph"
+          placeholder={t("Optional commercial proposal paragraph")}
         />
       </label>
 
       <label className="block">
-        <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">Scope (one bullet per line)</span>
+        <span className="block text-[10px] uppercase tracking-wide text-muted mb-1">{t("Scope (one bullet per line)")}</span>
         <textarea
           value={scopeText}
           onChange={(e) => setScopeText(e.target.value)}
@@ -289,18 +291,14 @@ export default function QuotationWizard({
             type="button"
             onClick={onCancel}
             className="px-3 py-2 text-sm font-semibold rounded-lg border border-border"
-          >
-            Cancel
-          </button>
+          >{t("Cancel")}</button>
         )}
         <button
           type="submit"
           disabled={busy}
           className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
         >
-          {busy && <Loader2 size={14} className="animate-spin" />}
-          Create quotation
-        </button>
+          {busy && <Loader2 size={14} className="animate-spin" />}{t("Create quotation")}</button>
       </div>
     </form>
   );

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../../contexts/AuthContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function canManage(user) {
   const role = user?.role;
@@ -11,6 +12,7 @@ function canManage(user) {
 }
 
 export default function TelephonySettingsPage() {
+  const t = useT();
   const { user } = useAuth();
   const allowed = canManage(user);
 
@@ -69,7 +71,7 @@ export default function TelephonySettingsPage() {
         setTwilioConfigured(true);
       }
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not load telephony settings.');
+      setError(err.response?.data?.detail || t("Could not load telephony settings."));
     } finally {
       setLoading(false);
     }
@@ -94,7 +96,7 @@ export default function TelephonySettingsPage() {
       setApiToken('');
       setApiKey('');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not save Exotel.');
+      setError(err.response?.data?.detail || t("Could not save Exotel."));
     } finally {
       setSaving(false);
     }
@@ -131,7 +133,7 @@ export default function TelephonySettingsPage() {
       setTwilioAuthToken('');
       setTwilioApiKeySecret('');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not save Twilio.');
+      setError(err.response?.data?.detail || t("Could not save Twilio."));
     } finally {
       setSaving(false);
     }
@@ -149,7 +151,7 @@ export default function TelephonySettingsPage() {
       setMeTwilioPhone(data.twilio_phone_number || '');
       setMeRingMobile(data.twilio_ring_mobile !== false);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not save your softphone settings.');
+      setError(err.response?.data?.detail || t("Could not save your softphone settings."));
     } finally {
       setSavingMe(false);
     }
@@ -160,121 +162,87 @@ export default function TelephonySettingsPage() {
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-4xl mx-auto">
           <p className="text-xs text-slate-400 mb-1">
-            <Link href="/settings" className="hover:underline">Settings</Link>
+            <Link href="/settings" className="hover:underline">{t("Settings")}</Link>
             {' / Telephony'}
           </p>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Telephony</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Browser softphone via Twilio, plus optional Exotel click-to-call.
-          </p>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("Telephony")}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("Browser softphone via Twilio, plus optional Exotel click-to-call.")}</p>
         </div>
       </div>
       <div className="max-w-4xl mx-auto px-8 space-y-6">
         {error && <p className="text-sm text-red-600">{error}</p>}
         {loading ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="text-sm text-slate-500">{t("Loading…")}</p>
         ) : (
           <>
             <form onSubmit={saveMe} className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">My softphone</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{t("My softphone")}</h2>
               <p className={`text-xs ${twilioConfigured ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                 {twilioConfigured
-                  ? 'Company Twilio is configured. Softphone should appear on lead pages (Call from browser).'
-                  : 'Company Twilio is not configured yet. Ask an admin or MD to finish Settings → Telephony.'}
+                  ? t("Company Twilio is configured. Softphone should appear on lead pages (Call from browser).")
+                  : t("Company Twilio is not configured yet. Ask an admin or MD to finish Settings → Telephony.")}
               </p>
-              <p className="text-xs text-slate-500">
-                Personal phone on file: {mePhone || 'not set'}. When ring-mobile is on, inbound calls also ring that number.
-              </p>
-              <label className="block text-xs">
-                My Twilio DID (optional — only if this account assigned you a Twilio number)
-                <input value={meTwilioPhone} onChange={(e) => setMeTwilioPhone(e.target.value)} placeholder="leave blank to use company Twilio number" className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+              <p className="text-xs text-slate-500">{t("Personal phone on file:")}{' '}{mePhone || t("not set")}{t(". When ring-mobile is on, inbound calls also ring that number.")}</p>
+              <label className="block text-xs">{t("My Twilio DID (optional — only if this account assigned you a Twilio number)")}<input value={meTwilioPhone} onChange={(e) => setMeTwilioPhone(e.target.value)} placeholder={t("leave blank to use company Twilio number")} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
               </label>
-              <p className="text-[11px] text-slate-500">
-                Do not put your personal mobile here. Outbound calls always show the company Twilio number as caller ID; this field is for inbound DID routing only.
-              </p>
+              <p className="text-[11px] text-slate-500">{t("Do not put your personal mobile here. Outbound calls always show the company Twilio number as caller ID; this field is for inbound DID routing only.")}</p>
               <label className="flex items-center gap-2 text-xs">
-                <input type="checkbox" checked={meRingMobile} onChange={(e) => setMeRingMobile(e.target.checked)} />
-                Also ring my mobile for inbound calls
-              </label>
+                <input type="checkbox" checked={meRingMobile} onChange={(e) => setMeRingMobile(e.target.checked)} />{t("Also ring my mobile for inbound calls")}</label>
               <button type="submit" disabled={savingMe} className="px-3 py-1.5 bg-slate-900 text-white text-xs rounded-lg disabled:opacity-50">
-                {savingMe ? 'Saving…' : 'Save my settings'}
+                {savingMe ? t("Saving…") : t("Save my settings")}
               </button>
             </form>
 
             {allowed && (
               <>
                 <form onSubmit={saveTwilio} className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Twilio softphone</h2>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{t("Twilio softphone")}</h2>
                   <p className="text-xs text-slate-500">
-                    {twilioConfigured ? 'Twilio is configured.' : 'Not configured yet.'}
-                    {' '}Point the phone number Voice webhook to <code className="text-[10px]">/api/telephony/twilio/inbound</code>
-                    {' '}and the TwiML App Voice URL to <code className="text-[10px]">/api/telephony/twilio/voice</code>.
+                    {twilioConfigured ? t("Twilio is configured.") : t("Not configured yet.")}
+                    {' '}{t("Point the phone number Voice webhook to")}{' '}<code className="text-[10px]">/api/telephony/twilio/inbound</code>
+                    {' '}{t("and the TwiML App Voice URL to")}{' '}<code className="text-[10px]">/api/telephony/twilio/voice</code>.
                   </p>
-                  <label className="block text-xs">
-                    Account SID
-                    <input value={twilioAccountSid} onChange={(e) => setTwilioAccountSid(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <label className="block text-xs">{t("Account SID")}<input value={twilioAccountSid} onChange={(e) => setTwilioAccountSid(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
-                  <label className="block text-xs">
-                    Auth token
-                    <input type="password" value={twilioAuthToken} onChange={(e) => setTwilioAuthToken(e.target.value)} placeholder={twilioConfigured ? 'unchanged' : ''} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <label className="block text-xs">{t("Auth token")}<input type="password" value={twilioAuthToken} onChange={(e) => setTwilioAuthToken(e.target.value)} placeholder={twilioConfigured ? t("unchanged") : ''} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
-                  <label className="block text-xs">
-                    API key SID
-                    <input value={twilioApiKeySid} onChange={(e) => setTwilioApiKeySid(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <label className="block text-xs">{t("API key SID")}<input value={twilioApiKeySid} onChange={(e) => setTwilioApiKeySid(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
-                  <label className="block text-xs">
-                    API key secret
-                    <input type="password" value={twilioApiKeySecret} onChange={(e) => setTwilioApiKeySecret(e.target.value)} placeholder={twilioConfigured ? 'unchanged' : ''} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <label className="block text-xs">{t("API key secret")}<input type="password" value={twilioApiKeySecret} onChange={(e) => setTwilioApiKeySecret(e.target.value)} placeholder={twilioConfigured ? t("unchanged") : ''} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
                   <label className="block text-xs">
                     TwiML App SID
                     <input value={twilioTwimlAppSid} onChange={(e) => setTwilioTwimlAppSid(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
-                  <label className="block text-xs">
-                    Company Twilio number
-                    <input value={twilioPhone} onChange={(e) => setTwilioPhone(e.target.value)} placeholder="+91…" className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <label className="block text-xs">{t("Company Twilio number")}<input value={twilioPhone} onChange={(e) => setTwilioPhone(e.target.value)} placeholder="+91…" className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
-                  <label className="block text-xs">
-                    Default inbound user id
-                    <input value={twilioDefaultUserId} onChange={(e) => setTwilioDefaultUserId(e.target.value)} placeholder="fallback when caller is unknown" className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <label className="block text-xs">{t("Default inbound user id")}<input value={twilioDefaultUserId} onChange={(e) => setTwilioDefaultUserId(e.target.value)} placeholder={t("fallback when caller is unknown")} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
                   <label className="flex items-center gap-2 text-xs">
-                    <input type="checkbox" checked={twilioRingMobileDefault} onChange={(e) => setTwilioRingMobileDefault(e.target.checked)} />
-                    Ring agent mobile by default
-                  </label>
+                    <input type="checkbox" checked={twilioRingMobileDefault} onChange={(e) => setTwilioRingMobileDefault(e.target.checked)} />{t("Ring agent mobile by default")}</label>
                   <button type="submit" disabled={saving} className="px-3 py-1.5 bg-slate-900 text-white text-xs rounded-lg disabled:opacity-50">
-                    {saving ? 'Saving…' : 'Save Twilio'}
+                    {saving ? t("Saving…") : t("Save Twilio")}
                   </button>
                 </form>
 
                 <form onSubmit={saveExotel} className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Exotel click-to-call</h2>
-                  <p className="text-xs text-slate-500">
-                    We dial the agent’s phone, then the customer. Set your user phone so you can be called.
-                  </p>
-                  <p className="text-xs text-slate-500">{configured ? 'Exotel is configured.' : 'Not configured yet.'}</p>
-                  <label className="block text-xs">
-                    Account SID
-                    <input value={sid} onChange={(e) => setSid(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{t("Exotel click-to-call")}</h2>
+                  <p className="text-xs text-slate-500">{t("We dial the agent’s phone, then the customer. Set your user phone so you can be called.")}</p>
+                  <p className="text-xs text-slate-500">{configured ? t("Exotel is configured.") : t("Not configured yet.")}</p>
+                  <label className="block text-xs">{t("Account SID")}<input value={sid} onChange={(e) => setSid(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
-                  <label className="block text-xs">
-                    API key (defaults to SID)
-                    <input value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="optional" className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <label className="block text-xs">{t("API key (defaults to SID)")}<input value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={t("optional")} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
-                  <label className="block text-xs">
-                    API token
-                    <input type="password" value={apiToken} onChange={(e) => setApiToken(e.target.value)} placeholder={configured ? 'unchanged' : ''} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <label className="block text-xs">{t("API token")}<input type="password" value={apiToken} onChange={(e) => setApiToken(e.target.value)} placeholder={configured ? t("unchanged") : ''} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
-                  <label className="block text-xs">
-                    Subdomain
-                    <input value={subdomain} onChange={(e) => setSubdomain(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
+                  <label className="block text-xs">{t("Subdomain")}<input value={subdomain} onChange={(e) => setSubdomain(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
                   <label className="block text-xs">
                     ExoPhone / Caller ID
                     <input value={callerId} onChange={(e) => setCallerId(e.target.value)} className="mt-1 w-full px-2 py-1.5 border rounded text-sm bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-600" />
                   </label>
                   <button type="submit" disabled={saving} className="px-3 py-1.5 bg-slate-900 text-white text-xs rounded-lg disabled:opacity-50">
-                    {saving ? 'Saving…' : 'Save Exotel'}
+                    {saving ? t("Saving…") : t("Save Exotel")}
                   </button>
                 </form>
               </>

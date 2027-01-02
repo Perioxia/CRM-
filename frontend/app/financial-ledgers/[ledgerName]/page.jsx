@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { financeService } from '../../../services/financeService';
 import FinancialLedgerGrid from '../../../components/finance/FinancialLedgerGrid';
+import { useT } from '../../../contexts/LocaleContext';
 
 function slugFromParam(ledgerName) {
     if (!ledgerName || typeof ledgerName !== 'string') return '';
@@ -11,6 +12,7 @@ function slugFromParam(ledgerName) {
 }
 
 export default function FinancialLedgerPage() {
+  const t = useT();
     const params = useParams();
     const router = useRouter();
     const ledgerNameParam = params?.ledgerName;
@@ -28,7 +30,7 @@ export default function FinancialLedgerPage() {
             const res = await financeService.getLedgerData(slug);
             setData(res);
         } catch (err) {
-            setError(err?.response?.status === 403 ? 'You do not have permission to view this ledger.' : (err?.message || 'Failed to load ledger.'));
+            setError(err?.response?.status === 403 ? t("You do not have permission to view this ledger.") : (err?.message || 'Failed to load ledger.'));
             setData(null);
         } finally {
             setLoading(false);
@@ -41,16 +43,14 @@ export default function FinancialLedgerPage() {
 
     if (!ledgerNameParam) {
         return (
-            <div className="p-6 text-sm text-slate-600 dark:text-slate-400">
-                Invalid ledger.
-            </div>
+            <div className="p-6 text-sm text-slate-600 dark:text-slate-400">{t("Invalid ledger.")}</div>
         );
     }
 
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[320px]">
-                <p className="text-sm text-slate-500">Loading ledger...</p>
+                <p className="text-sm text-slate-500">{t("Loading ledger...")}</p>
             </div>
         );
     }
@@ -60,23 +60,19 @@ export default function FinancialLedgerPage() {
             <div className="p-6 max-w-md mx-auto">
                 <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 text-center">
                     <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-4">
-                        {error || 'Ledger not found.'}
+                        {error || t("Ledger not found.")}
                     </p>
                     <div className="flex items-center justify-center gap-2">
                         <button
                             type="button"
                             onClick={() => { setError(null); fetchData(); }}
                             className="px-3 py-1.5 text-sm font-medium text-white bg-slate-700 hover:bg-slate-600 rounded"
-                        >
-                            Retry
-                        </button>
+                        >{t("Retry")}</button>
                         <button
                             type="button"
                             onClick={() => router.back()}
                             className="px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-700"
-                        >
-                            Go back
-                        </button>
+                        >{t("Go back")}</button>
                     </div>
                 </div>
             </div>
@@ -87,16 +83,12 @@ export default function FinancialLedgerPage() {
         return (
             <div className="p-6 max-w-md mx-auto">
                 <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 text-center">
-                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-4">
-                        Access Denied. You do not have permission to view this ledger.
-                    </p>
+                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-4">{t("Access Denied. You do not have permission to view this ledger.")}</p>
                     <button
                         type="button"
                         onClick={() => router.back()}
                         className="px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-700"
-                    >
-                        Go back
-                    </button>
+                    >{t("Go back")}</button>
                 </div>
             </div>
         );
@@ -113,8 +105,7 @@ export default function FinancialLedgerPage() {
                     {data.ledger_name || slug.replace(/_/g, ' ')}
                 </h1>
                 {data.ledger_name && (
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                        Financial ledger · {data.can_edit ? 'Edit' : 'View only'}
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{t("Financial ledger ·")}{' '}{data.can_edit ? t("Edit") : t("View only")}
                     </p>
                 )}
             </div>

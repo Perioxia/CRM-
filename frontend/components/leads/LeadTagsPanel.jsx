@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { Tag, X } from 'lucide-react';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function LeadTagsPanel({ leadId, tags = [], onChanged }) {
+  const tr = useT();
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -17,7 +19,7 @@ export default function LeadTagsPanel({ leadId, tags = [], onChanged }) {
       await api.patch(`/leads/${leadId}`, { tags: next });
       if (onChanged) await onChanged();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not save tags');
+      setError(err.response?.data?.detail || tr("Could not save tags"));
     } finally {
       setSaving(false);
     }
@@ -37,7 +39,7 @@ export default function LeadTagsPanel({ leadId, tags = [], onChanged }) {
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5">
-      <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">Tags</h2>
+      <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">{tr("Tags")}</h2>
       <div className="flex flex-wrap gap-1.5 mb-3">
         {current.map((name) => (
           <span
@@ -58,16 +60,16 @@ export default function LeadTagsPanel({ leadId, tags = [], onChanged }) {
           </span>
         ))}
         {current.length === 0 && (
-          <span className="text-xs text-slate-400">No tags yet.</span>
+          <span className="text-xs text-slate-400">{tr("No tags yet.")}</span>
         )}
       </div>
       <form onSubmit={addTag} className="flex gap-2">
-        <label className="sr-only" htmlFor={`tag-input-${leadId}`}>Add tag</label>
+        <label className="sr-only" htmlFor={`tag-input-${leadId}`}>{tr("Add tag")}</label>
         <input
           id={`tag-input-${leadId}`}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Add tag"
+          placeholder={tr("Add tag")}
           maxLength={40}
           className="flex-1 px-2 py-1.5 border border-slate-200 dark:border-slate-600 rounded text-sm bg-white dark:bg-slate-900"
         />
@@ -75,9 +77,7 @@ export default function LeadTagsPanel({ leadId, tags = [], onChanged }) {
           type="submit"
           disabled={saving || !draft.trim()}
           className="px-3 py-1.5 bg-slate-900 text-white text-xs rounded-lg disabled:opacity-50"
-        >
-          Add
-        </button>
+        >{tr("Add")}</button>
       </form>
       {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
     </div>

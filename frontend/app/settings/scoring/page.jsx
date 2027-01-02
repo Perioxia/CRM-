@@ -6,6 +6,7 @@ import { Target, Plus, Trash2, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotification } from '../../../contexts/NotificationContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 const STRING_OPS = ['eq', 'ne', 'in', 'is_set', 'is_empty'];
 const ENUM_OPS = ['eq', 'ne', 'in'];
@@ -51,6 +52,7 @@ function formatError(err, fallback) {
 }
 
 export default function ScoringSettingsPage() {
+  const tr = useT();
   const { user } = useAuth();
   const { showToast } = useNotification();
   const allowed = canManage(user);
@@ -110,7 +112,7 @@ export default function ScoringSettingsPage() {
   const createRule = async (e) => {
     e.preventDefault();
     if (needsValue && !value.trim()) {
-      showToast('Value is required for this operator', 'error');
+      showToast(tr("Value is required for this operator"), 'error');
       return;
     }
     setCreating(true);
@@ -124,7 +126,7 @@ export default function ScoringSettingsPage() {
       });
       setValue('');
       setPoints('10');
-      showToast('Rule created', 'success');
+      showToast(tr("Rule created"), 'success');
       await load();
     } catch (err) {
       showToast(formatError(err, 'Could not create rule.'), 'error');
@@ -134,10 +136,10 @@ export default function ScoringSettingsPage() {
   };
 
   const removeRule = async (id) => {
-    if (!window.confirm('Delete this scoring rule?')) return;
+    if (!window.confirm(tr("Delete this scoring rule?"))) return;
     try {
       await api.delete(`/scoring/rules/${id}`);
-      showToast('Rule deleted', 'success');
+      showToast(tr("Rule deleted"), 'success');
       await load();
     } catch (err) {
       showToast(formatError(err, 'Could not delete rule.'), 'error');
@@ -161,7 +163,7 @@ export default function ScoringSettingsPage() {
   if (!allowed) {
     return (
       <div className="max-w-3xl mx-auto px-8 py-12">
-        <p className="text-sm text-slate-500">Only admin or MD can manage scoring rules.</p>
+        <p className="text-sm text-slate-500">{tr("Only admin or MD can manage scoring rules.")}</p>
       </div>
     );
   }
@@ -170,14 +172,9 @@ export default function ScoringSettingsPage() {
     <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-3xl mx-auto">
-          <Link href="/settings" className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
-            ← Settings
-          </Link>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-2">Lead &amp; deal scoring</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Add point rules; each matching rule adds (or subtracts) its points. Scores refresh on
-            create/update and when rules change.
-          </p>
+          <Link href="/settings" className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">{tr("← Settings")}</Link>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-2">{tr("Lead & deal scoring")}</h1>
+          <p className="text-sm text-slate-500 mt-1">{tr("Add point rules; each matching rule adds (or subtracts) its points. Scores refresh on create/update and when rules change.")}</p>
         </div>
       </div>
 
@@ -206,7 +203,7 @@ export default function ScoringSettingsPage() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50"
           >
             <RefreshCw size={12} className={recomputing ? 'animate-spin' : ''} />
-            {recomputing ? 'Recomputing…' : 'Recompute now'}
+            {recomputing ? tr("Recomputing…") : tr("Recompute now")}
           </button>
         </div>
 
@@ -216,7 +213,7 @@ export default function ScoringSettingsPage() {
           onSubmit={createRule}
           className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3"
         >
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Add rule</h2>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{tr("Add rule")}</h2>
           <div className="flex flex-wrap items-end gap-2">
             <select
               value={field}
@@ -224,7 +221,7 @@ export default function ScoringSettingsPage() {
               className="px-2 py-1.5 border border-slate-200 dark:border-slate-600 rounded text-xs bg-white dark:bg-slate-900"
             >
               {fieldsForType.map((f) => (
-                <option key={f.value} value={f.value}>{f.label}</option>
+                <option key={f.value} value={f.value}>{tr(f.label)}</option>
               ))}
             </select>
             <select
@@ -240,12 +237,10 @@ export default function ScoringSettingsPage() {
               value={needsValue ? value : ''}
               onChange={(e) => setValue(e.target.value)}
               disabled={!needsValue}
-              placeholder={operator === 'in' ? 'a, b, c' : 'value'}
+              placeholder={operator === 'in' ? 'a, b, c' : tr("value")}
               className="flex-1 min-w-[8rem] px-2 py-1.5 border border-slate-200 dark:border-slate-600 rounded text-xs bg-white dark:bg-slate-900 disabled:opacity-40"
             />
-            <label className="text-xs text-slate-500">
-              Points
-              <input
+            <label className="text-xs text-slate-500">{tr("Points")}<input
                 type="number"
                 value={points}
                 onChange={(e) => setPoints(e.target.value)}
@@ -258,7 +253,7 @@ export default function ScoringSettingsPage() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold rounded-lg disabled:opacity-50"
             >
               <Plus size={12} />
-              {creating ? 'Adding…' : 'Add rule'}
+              {creating ? tr("Adding…") : tr("Add rule")}
             </button>
           </div>
         </form>
@@ -266,12 +261,12 @@ export default function ScoringSettingsPage() {
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
             <Target size={14} />
-            {entityType === 'lead' ? 'Lead' : 'Deal'} rules ({rules.length})
+            {entityType === 'lead' ? tr("Lead") : tr("Deal")}{' '}{tr("rules (")}{rules.length})
           </h2>
           {loading ? (
-            <p className="text-sm text-slate-500">Loading…</p>
+            <p className="text-sm text-slate-500">{tr("Loading…")}</p>
           ) : rules.length === 0 ? (
-            <p className="text-xs text-slate-400">No rules yet. Add one above — until then every score is 0.</p>
+            <p className="text-xs text-slate-400">{tr("No rules yet. Add one above — until then every score is 0.")}</p>
           ) : (
             <ul className="space-y-1.5">
               {rules.map((rule) => (
@@ -294,7 +289,7 @@ export default function ScoringSettingsPage() {
                     type="button"
                     onClick={() => removeRule(rule.id)}
                     className="p-1 text-slate-400 hover:text-red-600"
-                    aria-label="Delete rule"
+                    aria-label={tr("Delete rule")}
                   >
                     <Trash2 size={12} />
                   </button>

@@ -6,6 +6,7 @@ import { Mail } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 function canManage(user) {
   const role = user?.role;
@@ -19,6 +20,7 @@ function formatError(err, fallback) {
 }
 
 export default function CampaignsPage() {
+  const t = useT();
   const { user } = useAuth();
   const { showToast } = useNotification();
   const allowed = canManage(user);
@@ -88,7 +90,7 @@ export default function CampaignsPage() {
     setBusy(true);
     try {
       const res = await api.post('/campaigns', { name, subject, body, audience });
-      showToast('Campaign created', 'success');
+      showToast(t("Campaign created"), 'success');
       setName('');
       setSubject('');
       setBody('');
@@ -134,19 +136,15 @@ export default function CampaignsPage() {
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Mail size={18} />
-            Email campaigns
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            One message to leads or clients, sent through the CRM mailbox or SMTP. Max 50 recipients. Not Mailchimp.
-          </p>
+            <Mail size={18} />{t("Email campaigns")}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("One message to leads or clients, sent through the CRM mailbox or SMTP. Max 50 recipients. Not Mailchimp.")}</p>
         </div>
       </div>
 
       <div className="max-w-4xl mx-auto px-8 space-y-6">
         {error && <div className="text-sm text-red-600 dark:text-red-400">{error}</div>}
         {loading ? (
-          <div className="text-sm text-slate-500">Loading…</div>
+          <div className="text-sm text-slate-500">{t("Loading…")}</div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             <div className="space-y-4">
@@ -155,10 +153,8 @@ export default function CampaignsPage() {
                   onSubmit={create}
                   className="p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3"
                 >
-                  <div className="text-sm font-semibold text-slate-900 dark:text-white">New campaign</div>
-                  <label className="block text-xs text-slate-500">
-                    Name
-                    <input
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("New campaign")}</div>
+                  <label className="block text-xs text-slate-500">{t("Name")}<input
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
@@ -166,9 +162,7 @@ export default function CampaignsPage() {
                     />
                   </label>
                   {!body.trim() && templates.length > 0 && (
-                    <label className="block text-xs text-slate-500">
-                      Insert template
-                      <select
+                    <label className="block text-xs text-slate-500">{t("Insert template")}<select
                         defaultValue=""
                         onChange={(e) => {
                           applyTemplate(e.target.value);
@@ -176,25 +170,21 @@ export default function CampaignsPage() {
                         }}
                         className="mt-1 w-full text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5"
                       >
-                        <option value="">Choose a template</option>
+                        <option value="">{t("Choose a template")}</option>
                         {templates.map((tpl) => (
                           <option key={tpl.id} value={tpl.id}>{tpl.name}</option>
                         ))}
                       </select>
                     </label>
                   )}
-                  <label className="block text-xs text-slate-500">
-                    Subject
-                    <input
+                  <label className="block text-xs text-slate-500">{t("Subject")}<input
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
                       required
                       className="mt-1 w-full text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5"
                     />
                   </label>
-                  <label className="block text-xs text-slate-500">
-                    Body
-                    <textarea
+                  <label className="block text-xs text-slate-500">{t("Body")}<textarea
                       value={body}
                       onChange={(e) => setBody(e.target.value)}
                       required
@@ -202,29 +192,25 @@ export default function CampaignsPage() {
                       className="mt-1 w-full text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5"
                     />
                   </label>
-                  <label className="block text-xs text-slate-500">
-                    Audience
-                    <select
+                  <label className="block text-xs text-slate-500">{t("Audience")}<select
                       value={audience}
                       onChange={(e) => setAudience(e.target.value)}
                       className="mt-1 w-full text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5"
                     >
-                      <option value="leads">Leads with email</option>
-                      <option value="clients">Clients with email</option>
+                      <option value="leads">{t("Leads with email")}</option>
+                      <option value="clients">{t("Clients with email")}</option>
                     </select>
                   </label>
                   <button
                     type="submit"
                     disabled={busy}
                     className="px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    Create draft
-                  </button>
+                  >{t("Create draft")}</button>
                 </form>
               )}
               <ul className="space-y-2">
                 {items.length === 0 && (
-                  <li className="text-sm text-slate-500">No campaigns yet.</li>
+                  <li className="text-sm text-slate-500">{t("No campaigns yet.")}</li>
                 )}
                 {items.map((c) => (
                   <li key={c.id}>
@@ -246,7 +232,7 @@ export default function CampaignsPage() {
             </div>
             <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
               {!detail ? (
-                <p className="text-sm text-slate-500">Select a campaign.</p>
+                <p className="text-sm text-slate-500">{t("Select a campaign.")}</p>
               ) : (
                 <>
                   <div className="text-sm font-semibold text-slate-900 dark:text-white">{detail.name}</div>
@@ -259,9 +245,7 @@ export default function CampaignsPage() {
                         onClick={send}
                         disabled={busy}
                         className="px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-                      >
-                        Send
-                      </button>
+                      >{t("Send")}</button>
                     )}
                     {allowed && (
                       <button
@@ -269,19 +253,15 @@ export default function CampaignsPage() {
                         onClick={() => remove(detail.id)}
                         disabled={busy}
                         className="px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
+                      >{t("Delete")}</button>
                     )}
-                    <Link href="/settings/email" className="text-xs text-blue-600 self-center">
-                      Mailbox settings
-                    </Link>
+                    <Link href="/settings/email" className="text-xs text-blue-600 self-center">{t("Mailbox settings")}</Link>
                   </div>
                   {Array.isArray(detail.recipients) && detail.recipients.length > 0 && (
                     <ul className="divide-y divide-slate-100 dark:divide-slate-700 text-xs">
                       {detail.recipients.map((r) => (
                         <li key={r.id} className="py-2 flex justify-between gap-2">
-                          <span className="text-slate-700 dark:text-slate-300">{r.to_email || '(no email)'}</span>
+                          <span className="text-slate-700 dark:text-slate-300">{r.to_email || t("(no email)")}</span>
                           <span className="text-slate-500">{r.status}</span>
                         </li>
                       ))}

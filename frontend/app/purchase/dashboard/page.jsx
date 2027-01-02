@@ -18,8 +18,10 @@ import {
     Calendar,
     Bell
 } from 'lucide-react';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function PurchaseDashboard() {
+  const t = useT();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState(null);
@@ -44,7 +46,7 @@ export default function PurchaseDashboard() {
                 setData(enrichedData);
             } catch (err) {
                 console.error("Failed to fetch purchase dashboard", err);
-                setError('Unable to load purchase dashboard. Please try again.');
+                setError(t("Unable to load purchase dashboard. Please try again."));
             } finally {
                 setLoading(false);
             }
@@ -62,9 +64,7 @@ export default function PurchaseDashboard() {
                     <button
                         onClick={() => window.location.reload()}
                         className="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md text-[11px] font-black uppercase tracking-tight"
-                    >
-                        Retry
-                    </button>
+                    >{t("Retry")}</button>
                 </div>
             </div>
         );
@@ -78,8 +78,8 @@ export default function PurchaseDashboard() {
             {/* Header: Precise & Integrated */}
             <div className="flex items-center justify-between py-4 border-b border-border">
                 <div>
-                    <h1 className="page-title">Purchase</h1>
-                    <p className="page-subtitle">Approvals, stock, and invoices</p>
+                    <h1 className="page-title">{t("Purchase")}</h1>
+                    <p className="page-subtitle">{t("Approvals, stock, and invoices")}</p>
                 </div>
                 <div className="flex items-center gap-2.5">
                     <button className="flex items-center gap-2 px-3 py-1.5 bg-surface border border-border rounded-md text-secondary text-[12px] font-bold uppercase tracking-tight hover:bg-surface-elevated shadow-sm transition-all">
@@ -118,9 +118,9 @@ export default function PurchaseDashboard() {
                     <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-surface-elevated/30">
                         <div className="flex items-center gap-2">
                             <ShoppingCart size={16} className="text-accent" strokeWidth={2.5} />
-                            <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">Approval Pipeline</h3>
+                            <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">{t("Approval Pipeline")}</h3>
                         </div>
-                        <LinkText href="/purchase/sales">Review Full Ledger</LinkText>
+                        <LinkText href="/purchase/sales">{t("Review Full Ledger")}</LinkText>
                     </div>
                     <div className="divide-y divide-border/50">
                         {data.approvalQueue.map((item, idx) => (
@@ -150,22 +150,22 @@ export default function PurchaseDashboard() {
                     <div className="flex items-center justify-between mb-5">
                         <div className="flex items-center gap-2">
                             <Receipt size={16} className="text-muted" strokeWidth={2.5} />
-                            <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">Accounts Payable</h3>
+                            <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">{t("Accounts Payable")}</h3>
                         </div>
-                        <LinkText href="/purchase/invoices">Ledger Details</LinkText>
+                        <LinkText href="/purchase/invoices">{t("Ledger Details")}</LinkText>
                     </div>
                     <div className="space-y-4 flex-1">
-                        <InvoiceHealthBar label="Liquidated" value={data.invoiceHealth.paid} total={totalInvoices} color="success" icon={CheckCircle} />
-                        <InvoiceHealthBar label="In Process" value={data.invoiceHealth.pending} total={totalInvoices} color="warning" icon={Clock} />
-                        <InvoiceHealthBar label="At Risk" value={data.invoiceHealth.overdue} total={totalInvoices} color="error" icon={AlertTriangle} />
-                        <InvoiceHealthBar label="Buffered" value={data.invoiceHealth.draft} total={totalInvoices} color="info" icon={Receipt} />
+                        <InvoiceHealthBar label={t("Liquidated")} value={data.invoiceHealth.paid} total={totalInvoices} color="success" icon={CheckCircle} />
+                        <InvoiceHealthBar label={t("In Process")} value={data.invoiceHealth.pending} total={totalInvoices} color="warning" icon={Clock} />
+                        <InvoiceHealthBar label={t("At Risk")} value={data.invoiceHealth.overdue} total={totalInvoices} color="error" icon={AlertTriangle} />
+                        <InvoiceHealthBar label={t("Buffered")} value={data.invoiceHealth.draft} total={totalInvoices} color="info" icon={Receipt} />
                     </div>
                     <div className="mt-5 pt-4 border-t border-border/50 flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <div className="w-1.5 h-1.5 rounded-full bg-success"></div>
-                            <span className="text-[10px] font-black text-muted uppercase tracking-widest">Health Synchronized</span>
+                            <span className="text-[10px] font-black text-muted uppercase tracking-widest">{t("Health Synchronized")}</span>
                         </div>
-                        <span className="text-[11px] font-black text-secondary uppercase tabular-nums">{totalInvoices} Entities Total</span>
+                        <span className="text-[11px] font-black text-secondary uppercase tabular-nums">{totalInvoices}{' '}{t("Entities Total")}</span>
                     </div>
                 </div>
             </div>
@@ -177,12 +177,12 @@ export default function PurchaseDashboard() {
                 <div className="col-span-12 lg:col-span-4 bg-surface rounded-md border border-border shadow-sm p-5">
                     <div className="flex items-center gap-2 mb-4">
                         <Activity size={16} className="text-secondary opacity-70" strokeWidth={2.5} />
-                        <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">Command Center</h3>
+                        <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">{t("Command Center")}</h3>
                     </div>
                     <div className="space-y-1.5">
-                        <CommandButton icon={ShoppingCart} label="Review Sales" onClick={() => router.push('/purchase/sales')} />
-                        <CommandButton icon={Receipt} label="Manage Invoices" onClick={() => router.push('/purchase/invoices')} />
-                        <CommandButton icon={Activity} label="Monitoring Matrix" onClick={() => router.push('/purchase/monitoring')} />
+                        <CommandButton icon={ShoppingCart} label={t("Review Sales")} onClick={() => router.push('/purchase/sales')} />
+                        <CommandButton icon={Receipt} label={t("Manage Invoices")} onClick={() => router.push('/purchase/invoices')} />
+                        <CommandButton icon={Activity} label={t("Monitoring Matrix")} onClick={() => router.push('/purchase/monitoring')} />
                     </div>
                 </div>
 
@@ -191,9 +191,9 @@ export default function PurchaseDashboard() {
                     <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-surface-elevated/20">
                         <div className="flex items-center gap-2">
                             <AlertTriangle size={16} className="text-warning" strokeWidth={2.5} />
-                            <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">Active Indicators</h3>
+                            <h3 className="text-[14px] font-bold text-primary uppercase tracking-tight">{t("Active Indicators")}</h3>
                         </div>
-                        <LinkText href="/purchase/monitoring">Live Stream</LinkText>
+                        <LinkText href="/purchase/monitoring">{t("Live Stream")}</LinkText>
                     </div>
                     <div className="divide-y divide-border/50">
                         {data.monitoringHighlights.map((item) => (
@@ -204,8 +204,7 @@ export default function PurchaseDashboard() {
                                         <p className="text-[13px] font-bold text-primary leading-none">{item.title}</p>
                                         <div className="mt-1 flex items-center gap-1.5">
                                             <span className={`text-[9px] font-black uppercase tracking-widest px-1 py-0.5 rounded-[4px] border ${item.severity === 'High' ? 'bg-error/10 text-error border-error/20' : 'bg-warning/10 text-warning border-warning/20'}`}>
-                                                {item.severity} SEVERITY
-                                            </span>
+                                                {item.severity}{' '}{t("SEVERITY")}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -215,7 +214,7 @@ export default function PurchaseDashboard() {
                         {data.monitoringHighlights.length === 0 && (
                             <div className="py-12 text-center">
                                 <Activity className="text-muted/20 mx-auto mb-2" size={24} />
-                                <span className="text-[11px] font-black text-muted uppercase tracking-widest opacity-30">All systems within normal parameters</span>
+                                <span className="text-[11px] font-black text-muted uppercase tracking-widest opacity-30">{t("All systems within normal parameters")}</span>
                             </div>
                         )}
                     </div>

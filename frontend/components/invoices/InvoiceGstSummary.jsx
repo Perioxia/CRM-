@@ -20,7 +20,7 @@ export default function InvoiceGstSummary({ invoice }) {
         <>
             {rows.map((row) => (
                 <div key={row.label} className="flex justify-between text-[14px]">
-                    <span className="text-slate-600 dark:text-slate-400">{row.label}</span>
+                    <span className="text-slate-600 dark:text-slate-400">{t(row.label)}</span>
                     <span className="text-slate-800 dark:text-slate-200">{row.value}</span>
                 </div>
             ))}

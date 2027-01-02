@@ -6,6 +6,7 @@ import { Layers, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotification } from '../../../contexts/NotificationContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function canManage(user) {
   const role = user?.role;
@@ -19,6 +20,7 @@ function formatError(err, fallback) {
 }
 
 export default function CustomModulesSettingsPage() {
+  const t = useT();
   const { user } = useAuth();
   const { showToast } = useNotification();
   const allowed = canManage(user);
@@ -78,7 +80,7 @@ export default function CustomModulesSettingsPage() {
     setBusy(true);
     try {
       const res = await api.post('/modules', { name, slug });
-      showToast('Module created', 'success');
+      showToast(t("Module created"), 'success');
       setName('');
       setSlug('');
       setSelectedId(res.data.id);
@@ -130,7 +132,7 @@ export default function CustomModulesSettingsPage() {
       setOptions('');
       const res = await api.get(`/modules/${selectedId}/fields`);
       setFields(res.data.items || []);
-      showToast('Field added', 'success');
+      showToast(t("Field added"), 'success');
     } catch (err) {
       showToast(formatError(err, 'Could not add field.'), 'error');
     } finally {
@@ -141,9 +143,7 @@ export default function CustomModulesSettingsPage() {
   if (!allowed) {
     return (
       <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
-        <div className="max-w-3xl mx-auto px-8 py-10 text-sm text-slate-500">
-          Admin or MD access is required to define custom modules.
-        </div>
+        <div className="max-w-3xl mx-auto px-8 py-10 text-sm text-slate-500">{t("Admin or MD access is required to define custom modules.")}</div>
       </div>
     );
   }
@@ -154,38 +154,34 @@ export default function CustomModulesSettingsPage() {
     <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-3xl mx-auto">
-          <Link href="/settings" className="text-xs text-slate-500 hover:text-blue-600">Settings</Link>
+          <Link href="/settings" className="text-xs text-slate-500 hover:text-blue-600">{t("Settings")}</Link>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-1 flex items-center gap-2">
-            <Layers size={18} />
-            Custom modules
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Company-defined objects with their own fields and records. Not extra fields on leads.
-          </p>
+            <Layers size={18} />{t("Custom modules")}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("Company-defined objects with their own fields and records. Not extra fields on leads.")}</p>
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto px-8 space-y-6">
         {error && <div className="text-sm text-red-600">{error}</div>}
         {loading ? (
-          <div className="text-sm text-slate-500">Loading…</div>
+          <div className="text-sm text-slate-500">{t("Loading…")}</div>
         ) : (
           <>
             <form onSubmit={createMod} className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
-              <div className="text-sm font-semibold text-slate-900 dark:text-white">New module</div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("New module")}</div>
               <div className="flex flex-wrap gap-2">
                 <input
-                  aria-label="Module name"
+                  aria-label={t("Module name")}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Sites"
+                  placeholder={t("Sites")}
                   className="text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5"
                 />
                 <input
-                  aria-label="Module slug"
+                  aria-label={t("Module slug")}
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
-                  placeholder="sites"
+                  placeholder={t("sites")}
                   className="text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5"
                 />
                 <button
@@ -193,15 +189,14 @@ export default function CustomModulesSettingsPage() {
                   disabled={busy}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white disabled:opacity-50"
                 >
-                  <Plus size={12} /> Create
-                </button>
+                  <Plus size={12} />{' '}{t("Create")}</button>
               </div>
             </form>
 
             <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-              <div className="text-sm font-semibold text-slate-900 dark:text-white mb-3">Modules</div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-white mb-3">{t("Modules")}</div>
               {modules.length === 0 ? (
-                <p className="text-xs text-slate-500">No modules yet.</p>
+                <p className="text-xs text-slate-500">{t("No modules yet.")}</p>
               ) : (
                 <ul className="divide-y divide-slate-100 dark:divide-slate-700">
                   {modules.map((mod) => (
@@ -212,12 +207,12 @@ export default function CustomModulesSettingsPage() {
                         className={`text-sm text-left ${selectedId === mod.id ? 'font-semibold text-blue-600' : 'text-slate-800 dark:text-slate-200'}`}
                       >
                         {mod.name} <span className="text-xs text-slate-500">/{mod.slug}</span>
-                        {!mod.is_active && <span className="ml-2 text-xs text-amber-600">inactive</span>}
+                        {!mod.is_active && <span className="ml-2 text-xs text-amber-600">{t("inactive")}</span>}
                       </button>
                       <div className="flex gap-2">
-                        <Link href={`/modules/${mod.slug}`} className="text-xs text-blue-600">Open</Link>
+                        <Link href={`/modules/${mod.slug}`} className="text-xs text-blue-600">{t("Open")}</Link>
                         <button type="button" disabled={busy} onClick={() => toggleActive(mod)} className="text-xs text-slate-500">
-                          {mod.is_active ? 'Deactivate' : 'Activate'}
+                          {mod.is_active ? t("Deactivate") : t("Activate")}
                         </button>
                         <button type="button" disabled={busy} onClick={() => removeMod(mod)} className="text-xs text-red-600" aria-label={`Delete ${mod.name}`}>
                           <Trash2 size={12} />
@@ -231,9 +226,9 @@ export default function CustomModulesSettingsPage() {
 
             {selected && (
               <form onSubmit={addField} className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Fields on {selected.name}</div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Fields on")}{' '}{selected.name}</div>
                 {fields.length === 0 ? (
-                  <p className="text-xs text-slate-500">No fields yet. Records still need a title.</p>
+                  <p className="text-xs text-slate-500">{t("No fields yet. Records still need a title.")}</p>
                 ) : (
                   <ul className="text-sm text-slate-700 dark:text-slate-300 space-y-1">
                     {fields.map((f) => (
@@ -242,18 +237,18 @@ export default function CustomModulesSettingsPage() {
                   </ul>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  <input aria-label="Field name" value={fieldName} onChange={(e) => setFieldName(e.target.value)} placeholder="Kind" className="text-sm rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 bg-white dark:bg-slate-900" />
-                  <input aria-label="Field key" value={fieldKey} onChange={(e) => setFieldKey(e.target.value)} placeholder="kind" className="text-sm rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 bg-white dark:bg-slate-900" />
-                  <select aria-label="Field type" value={fieldType} onChange={(e) => setFieldType(e.target.value)} className="text-sm rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 bg-white dark:bg-slate-900">
-                    <option value="text">text</option>
-                    <option value="number">number</option>
-                    <option value="date">date</option>
-                    <option value="picklist">picklist</option>
+                  <input aria-label={t("Field name")} value={fieldName} onChange={(e) => setFieldName(e.target.value)} placeholder={t("Kind")} className="text-sm rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 bg-white dark:bg-slate-900" />
+                  <input aria-label={t("Field key")} value={fieldKey} onChange={(e) => setFieldKey(e.target.value)} placeholder="kind" className="text-sm rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 bg-white dark:bg-slate-900" />
+                  <select aria-label={t("Field type")} value={fieldType} onChange={(e) => setFieldType(e.target.value)} className="text-sm rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 bg-white dark:bg-slate-900">
+                    <option value="text">{t("text")}</option>
+                    <option value="number">{t("number")}</option>
+                    <option value="date">{t("date")}</option>
+                    <option value="picklist">{t("picklist")}</option>
                   </select>
                   {fieldType === 'picklist' && (
-                    <input aria-label="Picklist options" value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Roof, Bath" className="text-sm rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 bg-white dark:bg-slate-900" />
+                    <input aria-label={t("Picklist options")} value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Roof, Bath" className="text-sm rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 bg-white dark:bg-slate-900" />
                   )}
-                  <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white disabled:opacity-50">Add field</button>
+                  <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white disabled:opacity-50">{t("Add field")}</button>
                 </div>
               </form>
             )}

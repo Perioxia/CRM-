@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Loader2, Package } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function canMutate(user) {
   const role = user?.role;
@@ -27,6 +28,7 @@ const emptyForm = {
 };
 
 export default function QuotePlansSettingsPage() {
+  const t = useT();
   const { user } = useAuth();
   const allowed = canMutate(user);
 
@@ -97,13 +99,9 @@ export default function QuotePlansSettingsPage() {
     <div className="min-h-full bg-page pb-10">
       <div className="bg-surface border-b border-border px-8 py-6 mb-8">
         <div className="max-w-4xl mx-auto">
-          <Link href="/settings" className="text-xs font-semibold text-muted hover:text-primary">
-            ← Settings
-          </Link>
-          <h1 className="text-xl font-bold text-primary mt-2">Quote plans</h1>
-          <p className="text-sm text-muted mt-1">
-            Saved plans (name, default price, scope) that sales can pick when creating a quotation.
-          </p>
+          <Link href="/settings" className="text-xs font-semibold text-muted hover:text-primary">{t("← Settings")}</Link>
+          <h1 className="text-xl font-bold text-primary mt-2">{t("Quote plans")}</h1>
+          <p className="text-sm text-muted mt-1">{t("Saved plans (name, default price, scope) that sales can pick when creating a quotation.")}</p>
         </div>
       </div>
 
@@ -116,12 +114,12 @@ export default function QuotePlansSettingsPage() {
           <form onSubmit={create} className="rounded-xl border border-border bg-surface p-5 space-y-3">
             <div className="flex items-center gap-2 mb-1">
               <Package size={16} className="text-muted" />
-              <h2 className="text-sm font-semibold text-primary">Add plan</h2>
+              <h2 className="text-sm font-semibold text-primary">{t("Add plan")}</h2>
             </div>
             {formError && <p className="text-sm text-red-600">{formError}</p>}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <label className="block md:col-span-2">
-                <span className="block text-xs text-muted mb-1">Name</span>
+                <span className="block text-xs text-muted mb-1">{t("Name")}</span>
                 <input
                   required
                   value={form.name}
@@ -130,7 +128,7 @@ export default function QuotePlansSettingsPage() {
                 />
               </label>
               <label className="block md:col-span-2">
-                <span className="block text-xs text-muted mb-1">Tagline</span>
+                <span className="block text-xs text-muted mb-1">{t("Tagline")}</span>
                 <input
                   value={form.tagline}
                   onChange={(e) => setForm((f) => ({ ...f, tagline: e.target.value }))}
@@ -138,7 +136,7 @@ export default function QuotePlansSettingsPage() {
                 />
               </label>
               <label className="block">
-                <span className="block text-xs text-muted mb-1">Default fee (₹)</span>
+                <span className="block text-xs text-muted mb-1">{t("Default fee (₹)")}</span>
                 <input
                   type="number"
                   min={0}
@@ -150,14 +148,14 @@ export default function QuotePlansSettingsPage() {
                 />
               </label>
               <label className="block">
-                <span className="block text-xs text-muted mb-1">Billing</span>
+                <span className="block text-xs text-muted mb-1">{t("Billing")}</span>
                 <select
                   value={form.billing_interval}
                   onChange={(e) => setForm((f) => ({ ...f, billing_interval: e.target.value }))}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-page"
                 >
-                  <option value="monthly">Monthly</option>
-                  <option value="one_time">One time</option>
+                  <option value="monthly">{t("Monthly")}</option>
+                  <option value="one_time">{t("One time")}</option>
                 </select>
               </label>
               <label className="flex items-center gap-2 md:col-span-2">
@@ -166,10 +164,10 @@ export default function QuotePlansSettingsPage() {
                   checked={form.fee_inclusive}
                   onChange={(e) => setForm((f) => ({ ...f, fee_inclusive: e.target.checked }))}
                 />
-                <span className="text-sm text-secondary">Default fee includes GST</span>
+                <span className="text-sm text-secondary">{t("Default fee includes GST")}</span>
               </label>
               <label className="block md:col-span-2">
-                <span className="block text-xs text-muted mb-1">Scope (one bullet per line)</span>
+                <span className="block text-xs text-muted mb-1">{t("Scope (one bullet per line)")}</span>
                 <textarea
                   rows={5}
                   value={form.scope_text}
@@ -183,9 +181,7 @@ export default function QuotePlansSettingsPage() {
               disabled={busy}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-50"
             >
-              {busy && <Loader2 size={14} className="animate-spin" />}
-              Save plan
-            </button>
+              {busy && <Loader2 size={14} className="animate-spin" />}{t("Save plan")}</button>
           </form>
         )}
 
@@ -194,7 +190,7 @@ export default function QuotePlansSettingsPage() {
             <Loader2 className="animate-spin" />
           </div>
         ) : items.length === 0 ? (
-          <p className="text-sm text-muted">No plans yet. Add Starter / Pro / whatever your company sells.</p>
+          <p className="text-sm text-muted">{t("No plans yet. Add Starter / Pro / whatever your company sells.")}</p>
         ) : (
           <ul className="space-y-3">
             {items.map((p) => (
@@ -216,9 +212,7 @@ export default function QuotePlansSettingsPage() {
                     disabled={busy}
                     onClick={() => remove(p.id)}
                     className="text-xs font-semibold text-red-600 hover:underline self-start"
-                  >
-                    Delete
-                  </button>
+                  >{t("Delete")}</button>
                 )}
               </li>
             ))}

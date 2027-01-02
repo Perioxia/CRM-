@@ -6,6 +6,7 @@ import { BookMarked, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotification } from '../../../contexts/NotificationContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function canManage(user) {
   const role = user?.role;
@@ -19,6 +20,7 @@ function formatError(err, fallback) {
 }
 
 export default function AccountingSettingsPage() {
+  const t = useT();
   const { user } = useAuth();
   const { showToast } = useNotification();
   const allowed = canManage(user);
@@ -85,7 +87,7 @@ export default function AccountingSettingsPage() {
     try {
       const res = await api.delete('/accounting/connection');
       setConnection(res.data);
-      showToast('Disconnected', 'success');
+      showToast(t("Disconnected"), 'success');
       await load();
     } catch (err) {
       showToast(formatError(err, 'Could not disconnect.'), 'error');
@@ -102,7 +104,7 @@ export default function AccountingSettingsPage() {
       showToast(
         `Pushed ${pushed}, skipped ${skipped}, unchanged ${unchanged}` +
           (failed ? `, failed ${failed}` : ''),
-        failed ? 'error' : 'success',
+        failed ? t("error") : t("success"),
       );
       await load();
     } catch (err) {
@@ -115,9 +117,7 @@ export default function AccountingSettingsPage() {
   if (!allowed) {
     return (
       <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
-        <div className="max-w-3xl mx-auto px-8 py-10 text-sm text-slate-500">
-          Admin or MD access is required to manage accounting sync.
-        </div>
+        <div className="max-w-3xl mx-auto px-8 py-10 text-sm text-slate-500">{t("Admin or MD access is required to manage accounting sync.")}</div>
       </div>
     );
   }
@@ -128,18 +128,10 @@ export default function AccountingSettingsPage() {
     <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-3xl mx-auto">
-          <Link href="/settings" className="text-xs text-slate-500 hover:text-blue-600">
-            Settings
-          </Link>
+          <Link href="/settings" className="text-xs text-slate-500 hover:text-blue-600">{t("Settings")}</Link>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-1 flex items-center gap-2">
-            <BookMarked size={18} />
-            Accounting sync
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Push invoices to Tally or QuickBooks. Set a Tally URL to push to a live
-            Tally gateway; without one (and for QuickBooks) a stub records the
-            mapping without a live call.
-          </p>
+            <BookMarked size={18} />{t("Accounting sync")}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("Push invoices to Tally or QuickBooks. Set a Tally URL to push to a live Tally gateway; without one (and for QuickBooks) a stub records the mapping without a live call.")}</p>
         </div>
       </div>
 
@@ -148,30 +140,27 @@ export default function AccountingSettingsPage() {
           <div className="text-sm text-red-600 dark:text-red-400">{error}</div>
         )}
         {loading ? (
-          <div className="text-sm text-slate-500">Loading…</div>
+          <div className="text-sm text-slate-500">{t("Loading…")}</div>
         ) : (
           <>
             <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-4">
-              <div className="text-sm font-semibold text-slate-900 dark:text-white">Connection</div>
-              <p className="text-xs text-slate-500">
-                Status: {connected ? `Connected (${connection.provider})` : 'Disconnected'}
+              <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Connection")}</div>
+              <p className="text-xs text-slate-500">{t("Status:")}{' '}{connected ? `Connected (${connection.provider})` : t("Disconnected")}
                 {connected && (
                   <span
                     className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${connection.live
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
                       : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}`}
                   >
-                    {connection.live ? 'Live' : 'Stub'}
+                    {connection.live ? t("Live") : t("Stub")}
                   </span>
                 )}
               </p>
               {connection?.last_error && (
-                <p className="text-xs text-red-600 dark:text-red-400">Last error: {connection.last_error}</p>
+                <p className="text-xs text-red-600 dark:text-red-400">{t("Last error:")}{' '}{connection.last_error}</p>
               )}
               <div className="flex flex-wrap items-center gap-3">
-                <label className="text-xs text-slate-500" htmlFor="provider">
-                  Provider
-                </label>
+                <label className="text-xs text-slate-500" htmlFor="provider">{t("Provider")}</label>
                 <select
                   id="provider"
                   value={provider}
@@ -187,33 +176,25 @@ export default function AccountingSettingsPage() {
                   onClick={doConnect}
                   disabled={busy}
                   className="px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  Connect
-                </button>
+                >{t("Connect")}</button>
                 <button
                   type="button"
                   onClick={doDisconnect}
                   disabled={busy || !connected}
                   className="px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 disabled:opacity-50"
-                >
-                  Disconnect
-                </button>
+                >{t("Disconnect")}</button>
                 <button
                   type="button"
                   onClick={doSync}
                   disabled={busy || !connected}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 disabled:opacity-50"
                 >
-                  <RefreshCw size={12} />
-                  Sync invoices
-                </button>
+                  <RefreshCw size={12} />{t("Sync invoices")}</button>
               </div>
               {provider === 'tally' && (
                 <div className="grid gap-3 sm:grid-cols-2 pt-1">
                   <div>
-                    <label className="text-xs text-slate-500" htmlFor="tally-url">
-                      Tally URL (leave blank for stub)
-                    </label>
+                    <label className="text-xs text-slate-500" htmlFor="tally-url">{t("Tally URL (leave blank for stub)")}</label>
                     <input
                       id="tally-url"
                       type="text"
@@ -225,37 +206,31 @@ export default function AccountingSettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-slate-500" htmlFor="tally-company">
-                      Tally company name
-                    </label>
+                    <label className="text-xs text-slate-500" htmlFor="tally-company">{t("Tally company name")}</label>
                     <input
                       id="tally-company"
                       type="text"
                       value={tallyCompany}
                       onChange={(e) => setTallyCompany(e.target.value)}
                       disabled={busy}
-                      placeholder="As shown in Tally"
+                      placeholder={t("As shown in Tally")}
                       className="mt-1 w-full text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1.5"
                     />
                   </div>
-                  <p className="sm:col-span-2 text-[11px] text-slate-400">
-                    Re-connect after changing these. The Tally gateway is a LAN
-                    service; reach it from where this server runs.
-                  </p>
+                  <p className="sm:col-span-2 text-[11px] text-slate-400">{t("Re-connect after changing these. The Tally gateway is a LAN service; reach it from where this server runs.")}</p>
                 </div>
               )}
             </div>
 
             <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-              <div className="text-sm font-semibold text-slate-900 dark:text-white mb-3">Last sync items</div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-white mb-3">{t("Last sync items")}</div>
               {items.length === 0 ? (
-                <p className="text-xs text-slate-500">No invoices synced yet.</p>
+                <p className="text-xs text-slate-500">{t("No invoices synced yet.")}</p>
               ) : (
                 <ul className="divide-y divide-slate-100 dark:divide-slate-700 text-sm">
                   {items.map((row) => (
                     <li key={`${row.invoice_id}-${row.provider}`} className="py-2 flex justify-between gap-3">
-                      <span className="text-slate-800 dark:text-slate-200">
-                        Invoice #{row.invoice_id}
+                      <span className="text-slate-800 dark:text-slate-200">{t("Invoice #")}{row.invoice_id}
                         <span className="ml-2 text-xs text-slate-500">{row.provider}</span>
                       </span>
                       <span className="text-xs text-slate-500 font-mono">

@@ -1,5 +1,6 @@
 'use client';
 import { BarChart, Bar, Cell, XAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { useT } from '../../contexts/LocaleContext';
 
 const COLORS = ['#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd', '#10b981'];
 
@@ -9,14 +10,13 @@ export default function PipelineChart({
     xDataKey = 'stage',
     barDataKey = 'count',
 }) {
+  const t = useT();
     if (!data || !Array.isArray(data) || data.length === 0) {
         return (
             <div
                 style={{ width: '100%', height: '120px' }}
                 className="flex items-center justify-center text-[10px] text-muted uppercase font-bold bg-surface-elevated/5 rounded"
-            >
-                No Data Available
-            </div>
+            >{t("No Data Available")}</div>
         );
     }
 

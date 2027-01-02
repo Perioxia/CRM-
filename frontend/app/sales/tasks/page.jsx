@@ -22,10 +22,12 @@ import api from '../../../services/api';
 import TaskModal from '../../../components/leads/TaskModal';
 import { isPast, isSameDay, isFuture, startOfDay } from 'date-fns';
 import { parseTaskDueDate } from '../../../lib/taskDue';
+import { useT } from '../../../contexts/LocaleContext';
 
 // --- MOCK DATA REMOVED (Replaced by API) ---
 
 export default function TasksPage() {
+  const tr = useT();
     const [mounted, setMounted] = useState(false);
     const [activeTab, setActiveTab] = useState('Today');
     const [tasks, setTasks] = useState([]);
@@ -137,7 +139,7 @@ export default function TasksPage() {
     if (loading || !mounted) {
         return (
             <div className="flex items-center justify-center h-[calc(100vh-56px)] bg-page">
-                <div className="text-[13px] text-muted animate-pulse">Loading tasks…</div>
+                <div className="text-[13px] text-muted animate-pulse">{tr("Loading tasks…")}</div>
             </div>
         );
     }
@@ -148,15 +150,14 @@ export default function TasksPage() {
             {/* Header: Precise & Integrated */}
             <div className="page-header">
                 <div>
-                    <h1 className="page-title">Tasks</h1>
-                    <p className="page-subtitle">Due today, overdue, and upcoming</p>
+                    <h1 className="page-title">{tr("Tasks")}</h1>
+                    <p className="page-subtitle">{tr("Due today, overdue, and upcoming")}</p>
                 </div>
                 <button
                     onClick={() => setIsModalOpen(true)}
                     className="btn btn-primary"
                 >
-                    <Plus size={14} strokeWidth={2.25} /> New task
-                </button>
+                    <Plus size={14} strokeWidth={2.25} />{' '}{tr("New task")}</button>
             </div>
 
             {/* Main Content */}
@@ -229,13 +230,10 @@ export default function TasksPage() {
                                     <div className="flex items-center gap-3">
                                         {task.assignedBy === 'manager' && (
                                             <span className="flex items-center gap-1 text-[10px] text-warning font-black uppercase tracking-tight bg-warning/5 px-1 rounded-sm">
-                                                <ShieldAlert size={10} strokeWidth={2.5} /> Assigned By Manager
-                                            </span>
+                                                <ShieldAlert size={10} strokeWidth={2.5} />{' '}{tr("Assigned By Manager")}</span>
                                         )}
                                         {task.assignedBy === 'self' && (
-                                            <span className="text-[10px] text-muted font-bold uppercase tracking-tight opacity-50">
-                                                Self Assigned
-                                            </span>
+                                            <span className="text-[10px] text-muted font-bold uppercase tracking-tight opacity-50">{tr("Self Assigned")}</span>
                                         )}
                                     </div>
                                 </div>
@@ -260,7 +258,7 @@ export default function TasksPage() {
                                 <div className="w-12 h-12 bg-surface-elevated rounded-full flex items-center justify-center mx-auto mb-3 border border-border/50">
                                     <Check className="text-muted/30" size={24} strokeWidth={1} />
                                 </div>
-                                <p className="text-muted text-[13px] font-bold uppercase tracking-widest opacity-40">Queue Purged</p>
+                                <p className="text-muted text-[13px] font-bold uppercase tracking-widest opacity-40">{tr("Queue Purged")}</p>
                             </div>
                         )}
                     </div>
@@ -270,9 +268,9 @@ export default function TasksPage() {
                 <div className="mt-3 flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></div>
-                        <span className="text-[10px] font-black text-muted uppercase tracking-widest">Task Matrix Operational</span>
+                        <span className="text-[10px] font-black text-muted uppercase tracking-widest">{tr("Task Matrix Operational")}</span>
                     </div>
-                    <span className="text-[10px] font-black text-muted uppercase tracking-widest tabular-nums">{getTasksForTab().length} Vectors ACTIVE</span>
+                    <span className="text-[10px] font-black text-muted uppercase tracking-widest tabular-nums">{getTasksForTab().length}{' '}{tr("Vectors ACTIVE")}</span>
                 </div>
 
             </div>

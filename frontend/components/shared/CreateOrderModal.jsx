@@ -330,7 +330,7 @@ export default function CreateOrderModal({ isOpen, onClose, onCreated, clientId,
                                             <option value="">{t('No catalog product')}</option>
                                             {products.map(product => (
                                                 <option key={product.id} value={product.id}>
-                                                    {product.name}{product.sku ? ` (${product.sku})` : ''} · {(product.kind || 'goods')} — {product.tax_rate}%
+                                                    {product.name}{product.sku ? ` (${product.sku})` : ''} · {(product.kind || t("goods"))} — {product.tax_rate}%
                                                 </option>
                                             ))}
                                         </select>

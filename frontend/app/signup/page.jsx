@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import AuthShell from '../../components/AuthShell';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function Signup() {
+  const t = useT();
     const [formData, setFormData] = useState({
         email: '',
         password: '',
@@ -67,7 +69,7 @@ export default function Signup() {
     };
 
     return (
-        <AuthShell eyebrow="14-day trial · no card">
+        <AuthShell eyebrow={t("14-day trial · no card")}>
             <div className="auth-card">
                 <Link href="/" className="auth-card-brand hover:opacity-80 transition-opacity lg:hidden">
                     <span className="brand-mark">P</span>
@@ -76,8 +78,8 @@ export default function Signup() {
                     </span>
                 </Link>
 
-                <h2 className="auth-card-title">Open your desk</h2>
-                <p className="auth-card-sub">Start a 14-day trial — no card required</p>
+                <h2 className="auth-card-title">{t("Open your desk")}</h2>
+                <p className="auth-card-sub">{t("Start a 14-day trial — no card required")}</p>
 
                 <form className="space-y-4" onSubmit={handleSubmit}>
                     {error && (
@@ -87,9 +89,7 @@ export default function Signup() {
                     )}
 
                     <div>
-                        <label htmlFor="fullName" className="auth-label">
-                            Full name
-                        </label>
+                        <label htmlFor="fullName" className="auth-label">{t("Full name")}</label>
                         <input
                             id="fullName"
                             name="fullName"
@@ -102,9 +102,7 @@ export default function Signup() {
                         />
                     </div>
                     <div>
-                        <label htmlFor="email" className="auth-label">
-                            Work email
-                        </label>
+                        <label htmlFor="email" className="auth-label">{t("Work email")}</label>
                         <input
                             id="email"
                             name="email"
@@ -118,9 +116,7 @@ export default function Signup() {
                         />
                     </div>
                     <div>
-                        <label htmlFor="password" className="auth-label">
-                            Password
-                        </label>
+                        <label htmlFor="password" className="auth-label">{t("Password")}</label>
                         <input
                             id="password"
                             name="password"
@@ -129,7 +125,7 @@ export default function Signup() {
                             required
                             minLength={8}
                             className="auth-input"
-                            placeholder="At least 8 characters"
+                            placeholder={t("At least 8 characters")}
                             value={formData.password}
                             onChange={handleChange}
                         />
@@ -138,9 +134,7 @@ export default function Signup() {
                     <div className="border-t border-border my-1" />
 
                     <div>
-                        <label htmlFor="businessName" className="auth-label">
-                            Business name
-                        </label>
+                        <label htmlFor="businessName" className="auth-label">{t("Business name")}</label>
                         <input
                             id="businessName"
                             name="businessName"
@@ -153,8 +147,7 @@ export default function Signup() {
                         />
                     </div>
                     <div>
-                        <label htmlFor="phone" className="auth-label">
-                            Phone <span className="text-muted font-normal">(optional)</span>
+                        <label htmlFor="phone" className="auth-label">{t("Phone")}{' '}<span className="text-muted font-normal">{t("(optional)")}</span>
                         </label>
                         <input
                             id="phone"
@@ -168,18 +161,16 @@ export default function Signup() {
                     </div>
 
                     <button type="submit" disabled={loading} className="auth-submit mt-1">
-                        {loading ? 'Creating account…' : 'Create account'}
+                        {loading ? t("Creating account…") : t("Create account")}
                     </button>
                 </form>
 
                 <div className="mt-6 text-center text-sm">
-                    <span className="text-secondary">Already have an account? </span>
+                    <span className="text-secondary">{t("Already have an account?")}{' '}</span>
                     <Link
                         href="/login"
                         className="font-semibold text-accent hover:text-accent-hover transition-colors"
-                    >
-                        Sign in
-                    </Link>
+                    >{t("Sign in")}</Link>
                 </div>
             </div>
             <p className="auth-footer-note">&copy; 2026 Perioxia CRM</p>

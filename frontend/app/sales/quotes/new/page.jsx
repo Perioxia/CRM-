@@ -6,8 +6,10 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import QuotationWizard from '../../../../components/quotes/QuotationWizard';
 import { useNotification } from '../../../../contexts/NotificationContext';
 import api from '../../../../services/api';
+import { useT } from '../../../../contexts/LocaleContext';
 
 function NewQuoteInner() {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useNotification();
@@ -22,13 +24,13 @@ function NewQuoteInner() {
             type="button"
             onClick={() => router.push('/sales/quotes')}
             className="p-2 -ml-2 rounded-full text-muted hover:bg-surface-elevated"
-            aria-label="Back to quotations"
+            aria-label={t("Back to quotations")}
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-primary">New quotation</h1>
-            <p className="text-sm text-muted mt-1">Pick a plan, set the price, and generate a client PDF.</p>
+            <h1 className="text-xl font-bold text-primary">{t("New quotation")}</h1>
+            <p className="text-sm text-muted mt-1">{t("Pick a plan, set the price, and generate a client PDF.")}</p>
           </div>
         </div>
       </div>
@@ -42,7 +44,7 @@ function NewQuoteInner() {
             lockDeal={Boolean(dealId)}
             onCancel={() => router.push('/sales/quotes')}
             onCreated={async (quote) => {
-              showToast('Quotation created', 'success');
+              showToast(t("Quotation created"), 'success');
               try {
                 const res = await api.get(`/quotes/${quote.id}/pdf`, { responseType: 'blob' });
                 const url = URL.createObjectURL(res.data);

@@ -96,12 +96,8 @@ export default function ReportBugPage() {
             <div className="bg-surface border-b border-border px-6 py-6">
                 <div className="max-w-3xl mx-auto">
                     <h1 className="text-2xl font-bold text-primary tracking-tight flex items-center gap-3">
-                        <Bug className="text-red-500" size={24} />
-                        Report a Bug
-                    </h1>
-                    <p className="text-muted text-sm mt-1">
-                        Found something broken? Let us know and we'll fix it.
-                    </p>
+                        <Bug className="text-red-500" size={24} />{t("Report a Bug")}</h1>
+                    <p className="text-muted text-sm mt-1">{t("Found something broken? Let us know and we'll fix it.")}</p>
                 </div>
             </div>
 
@@ -124,18 +120,18 @@ export default function ReportBugPage() {
                 <form onSubmit={handleSubmit}>
                     {/* Reporter Info (Read-Only) */}
                     <div className="bg-surface rounded-2xl border border-border shadow-sm p-6 mb-6">
-                        <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-4">Reporter Details</h3>
+                        <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-4">{t("Reporter Details")}</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                             <div>
-                                <span className="text-muted text-xs font-medium">Name</span>
+                                <span className="text-muted text-xs font-medium">{t("Name")}</span>
                                 <p className="text-primary font-semibold">{user?.full_name || '—'}</p>
                             </div>
                             <div>
-                                <span className="text-muted text-xs font-medium">Email</span>
+                                <span className="text-muted text-xs font-medium">{t("Email")}</span>
                                 <p className="text-primary font-semibold">{user?.email || '—'}</p>
                             </div>
                             <div>
-                                <span className="text-muted text-xs font-medium">Role</span>
+                                <span className="text-muted text-xs font-medium">{t("Role")}</span>
                                 <p className="text-primary font-semibold capitalize">{user?.role || '—'}</p>
                             </div>
                         </div>
@@ -143,7 +139,7 @@ export default function ReportBugPage() {
 
                     {/* Category */}
                     <div className="bg-surface rounded-2xl border border-border shadow-sm p-6 mb-6">
-                        <label className="text-xs font-bold text-muted uppercase tracking-widest block mb-3">Category</label>
+                        <label className="text-xs font-bold text-muted uppercase tracking-widest block mb-3">{t("Category")}</label>
                         <div className="flex flex-wrap gap-2">
                             {CATEGORIES.map(cat => (
                                 <button
@@ -164,31 +160,25 @@ export default function ReportBugPage() {
 
                     {/* Description */}
                     <div className="bg-surface rounded-2xl border border-border shadow-sm p-6 mb-6">
-                        <label className="text-xs font-bold text-muted uppercase tracking-widest block mb-3">
-                            Describe the Issue <span className="text-red-500">*</span>
+                        <label className="text-xs font-bold text-muted uppercase tracking-widest block mb-3">{t("Describe the Issue")}{' '}<span className="text-red-500">*</span>
                         </label>
                         <textarea
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             rows={6}
-                            placeholder="What happened? What were you trying to do? Please include as much detail as possible..."
+                            placeholder={t("What happened? What were you trying to do? Please include as much detail as possible...")}
                             className="w-full px-4 py-3 bg-surface border border-border rounded-xl text-sm text-primary placeholder:text-muted focus:ring-2 focus:ring-accent/20 focus:border-accent resize-none transition-all"
                             required
                             minLength={10}
                         />
                         <p className="text-[11px] text-muted mt-2 font-medium">
-                            {message.length}/5000 characters (minimum 10)
-                        </p>
+                            {message.length}{t("/5000 characters (minimum 10)")}</p>
                     </div>
 
                     {/* File Attachments */}
                     <div className="bg-surface rounded-2xl border border-border shadow-sm p-6 mb-8">
-                        <label className="text-xs font-bold text-muted uppercase tracking-widest block mb-3">
-                            Attachments (Optional)
-                        </label>
-                        <p className="text-[11px] text-muted mb-4">
-                            Upload screenshots or screen recordings to help us understand the issue. Max {MAX_FILES} files, {MAX_FILE_SIZE_MB}MB each.
-                        </p>
+                        <label className="text-xs font-bold text-muted uppercase tracking-widest block mb-3">{t("Attachments (Optional)")}</label>
+                        <p className="text-[11px] text-muted mb-4">{t("Upload screenshots or screen recordings to help us understand the issue. Max")}{' '}{MAX_FILES}{' '}{t("files,")}{' '}{MAX_FILE_SIZE_MB}{t("MB each.")}</p>
 
                         <input
                             ref={fileInputRef}
@@ -208,7 +198,7 @@ export default function ReportBugPage() {
                         >
                             <Upload size={24} className="mx-auto mb-2 text-muted group-hover:text-accent transition-colors" />
                             <p className="text-sm font-medium text-muted group-hover:text-secondary transition-colors">
-                                {files.length >= MAX_FILES ? 'Max files reached' : 'Click to upload images or videos'}
+                                {files.length >= MAX_FILES ? t("Max files reached") : t("Click to upload images or videos")}
                             </p>
                         </button>
 
@@ -245,14 +235,10 @@ export default function ReportBugPage() {
                     >
                         {submitting ? (
                             <>
-                                <Loader2 size={16} className="animate-spin" />
-                                Sending Report...
-                            </>
+                                <Loader2 size={16} className="animate-spin" />{t("Sending Report...")}</>
                         ) : (
                             <>
-                                <Send size={16} />
-                                Submit Bug Report
-                            </>
+                                <Send size={16} />{t("Submit Bug Report")}</>
                         )}
                     </button>
                 </form>

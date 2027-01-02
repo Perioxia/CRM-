@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import api from '../../../services/api';
 import PerformanceView from '../../../components/shared/PerformanceView';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function PerformancePage() {
+  const t = useT();
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -61,7 +63,7 @@ export default function PerformancePage() {
         fetchPerformance();
     }, []);
 
-    if (loading) return <div className="p-8 animate-pulse text-slate-400">Loading performance signals...</div>;
+    if (loading) return <div className="p-8 animate-pulse text-slate-400">{t("Loading performance signals...")}</div>;
 
     return <PerformanceView data={data} />;
 }

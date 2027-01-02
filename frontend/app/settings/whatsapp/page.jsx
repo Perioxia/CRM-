@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { MessageCircle, Trash2 } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function canManage(user) {
   const role = user?.role;
@@ -12,6 +13,7 @@ function canManage(user) {
 }
 
 export default function WhatsAppSettingsPage() {
+  const t = useT();
   const { user } = useAuth();
   const allowed = canManage(user);
 
@@ -48,7 +50,7 @@ export default function WhatsAppSettingsPage() {
       setCadenceTemplateId(conn.data.cadence_template_id ? String(conn.data.cadence_template_id) : '');
       setItems(tpls.data.items || []);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not load WhatsApp settings.');
+      setError(err.response?.data?.detail || t("Could not load WhatsApp settings."));
     } finally {
       setLoading(false);
     }
@@ -71,7 +73,7 @@ export default function WhatsAppSettingsPage() {
       setCadenceTemplateId(data.cadence_template_id ? String(data.cadence_template_id) : '');
       setApiKey('');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not save connection.');
+      setError(err.response?.data?.detail || t("Could not save connection."));
     } finally {
       setSaving(false);
     }
@@ -93,14 +95,14 @@ export default function WhatsAppSettingsPage() {
       setProviderId('');
       await load();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not create template.');
+      setError(err.response?.data?.detail || t("Could not create template."));
     } finally {
       setCreating(false);
     }
   };
 
   const remove = async (id) => {
-    if (!window.confirm('Delete this template?')) return;
+    if (!window.confirm(t("Delete this template?"))) return;
     await api.delete(`/whatsapp/templates/${id}`);
     await load();
   };
@@ -108,7 +110,7 @@ export default function WhatsAppSettingsPage() {
   if (!allowed) {
     return (
       <div className="max-w-3xl mx-auto px-8 py-12">
-        <p className="text-sm text-slate-500">Only admin or MD can manage WhatsApp.</p>
+        <p className="text-sm text-slate-500">{t("Only admin or MD can manage WhatsApp.")}</p>
       </div>
     );
   }
@@ -117,25 +119,22 @@ export default function WhatsAppSettingsPage() {
     <div className="min-h-full bg-slate-50 dark:bg-slate-900 pb-10">
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-3xl mx-auto">
-          <Link href="/settings" className="text-xs text-slate-500 hover:text-slate-800">← Settings</Link>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-2">WhatsApp templates</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Gupshup approved templates only. Connection {configured ? 'is ready' : 'is not configured'}.
-            Point Gupshup’s inbound webhook at <code className="text-xs break-all">{webhookUrl}</code>. Keep this address private.
-          </p>
+          <Link href="/settings" className="text-xs text-slate-500 hover:text-slate-800">{t("← Settings")}</Link>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white mt-2">{t("WhatsApp templates")}</h1>
+          <p className="text-sm text-slate-500 mt-1">{t("Gupshup approved templates only. Connection")}{' '}{configured ? t("is ready") : t("is not configured")}{t(". Point Gupshup’s inbound webhook at")}{' '}<code className="text-xs break-all">{webhookUrl}</code>{t(". Keep this address private.")}</p>
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto px-8 space-y-6">
         {error && <p className="text-sm text-red-600">{typeof error === 'object' ? JSON.stringify(error) : error}</p>}
         {loading ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="text-sm text-slate-500">{t("Loading…")}</p>
         ) : (
           <>
             <form onSubmit={saveConnection} className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Gupshup connection</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{t("Gupshup connection")}</h2>
               <label className="block text-xs">
-                <span className="text-slate-500">Source WhatsApp number</span>
+                <span className="text-slate-500">{t("Source WhatsApp number")}</span>
                 <input
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
@@ -144,7 +143,7 @@ export default function WhatsAppSettingsPage() {
                 />
               </label>
               <label className="block text-xs">
-                <span className="text-slate-500">API key {configured ? '(leave blank to keep current)' : ''}</span>
+                <span className="text-slate-500">{t("API key")}{' '}{configured ? t("(leave blank to keep current)") : ''}</span>
                 <input
                   type="password"
                   value={apiKey}
@@ -154,13 +153,13 @@ export default function WhatsAppSettingsPage() {
                 />
               </label>
               <label className="block text-xs">
-                <span className="text-slate-500">Cadence day-1 template (optional)</span>
+                <span className="text-slate-500">{t("Cadence day-1 template (optional)")}</span>
                 <select
                   value={cadenceTemplateId}
                   onChange={(e) => setCadenceTemplateId(e.target.value)}
                   className="mt-1 w-full px-3 py-2 border border-slate-200 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-900"
                 >
-                  <option value="">Keep SMS for day 1</option>
+                  <option value="">{t("Keep SMS for day 1")}</option>
                   {items.map((row) => (
                     <option key={row.id} value={row.id}>{row.name}</option>
                   ))}
@@ -171,30 +170,30 @@ export default function WhatsAppSettingsPage() {
                 disabled={saving}
                 className="px-3 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-lg disabled:opacity-50"
               >
-                {saving ? 'Saving…' : 'Save connection'}
+                {saving ? t("Saving…") : t("Save connection")}
               </button>
             </form>
 
             <form onSubmit={createTemplate} className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Add template</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{t("Add template")}</h2>
               <input
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Internal name"
+                placeholder={t("Internal name")}
                 className="w-full px-3 py-2 border border-slate-200 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-900"
               />
               <input
                 required
                 value={providerId}
                 onChange={(e) => setProviderId(e.target.value)}
-                placeholder="Gupshup template id"
+                placeholder={t("Gupshup template id")}
                 className="w-full px-3 py-2 border border-slate-200 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-900"
               />
               <input
                 value={variableKeys}
                 onChange={(e) => setVariableKeys(e.target.value)}
-                placeholder="variable keys, comma-separated (name, company)"
+                placeholder={t("variable keys, comma-separated (name, company)")}
                 className="w-full px-3 py-2 border border-slate-200 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-900"
               />
               <button
@@ -203,12 +202,12 @@ export default function WhatsAppSettingsPage() {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-lg disabled:opacity-50"
               >
                 <MessageCircle size={12} />
-                {creating ? 'Saving…' : 'Save template'}
+                {creating ? t("Saving…") : t("Save template")}
               </button>
             </form>
 
             <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">Templates</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">{t("Templates")}</h2>
               <ul className="space-y-3">
                 {items.map((row) => (
                   <li key={row.id} className="flex items-start justify-between gap-3 text-sm">
@@ -227,7 +226,7 @@ export default function WhatsAppSettingsPage() {
                   </li>
                 ))}
                 {items.length === 0 && (
-                  <li className="text-xs text-slate-400">No templates yet.</li>
+                  <li className="text-xs text-slate-400">{t("No templates yet.")}</li>
                 )}
               </ul>
             </div>

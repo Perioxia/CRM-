@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import api, { getActiveTeamId, setActiveTeamId } from '../services/api';
+import { useT } from '../contexts/LocaleContext';
 
 export default function TeamSwitcher({ className = '' }) {
+  const tr = useT();
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [value, setValue] = useState(getActiveTeamId() || '');
@@ -37,9 +39,7 @@ export default function TeamSwitcher({ className = '' }) {
   if (loading) return null;
   if (teams.length === 0) {
     return (
-      <span className={`text-[11px] text-muted font-medium ${className}`} title="Ask an admin to add you to a team">
-        No team
-      </span>
+      <span className={`text-[11px] text-muted font-medium ${className}`} title={tr("Ask an admin to add you to a team")}>{tr("No team")}</span>
     );
   }
 
@@ -57,9 +57,7 @@ export default function TeamSwitcher({ className = '' }) {
 
         className="h-9 px-3 rounded-md border border-border bg-surface text-sm text-primary font-semibold"
       >
-        <option value="" disabled>
-          Select team
-        </option>
+        <option value="" disabled>{tr("Select team")}</option>
         {teams.map((t) => (
           <option key={t.id} value={String(t.id)}>
             {t.name}

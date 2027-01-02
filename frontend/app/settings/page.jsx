@@ -14,9 +14,8 @@ export default function SettingsHomePage() {
     <div className="min-h-full bg-page pb-10">
       <div className="bg-surface border-b border-border px-8 py-6 mb-8">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-bold text-primary">Settings</h1>
-          <p className="text-sm text-muted mt-1">
-            Personal preferences for {user?.full_name || user?.email || 'your account'}
+          <h1 className="text-xl font-bold text-primary">{t("Settings")}</h1>
+          <p className="text-sm text-muted mt-1">{t("Personal preferences for")}{' '}{user?.full_name || user?.email || t("your account")}
           </p>
         </div>
       </div>
@@ -29,19 +28,15 @@ export default function SettingsHomePage() {
                 <Shield size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Two-Factor Authentication</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Secure your account with an authenticator app.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Two-Factor Authentication")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Secure your account with an authenticator app.")}</div>
               </div>
             </div>
             <Link
               href="/settings/security"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Shield size={12} />
-              Manage Security
-            </Link>
+              <Shield size={12} />{t("Manage Security")}</Link>
           </div>
         </div>
 
@@ -52,19 +47,15 @@ export default function SettingsHomePage() {
                 <Mail size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Email</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Connect Gmail or Outlook to send and log mail on records.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Email")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Connect Gmail or Outlook to send and log mail on records.")}</div>
               </div>
             </div>
             <Link
               href="/settings/email"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Mail size={12} />
-              Manage mailbox
-            </Link>
+              <Mail size={12} />{t("Manage mailbox")}</Link>
           </div>
         </div>
 
@@ -121,19 +112,15 @@ export default function SettingsHomePage() {
                 <FileText size={14} className="text-muted" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-primary">Quote plans</div>
-                <div className="text-xs text-muted">
-                  Plans, default prices, and scope bullets for sales quotations.
-                </div>
+                <div className="text-sm font-semibold text-primary">{t("Quote plans")}</div>
+                <div className="text-xs text-muted">{t("Plans, default prices, and scope bullets for sales quotations.")}</div>
               </div>
             </div>
             <Link
               href="/settings/quote-plans"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-border text-secondary hover:bg-surface-elevated"
             >
-              <FileText size={12} />
-              Manage plans
-            </Link>
+              <FileText size={12} />{t("Manage plans")}</Link>
           </div>
         </div>
 
@@ -144,19 +131,15 @@ export default function SettingsHomePage() {
                 <Calendar size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Calendar</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Push CRM meetings to Google Calendar or Outlook.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Calendar")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Push CRM meetings to Google Calendar or Outlook.")}</div>
               </div>
             </div>
             <Link
               href="/settings/calendar"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Calendar size={12} />
-              Manage calendar
-            </Link>
+              <Calendar size={12} />{t("Manage calendar")}</Link>
           </div>
         </div>
 
@@ -167,19 +150,15 @@ export default function SettingsHomePage() {
                 <Shield size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Privacy</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Download your data. Admins can export or erase lead and client PII.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Privacy")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Download your data. Admins can export or erase lead and client PII.")}</div>
               </div>
             </div>
             <Link
               href="/settings/privacy"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Shield size={12} />
-              Privacy
-            </Link>
+              <Shield size={12} />{t("Privacy")}</Link>
           </div>
         </div>
 
@@ -192,19 +171,15 @@ export default function SettingsHomePage() {
                 <KeyRound size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">API keys</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Issue read or write keys for /api/v1/ integrations.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("API keys")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Issue read or write keys for /api/v1/ integrations.")}</div>
               </div>
             </div>
             <Link
               href="/settings/api-keys"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <KeyRound size={12} />
-              Manage keys
-            </Link>
+              <KeyRound size={12} />{t("Manage keys")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -214,19 +189,15 @@ export default function SettingsHomePage() {
                 <Webhook size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Outbound webhooks</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Signed HTTPS callbacks for lead, deal, and invoice events.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Outbound webhooks")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Signed HTTPS callbacks for lead, deal, and invoice events.")}</div>
               </div>
             </div>
             <Link
               href="/settings/webhooks"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Webhook size={12} />
-              Manage endpoints
-            </Link>
+              <Webhook size={12} />{t("Manage endpoints")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -237,18 +208,14 @@ export default function SettingsHomePage() {
               </div>
               <div>
                 <div className="text-sm font-semibold text-slate-900 dark:text-white">SAML SSO</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Company IdP login for existing users.
-                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Company IdP login for existing users.")}</div>
               </div>
             </div>
             <Link
               href="/settings/sso"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Shield size={12} />
-              Manage SAML
-            </Link>
+              <Shield size={12} />{t("Manage SAML")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -259,18 +226,14 @@ export default function SettingsHomePage() {
               </div>
               <div>
                 <div className="text-sm font-semibold text-slate-900 dark:text-white">WhatsApp</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Gupshup connection and approved message templates.
-                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Gupshup connection and approved message templates.")}</div>
               </div>
             </div>
             <Link
               href="/settings/whatsapp"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <MessageCircle size={12} />
-              Manage templates
-            </Link>
+              <MessageCircle size={12} />{t("Manage templates")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -280,19 +243,15 @@ export default function SettingsHomePage() {
                 <Phone size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Telephony</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Browser softphone (Twilio) and optional Exotel click-to-call.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Telephony")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Browser softphone (Twilio) and optional Exotel click-to-call.")}</div>
               </div>
             </div>
             <Link
               href="/settings/telephony"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Phone size={12} />
-              Manage telephony
-            </Link>
+              <Phone size={12} />{t("Manage telephony")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -302,19 +261,15 @@ export default function SettingsHomePage() {
                 <MapPin size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Territories</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Route leads to teams by service type or source.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Territories")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Route leads to teams by service type or source.")}</div>
               </div>
             </div>
             <Link
               href="/settings/territories"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <MapPin size={12} />
-              Manage territories
-            </Link>
+              <MapPin size={12} />{t("Manage territories")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -324,19 +279,15 @@ export default function SettingsHomePage() {
                 <Target size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Lead &amp; deal scoring</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Point rules that rank leads and deals by how hot they are.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Lead & deal scoring")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Point rules that rank leads and deals by how hot they are.")}</div>
               </div>
             </div>
             <Link
               href="/settings/scoring"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Target size={12} />
-              Manage scoring
-            </Link>
+              <Target size={12} />{t("Manage scoring")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -346,19 +297,15 @@ export default function SettingsHomePage() {
                 <Brain size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Predictive AI</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Win-probability and churn risk learned from your own history.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Predictive AI")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Win-probability and churn risk learned from your own history.")}</div>
               </div>
             </div>
             <Link
               href="/settings/predictions"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Brain size={12} />
-              Manage predictions
-            </Link>
+              <Brain size={12} />{t("Manage predictions")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -369,18 +316,14 @@ export default function SettingsHomePage() {
               </div>
               <div>
                 <div className="text-sm font-semibold text-slate-900 dark:text-white">Tally / QuickBooks</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Push invoices to accounting. Stub provider until live Tally/QBO keys exist.
-                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Push invoices to accounting. Stub provider until live Tally/QBO keys exist.")}</div>
               </div>
             </div>
             <Link
               href="/settings/accounting"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <BookMarked size={12} />
-              Manage accounting
-            </Link>
+              <BookMarked size={12} />{t("Manage accounting")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -390,19 +333,15 @@ export default function SettingsHomePage() {
                 <Tags size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Price books</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Dealer / retail lists; default book prices product lines on quotes and invoices.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Price books")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Dealer / retail lists; default book prices product lines on quotes and invoices.")}</div>
               </div>
             </div>
             <Link
               href="/settings/price-books"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Tags size={12} />
-              Manage price books
-            </Link>
+              <Tags size={12} />{t("Manage price books")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -412,19 +351,15 @@ export default function SettingsHomePage() {
                 <ShieldCheck size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Deal & discount approvals</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Thresholds for large deals and discounted quote lines before close or accept.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Deal & discount approvals")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Thresholds for large deals and discounted quote lines before close or accept.")}</div>
               </div>
             </div>
             <Link
               href="/settings/approvals"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <ShieldCheck size={12} />
-              Manage approvals
-            </Link>
+              <ShieldCheck size={12} />{t("Manage approvals")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -434,19 +369,15 @@ export default function SettingsHomePage() {
                 <FileText size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">GST e-invoice (IRN)</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  NIC/IRP credentials for live IRN. Test IRNs only when unset, never in production.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("GST e-invoice (IRN)")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("NIC/IRP credentials for live IRN. Test IRNs only when unset, never in production.")}</div>
               </div>
             </div>
             <Link
               href="/settings/einvoice"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <FileText size={12} />
-              Manage e-invoice
-            </Link>
+              <FileText size={12} />{t("Manage e-invoice")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -456,19 +387,15 @@ export default function SettingsHomePage() {
                 <Layers size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Custom modules</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Company-defined objects with their own fields and records.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Custom modules")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Company-defined objects with their own fields and records.")}</div>
               </div>
             </div>
             <Link
               href="/settings/modules"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Layers size={12} />
-              Manage modules
-            </Link>
+              <Layers size={12} />{t("Manage modules")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -478,19 +405,15 @@ export default function SettingsHomePage() {
                 <Store size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Marketplace</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  First-party apps. Install to bookmark a feature; this is not a third-party store.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Marketplace")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("First-party apps. Install to bookmark a feature; this is not a third-party store.")}</div>
               </div>
             </div>
             <Link
               href="/settings/marketplace"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Store size={12} />
-              Browse apps
-            </Link>
+              <Store size={12} />{t("Browse apps")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -500,19 +423,15 @@ export default function SettingsHomePage() {
                 <Mail size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Email campaigns</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Send one message to leads or clients through the existing CRM mailbox/SMTP path. Not a marketing platform.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Email campaigns")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Send one message to leads or clients through the existing CRM mailbox/SMTP path. Not a marketing platform.")}</div>
               </div>
             </div>
             <Link
               href="/campaigns"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Mail size={12} />
-              Open campaigns
-            </Link>
+              <Mail size={12} />{t("Open campaigns")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -522,19 +441,15 @@ export default function SettingsHomePage() {
                 <Mail size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Mass email</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  One-shot blast, 25 recipients per send and 100 per UTC day. Not a campaign.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Mass email")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("One-shot blast, 25 recipients per send and 100 per UTC day. Not a campaign.")}</div>
               </div>
             </div>
             <Link
               href="/mass-email"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Mail size={12} />
-              Open mass email
-            </Link>
+              <Mail size={12} />{t("Open mass email")}</Link>
           </div>
         </div>
         <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -544,18 +459,14 @@ export default function SettingsHomePage() {
                 <Mail size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Cases</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Thin customer requests plus a web-to-case form. Not a helpdesk product.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Cases")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Thin customer requests plus a web-to-case form. Not a helpdesk product.")}</div>
               </div>
             </div>
             <Link
               href="/cases"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
-            >
-              Open cases
-            </Link>
+            >{t("Open cases")}</Link>
           </div>
         </div>
         </>
@@ -570,19 +481,15 @@ export default function SettingsHomePage() {
                 <Calendar size={14} className="text-slate-500" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">Leave Management</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Submit and track leave requests.
-                </div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("Leave Management")}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t("Submit and track leave requests.")}</div>
               </div>
             </div>
             <Link
               href="/settings/leave"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
-              <Bell size={12} />
-              Open Leave
-            </Link>
+              <Bell size={12} />{t("Open Leave")}</Link>
           </div>
         </div>
       </div>

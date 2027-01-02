@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { Layers, Plus, Trash2 } from 'lucide-react';
 import api from '../../../services/api';
 import { useNotification } from '../../../contexts/NotificationContext';
+import { useT } from '../../../contexts/LocaleContext';
 
 function formatError(err, fallback) {
   const detail = err?.response?.data?.detail;
@@ -13,6 +14,7 @@ function formatError(err, fallback) {
 }
 
 export default function CustomModuleRecordsPage() {
+  const t = useT();
   const params = useParams();
   const slug = params?.slug;
   const { showToast } = useNotification();
@@ -35,7 +37,7 @@ export default function CustomModuleRecordsPage() {
       const found = (list.data.items || []).find((m) => m.slug === slug);
       if (!found) {
         setMod(null);
-        setError('Module not found.');
+        setError(t("Module not found."));
         return;
       }
       setMod(found);
@@ -64,7 +66,7 @@ export default function CustomModuleRecordsPage() {
       await api.post(`/modules/${mod.id}/records`, { title, values });
       setTitle('');
       setValues({});
-      showToast('Record created', 'success');
+      showToast(t("Record created"), 'success');
       await load();
     } catch (err) {
       showToast(formatError(err, 'Could not create record.'), 'error');
@@ -94,21 +96,21 @@ export default function CustomModuleRecordsPage() {
             <Layers size={18} />
             {mod?.name || slug}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">Custom module records.</p>
+          <p className="text-sm text-slate-500 mt-1">{t("Custom module records.")}</p>
         </div>
       </div>
       <div className="max-w-3xl mx-auto px-8 space-y-6">
-        {loading && <div className="text-sm text-slate-500">Loading…</div>}
+        {loading && <div className="text-sm text-slate-500">{t("Loading…")}</div>}
         {!loading && error && <div className="text-sm text-red-600">{error}</div>}
         {!loading && !error && mod && (
           <>
             <form onSubmit={createRecord} className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-3">
-              <div className="text-sm font-semibold text-slate-900 dark:text-white">New record</div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-white">{t("New record")}</div>
               <input
-                aria-label="Record title"
+                aria-label={t("Record title")}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Title"
+                placeholder={t("Title")}
                 required
                 className="w-full text-sm rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 bg-white dark:bg-slate-900"
               />
@@ -139,13 +141,12 @@ export default function CustomModuleRecordsPage() {
                 </label>
               ))}
               <button type="submit" disabled={busy} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white disabled:opacity-50">
-                <Plus size={12} /> Add
-              </button>
+                <Plus size={12} />{' '}{t("Add")}</button>
             </form>
 
             <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
               {records.length === 0 ? (
-                <p className="text-xs text-slate-500">No records yet.</p>
+                <p className="text-xs text-slate-500">{t("No records yet.")}</p>
               ) : (
                 <ul className="divide-y divide-slate-100 dark:divide-slate-700">
                   {records.map((row) => (

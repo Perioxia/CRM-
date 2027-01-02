@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import api from '../../services/api';
 import AuthShell from '../../components/AuthShell';
+import { useT } from '../../contexts/LocaleContext';
 
 const OAUTH_ERRORS = {
     no_account: 'No account exists for that email. Ask your admin for an invite, or sign up.',
@@ -16,6 +17,7 @@ const OAUTH_ERRORS = {
 };
 
 function LoginInner() {
+  const t = useT();
     const [loginMethod, setLoginMethod] = useState('password');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -61,7 +63,7 @@ function LoginInner() {
     useEffect(() => {
         const oauthError = searchParams.get('oauth_error');
         if (oauthError) {
-            setError(OAUTH_ERRORS[oauthError] || 'Sign-in failed. Try again.');
+            setError(OAUTH_ERRORS[oauthError] || t("Sign-in failed. Try again."));
             return;
         }
 
@@ -89,7 +91,7 @@ function LoginInner() {
                     const me = await api.get('/auth/me');
                     if (!cancelled) handleRedirect(me.data);
                 } catch {
-                    if (!cancelled) setError('Signed in, but session could not be loaded. Try refreshing.');
+                    if (!cancelled) setError(t("Signed in, but session could not be loaded. Try refreshing."));
                 } finally {
                     if (!cancelled) setLoading(false);
                 }
@@ -107,7 +109,7 @@ function LoginInner() {
     const startSaml = () => {
         const code = (samlCode || '').trim().toUpperCase();
         if (!code) {
-            setError('Enter your company code to use company SSO.');
+            setError(t("Enter your company code to use company SSO."));
             return;
         }
         window.location.href = `/api/auth/saml/${encodeURIComponent(code)}/start`;
@@ -116,7 +118,7 @@ function LoginInner() {
     const handleRequestOTP = async (e) => {
         e?.preventDefault();
         if (!email) {
-            setError('Please enter your email address first');
+            setError(t("Please enter your email address first"));
             return;
         }
         setError('');
@@ -125,7 +127,7 @@ function LoginInner() {
             await requestOTP(email);
             setOtpSent(true);
         } catch (err) {
-            setError(err.response?.data?.detail || 'Failed to send OTP. Please try again.');
+            setError(err.response?.data?.detail || t("Failed to send OTP. Please try again."));
         } finally {
             setLoading(false);
         }
@@ -142,7 +144,7 @@ function LoginInner() {
                 result = await login(email, password);
             } else {
                 if (!otpCode) {
-                    setError('Please enter the verification code');
+                    setError(t("Please enter the verification code"));
                     setLoading(false);
                     return;
                 }
@@ -166,7 +168,7 @@ function LoginInner() {
 
             handleRedirect(result.user);
         } catch (err) {
-            setError(err.response?.data?.detail || 'Login failed. Please check your credentials.');
+            setError(err.response?.data?.detail || t("Login failed. Please check your credentials."));
         } finally {
             setLoading(false);
         }
@@ -175,7 +177,7 @@ function LoginInner() {
     const handleVerify2FA = async (e) => {
         e.preventDefault();
         if (!twoFactorCode) {
-            setError(useRecoveryCode ? 'Please enter a recovery code' : 'Please enter the 6-digit code');
+            setError(useRecoveryCode ? t("Please enter a recovery code") : t("Please enter the 6-digit code"));
             return;
         }
         setError('');
@@ -184,7 +186,7 @@ function LoginInner() {
             const res = await verify2FA(mfaToken, twoFactorCode);
             handleRedirect(res.user);
         } catch (err) {
-            setError(err.response?.data?.detail || 'Verification failed. Please try again.');
+            setError(err.response?.data?.detail || t("Verification failed. Please try again."));
         } finally {
             setLoading(false);
         }
@@ -201,12 +203,12 @@ function LoginInner() {
                 </Link>
 
                 <h2 className="auth-card-title">
-                    {stage === '2fa' ? 'Two-factor verification' : 'Welcome back'}
+                    {stage === '2fa' ? t("Two-factor verification") : t("Welcome back")}
                 </h2>
                 <p className="auth-card-sub">
                     {stage === '2fa'
-                        ? 'Enter the code from your authenticator app'
-                        : 'Sign in with your work email to open your desk'}
+                        ? t("Enter the code from your authenticator app")
+                        : t("Sign in with your work email to open your desk")}
                 </p>
 
                 {stage === '2fa' ? (
@@ -219,7 +221,7 @@ function LoginInner() {
 
                         <div>
                             <label htmlFor="twoFactorCode" className="auth-label">
-                                {useRecoveryCode ? 'Recovery code' : 'Authentication code'}
+                                {useRecoveryCode ? t("Recovery code") : t("Authentication code")}
                             </label>
                             <input
                                 id="twoFactorCode"
@@ -238,7 +240,7 @@ function LoginInner() {
                         </div>
 
                         <button type="submit" disabled={loading} className="auth-submit">
-                            {loading ? 'Verifying...' : 'Verify'}
+                            {loading ? t("Verifying...") : t("Verify")}
                         </button>
 
                         <div className="flex items-center justify-between text-xs">
@@ -251,7 +253,7 @@ function LoginInner() {
                                 }}
                                 className="font-medium text-accent hover:text-accent-hover transition-colors"
                             >
-                                {useRecoveryCode ? 'Use authenticator code' : 'Use a recovery code'}
+                                {useRecoveryCode ? t("Use authenticator code") : t("Use a recovery code")}
                             </button>
                             <button
                                 type="button"
@@ -263,24 +265,16 @@ function LoginInner() {
                                     setError('');
                                 }}
                                 className="font-medium text-muted hover:text-secondary transition-colors"
-                            >
-                                Back
-                            </button>
+                            >{t("Back")}</button>
                         </div>
                     </form>
                 ) : (
                     <>
                         {justEnrolled && (
-                            <div className="bg-accent-subtle border border-accent/20 text-accent px-3.5 py-2.5 rounded-lg text-sm mb-5 animate-fade-in">
-                                Two-factor authentication is on. Sign in again and enter the code from your
-                                authenticator app.
-                            </div>
+                            <div className="bg-accent-subtle border border-accent/20 text-accent px-3.5 py-2.5 rounded-lg text-sm mb-5 animate-fade-in">{t("Two-factor authentication is on. Sign in again and enter the code from your authenticator app.")}</div>
                         )}
                         {justRegistered && (
-                            <div className="bg-accent-subtle border border-accent/20 text-accent px-3.5 py-2.5 rounded-lg text-sm mb-5 animate-fade-in">
-                                Registration complete. Your company is pending admin approval — you can sign
-                                in once approved.
-                            </div>
+                            <div className="bg-accent-subtle border border-accent/20 text-accent px-3.5 py-2.5 rounded-lg text-sm mb-5 animate-fade-in">{t("Registration complete. Your company is pending admin approval — you can sign in once approved.")}</div>
                         )}
 
                         <div className="auth-segment">
@@ -292,9 +286,7 @@ function LoginInner() {
                                     setOtpSent(false);
                                 }}
                                 className={loginMethod === 'password' ? 'is-active' : ''}
-                            >
-                                Password
-                            </button>
+                            >{t("Password")}</button>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -302,9 +294,7 @@ function LoginInner() {
                                     setError('');
                                 }}
                                 className={loginMethod === 'otp' ? 'is-active' : ''}
-                            >
-                                Email code
-                            </button>
+                            >{t("Email code")}</button>
                         </div>
 
                         <form className="space-y-4" onSubmit={handleSubmit}>
@@ -315,9 +305,7 @@ function LoginInner() {
                             )}
 
                             <div>
-                                <label htmlFor="email" className="auth-label">
-                                    Email address
-                                </label>
+                                <label htmlFor="email" className="auth-label">{t("Email address")}</label>
                                 <input
                                     id="email"
                                     name="email"
@@ -334,15 +322,13 @@ function LoginInner() {
                             {loginMethod === 'password' ? (
                                 <div>
                                     <div className="flex items-center justify-between mb-1">
-                                        <label htmlFor="password" className="auth-label mb-0">
-                                            Password
-                                        </label>
+                                        <label htmlFor="password" className="auth-label mb-0">{t("Password")}</label>
                                         <button
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
                                             className="text-xs font-medium text-accent hover:text-accent-hover transition-colors"
                                         >
-                                            {showPassword ? 'Hide' : 'Show'}
+                                            {showPassword ? t("Hide") : t("Show")}
                                         </button>
                                     </div>
                                     <input
@@ -359,9 +345,7 @@ function LoginInner() {
                                 </div>
                             ) : (
                                 <div>
-                                    <label htmlFor="otp" className="auth-label">
-                                        Verification code
-                                    </label>
+                                    <label htmlFor="otp" className="auth-label">{t("Verification code")}</label>
                                     <div className="flex gap-2">
                                         <input
                                             id="otp"
@@ -371,7 +355,7 @@ function LoginInner() {
                                             required={loginMethod === 'otp' && otpSent}
                                             disabled={!otpSent}
                                             className="auth-input flex-1"
-                                            placeholder={otpSent ? '6-digit code' : 'Send a code first'}
+                                            placeholder={otpSent ? t("6-digit code") : t("Send a code first")}
                                             value={otpCode}
                                             onChange={(e) => setOtpCode(e.target.value)}
                                         />
@@ -381,11 +365,11 @@ function LoginInner() {
                                             disabled={loading || !email}
                                             className="px-3.5 py-2 bg-accent-subtle border border-accent/20 rounded-lg text-xs font-semibold text-accent hover:bg-accent/15 transition-colors disabled:opacity-50 shrink-0"
                                         >
-                                            {otpSent ? 'Resend' : 'Send'}
+                                            {otpSent ? t("Resend") : t("Send")}
                                         </button>
                                     </div>
                                     {otpSent && (
-                                        <p className="mt-2 text-[12px] text-accent">Code sent to your email</p>
+                                        <p className="mt-2 text-[12px] text-accent">{t("Code sent to your email")}</p>
                                     )}
                                 </div>
                             )}
@@ -396,10 +380,10 @@ function LoginInner() {
                                 className="auth-submit mt-1"
                             >
                                 {loading
-                                    ? 'Signing in…'
+                                    ? t("Signing in…")
                                     : loginMethod === 'otp'
-                                      ? 'Verify & sign in'
-                                      : 'Sign in'}
+                                      ? t("Verify & sign in")
+                                      : t("Sign in")}
                             </button>
                         </form>
 
@@ -407,9 +391,7 @@ function LoginInner() {
                             <Link
                                 href="/forgot-password"
                                 className="text-xs font-medium text-muted hover:text-accent transition-colors"
-                            >
-                                Forgot your password?
-                            </Link>
+                            >{t("Forgot your password?")}</Link>
                         </div>
 
                         <div className="mt-6 space-y-2.5">
@@ -418,7 +400,7 @@ function LoginInner() {
                                     <div className="w-full border-t border-border" />
                                 </div>
                                 <div className="relative flex justify-center text-xs">
-                                    <span className="bg-surface px-2 text-muted">or</span>
+                                    <span className="bg-surface px-2 text-muted">{t("or")}</span>
                                 </div>
                             </div>
                             {oauthProviders.google && (
@@ -426,18 +408,14 @@ function LoginInner() {
                                     type="button"
                                     onClick={() => startOAuth('google')}
                                     className="w-full py-2.5 px-4 border border-border rounded-lg text-sm font-medium text-primary bg-surface hover:bg-surface-elevated transition-colors"
-                                >
-                                    Continue with Google
-                                </button>
+                                >{t("Continue with Google")}</button>
                             )}
                             {oauthProviders.microsoft && (
                                 <button
                                     type="button"
                                     onClick={() => startOAuth('microsoft')}
                                     className="w-full py-2.5 px-4 border border-border rounded-lg text-sm font-medium text-primary bg-surface hover:bg-surface-elevated transition-colors"
-                                >
-                                    Continue with Microsoft
-                                </button>
+                                >{t("Continue with Microsoft")}</button>
                             )}
                             <div className="flex gap-2">
                                 <input
@@ -445,28 +423,24 @@ function LoginInner() {
                                     value={samlCode}
                                     onChange={(e) => setSamlCode(e.target.value.toUpperCase())}
                                     maxLength={8}
-                                    placeholder="Company code"
-                                    aria-label="Company code for SSO"
+                                    placeholder={t("Company code")}
+                                    aria-label={t("Company code for SSO")}
                                     className="auth-input flex-1"
                                 />
                                 <button
                                     type="button"
                                     onClick={startSaml}
                                     className="px-3 py-2.5 border border-border rounded-lg text-sm font-medium text-secondary bg-surface hover:bg-surface-elevated whitespace-nowrap"
-                                >
-                                    Company SSO
-                                </button>
+                                >{t("Company SSO")}</button>
                             </div>
                         </div>
 
                         <div className="mt-6 text-center text-sm">
-                            <span className="text-secondary">Don&apos;t have an account? </span>
+                            <span className="text-secondary">{t("Don't have an account?")}{' '}</span>
                             <Link
                                 href="/signup"
                                 className="font-semibold text-accent hover:text-accent-hover transition-colors"
-                            >
-                                Create an account
-                            </Link>
+                            >{t("Create an account")}</Link>
                         </div>
                     </>
                 )}
@@ -477,11 +451,12 @@ function LoginInner() {
 }
 
 export default function Login() {
+  const t = useT();
     return (
         <Suspense
             fallback={
                 <div className="min-h-screen bg-page flex items-center justify-center">
-                    <p className="text-sm text-secondary">Loading…</p>
+                    <p className="text-sm text-secondary">{t("Loading…")}</p>
                 </div>
             }
         >

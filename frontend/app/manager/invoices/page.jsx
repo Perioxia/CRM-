@@ -24,7 +24,7 @@ export default function InvoicesPage() {
     useEffect(() => {
         api.get('/manager/invoices', { params: { limit: 500 } })
             .then((res) => setInvoices(res.data.items))
-            .catch(() => setError('Could not load invoices.'))
+            .catch(() => setError(t("Could not load invoices.")))
             .finally(() => setLoading(false));
     }, []);
 

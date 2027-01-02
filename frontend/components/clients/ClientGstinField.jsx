@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function ClientGstinField({ clientId, gstin, canEdit, onSaved }) {
+  const t = useT();
     const [value, setValue] = useState(gstin || '');
     const [saving, setSaving] = useState(false);
 
@@ -30,7 +32,7 @@ export default function ClientGstinField({ clientId, gstin, canEdit, onSaved }) 
                         onChange={(e) => setValue(e.target.value.toUpperCase())}
                         maxLength={15}
                         placeholder="22AAAAA0000A1Z5"
-                        aria-label="Buyer GSTIN"
+                        aria-label={t("Buyer GSTIN")}
                         className="flex-1 px-2 py-1.5 border border-slate-200 dark:border-slate-700 rounded-md text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-mono"
                     />
                     <button
@@ -39,7 +41,7 @@ export default function ClientGstinField({ clientId, gstin, canEdit, onSaved }) 
                         disabled={saving}
                         className="px-2.5 py-1.5 text-xs font-semibold rounded-md bg-slate-900 text-white disabled:opacity-50"
                     >
-                        {saving ? 'Saving…' : 'Save'}
+                        {saving ? t("Saving…") : t("Save")}
                     </button>
                 </div>
             ) : (

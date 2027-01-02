@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import api from '@/services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 const CATEGORY_META = {
   general: {
@@ -83,6 +84,7 @@ function Toggle({ checked, disabled, onClick }) {
 }
 
 export default function NotificationPreferencesPanel() {
+  const t = useT();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -101,7 +103,7 @@ export default function NotificationPreferencesPanel() {
         muted_categories: Array.isArray(res.data?.muted_categories) ? res.data.muted_categories : [],
       });
     } catch (err) {
-      setError(err?.response?.data?.detail || 'Failed to load notification preferences.');
+      setError(err?.response?.data?.detail || t("Failed to load notification preferences."));
     } finally {
       setLoading(false);
     }
@@ -132,7 +134,7 @@ export default function NotificationPreferencesPanel() {
       setSuccess('Notification preferences updated.');
     } catch (err) {
       setPrefs((prev) => ({ ...prev, muted_categories: previous }));
-      setError(err?.response?.data?.detail || 'Failed to update notification preferences.');
+      setError(err?.response?.data?.detail || t("Failed to update notification preferences."));
     } finally {
       setSaving(false);
     }
@@ -156,16 +158,14 @@ export default function NotificationPreferencesPanel() {
       <div className="flex items-center justify-between gap-4 mb-4">
         <div className="flex items-center gap-2">
           <Bell size={16} className="text-slate-500" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Notification Categories</h3>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t("Notification Categories")}</h3>
         </div>
         <button
           type="button"
           onClick={fetchPreferences}
           disabled={saving}
           className="text-xs font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-60"
-        >
-          Refresh
-        </button>
+        >{t("Refresh")}</button>
       </div>
 
       {error ? (
@@ -200,14 +200,12 @@ export default function NotificationPreferencesPanel() {
                 </div>
                 <div>
                   <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                    {meta.label}
+                    {t(meta.label)}
                     {category === 'general' ? (
-                      <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 uppercase">
-                        Required
-                      </span>
+                      <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 uppercase">{t("Required")}</span>
                     ) : null}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">{meta.description}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{t(meta.description)}</div>
                 </div>
               </div>
               <Toggle

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Download, FileText, Loader2, Plus } from 'lucide-react';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function apiDetail(err, fallback) {
   const detail = err?.response?.data?.detail;
@@ -17,6 +18,7 @@ function money(v) {
 }
 
 function QuotesInner() {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const clientFilter = searchParams.get('client_id');
@@ -78,16 +80,14 @@ function QuotesInner() {
       <div className="bg-surface border-b border-border px-6 py-5">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-primary">Quotations</h1>
-            <p className="text-sm text-muted mt-1">Create plan-based quotes and download PDFs for clients.</p>
+            <h1 className="text-xl font-bold text-primary">{t("Quotations")}</h1>
+            <p className="text-sm text-muted mt-1">{t("Create plan-based quotes and download PDFs for clients.")}</p>
           </div>
           <Link
             href={newHref}
             className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold"
           >
-            <Plus size={16} />
-            New quotation
-          </Link>
+            <Plus size={16} />{t("New quotation")}</Link>
         </div>
       </div>
 
@@ -103,10 +103,8 @@ function QuotesInner() {
         ) : items.length === 0 ? (
           <div className="rounded-xl border border-border bg-surface p-10 text-center">
             <FileText className="mx-auto text-muted mb-3" size={28} />
-            <p className="text-sm text-secondary mb-4">No quotations yet.</p>
-            <Link href={newHref} className="text-sm font-semibold text-accent hover:underline">
-              Create your first quotation
-            </Link>
+            <p className="text-sm text-secondary mb-4">{t("No quotations yet.")}</p>
+            <Link href={newHref} className="text-sm font-semibold text-accent hover:underline">{t("Create your first quotation")}</Link>
           </div>
         ) : (
           <ul className="space-y-3">
@@ -118,7 +116,7 @@ function QuotesInner() {
                     <span className="text-[10px] font-bold uppercase tracking-wide text-muted">{q.status}</span>
                   </div>
                   <div className="text-sm text-secondary mt-1">
-                    {q.plan_name || q.title || 'Quotation'} · {money(q.total)}
+                    {q.plan_name || q.title || t("Quotation")} · {money(q.total)}
                     {q.billing_interval === 'monthly' ? ' / mo' : ''}
                   </div>
                   {(q.project || q.website) && (
@@ -142,9 +140,7 @@ function QuotesInner() {
                       type="button"
                       onClick={() => router.push(`/sales/deals/${q.deal_id}`)}
                       className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-border"
-                    >
-                      Deal
-                    </button>
+                    >{t("Deal")}</button>
                   )}
                 </div>
               </li>

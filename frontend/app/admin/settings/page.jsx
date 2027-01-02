@@ -12,8 +12,10 @@ import {
     Save,
     Shield
 } from 'lucide-react';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function AdminSettingsPage() {
+  const t = useT();
     const { user } = useAuth();
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState('company');
@@ -146,7 +148,7 @@ export default function AdminSettingsPage() {
             setTimeout(() => setSaved(false), 2000);
         } catch (err) {
             console.error('Failed to save settings', err);
-            alert(err.response?.data?.detail || 'Failed to save settings');
+            alert(err.response?.data?.detail || t("Failed to save settings"));
         }
     };
 
@@ -157,8 +159,8 @@ export default function AdminSettingsPage() {
 
             {/* Header */}
             <div>
-                <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Settings</h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Company-wide configuration</p>
+                <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{t("Settings")}</h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{t("Company-wide configuration")}</p>
             </div>
 
             {/* Tabs */}
@@ -169,45 +171,35 @@ export default function AdminSettingsPage() {
                         ? 'border-slate-900 dark:border-white text-slate-900 dark:text-white'
                         : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                         }`}
-                >
-                    Company Profile
-                </button>
+                >{t("Company Profile")}</button>
                 <button
                     onClick={() => setActiveTab('pipeline')}
                     className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'pipeline'
                         ? 'border-slate-900 dark:border-white text-slate-900 dark:text-white'
                         : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                         }`}
-                >
-                    Pipeline Settings
-                </button>
+                >{t("Pipeline Settings")}</button>
                 <button
                     onClick={() => setActiveTab('invoices')}
                     className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'invoices'
                         ? 'border-slate-900 dark:border-white text-slate-900 dark:text-white'
                         : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                         }`}
-                >
-                    Invoice Settings
-                </button>
+                >{t("Invoice Settings")}</button>
                 <button
                     onClick={() => setActiveTab('notifications')}
                     className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'notifications'
                         ? 'border-slate-900 dark:border-white text-slate-900 dark:text-white'
                         : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                         }`}
-                >
-                    Notifications
-                </button>
+                >{t("Notifications")}</button>
                 <button
                     onClick={() => setActiveTab('fields')}
                     className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'fields'
                         ? 'border-slate-900 dark:border-white text-slate-900 dark:text-white'
                         : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                         }`}
-                >
-                    Custom Fields
-                </button>
+                >{t("Custom Fields")}</button>
             </div>
 
             {/* Content */}
@@ -218,11 +210,11 @@ export default function AdminSettingsPage() {
                     <div className="space-y-4">
                         <div className="flex items-center gap-2 mb-4">
                             <Building2 size={20} className="text-slate-600 dark:text-slate-400" />
-                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">Company Information</h3>
+                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t("Company Information")}</h3>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Company Name</label>
+                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Company Name")}</label>
                             <input
                                 type="text"
                                 value={companyName}
@@ -232,7 +224,7 @@ export default function AdminSettingsPage() {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Address</label>
+                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Address")}</label>
                             <textarea
                                 value={companyAddress}
                                 onChange={(e) => setCompanyAddress(e.target.value)}
@@ -271,7 +263,7 @@ export default function AdminSettingsPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">State</label>
+                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("State")}</label>
                                 <input
                                     type="text"
                                     value={stateName}
@@ -280,7 +272,7 @@ export default function AdminSettingsPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">State code</label>
+                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("State code")}</label>
                                 <input
                                     type="text"
                                     value={stateCode}
@@ -290,7 +282,7 @@ export default function AdminSettingsPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Contact phone</label>
+                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Contact phone")}</label>
                                 <input
                                     type="text"
                                     value={contactPhone}
@@ -299,7 +291,7 @@ export default function AdminSettingsPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Contact email</label>
+                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Contact email")}</label>
                                 <input
                                     type="email"
                                     value={contactEmail}
@@ -310,10 +302,10 @@ export default function AdminSettingsPage() {
                         </div>
 
                         <div className="pt-3 border-t border-slate-200 dark:border-slate-700">
-                            <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">Bank details (for quotations)</h4>
+                            <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">{t("Bank details (for quotations)")}</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div className="md:col-span-2">
-                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">A/c holder name</label>
+                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("A/c holder name")}</label>
                                     <input
                                         type="text"
                                         value={bankAccountName}
@@ -322,7 +314,7 @@ export default function AdminSettingsPage() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Bank name</label>
+                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Bank name")}</label>
                                     <input
                                         type="text"
                                         value={bankName}
@@ -331,7 +323,7 @@ export default function AdminSettingsPage() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">A/c number</label>
+                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("A/c number")}</label>
                                     <input
                                         type="text"
                                         value={bankAccountNumber}
@@ -349,7 +341,7 @@ export default function AdminSettingsPage() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Default quote validity (days)</label>
+                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Default quote validity (days)")}</label>
                                     <input
                                         type="number"
                                         min={1}
@@ -362,11 +354,11 @@ export default function AdminSettingsPage() {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">Company Logo</label>
+                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">{t("Company Logo")}</label>
                             <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-lg p-6 text-center">
                                 <Upload size={32} className="mx-auto text-slate-400 mb-2" />
-                                <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">Click to upload or drag and drop</p>
-                                <p className="text-xs text-slate-400">PNG, JPG up to 2MB</p>
+                                <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">{t("Click to upload or drag and drop")}</p>
+                                <p className="text-xs text-slate-400">{t("PNG, JPG up to 2MB")}</p>
                             </div>
                         </div>
 
@@ -374,18 +366,18 @@ export default function AdminSettingsPage() {
                             <div className="pt-4 mt-2 border-t border-slate-200 dark:border-slate-700">
                                 <div className="flex items-center gap-2 mb-3">
                                     <Shield size={16} className="text-slate-600 dark:text-slate-400" />
-                                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">Security</h4>
+                                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{t("Security")}</h4>
                                 </div>
                                 <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900 rounded-lg">
                                     <div>
-                                        <div className="text-sm font-medium text-slate-800 dark:text-slate-200">Require 2FA for all members</div>
-                                        <div className="text-xs text-slate-500">Members without two-factor enabled must set it up on their next sign-in.</div>
+                                        <div className="text-sm font-medium text-slate-800 dark:text-slate-200">{t("Require 2FA for all members")}</div>
+                                        <div className="text-xs text-slate-500">{t("Members without two-factor enabled must set it up on their next sign-in.")}</div>
                                     </div>
                                     <button
                                         type="button"
                                         role="switch"
                                         aria-checked={require2FA}
-                                        aria-label="Require 2FA for all members"
+                                        aria-label={t("Require 2FA for all members")}
                                         onClick={handleToggleRequire2FA}
                                         disabled={require2FALoading}
                                         className={`w-11 h-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-50 ${require2FA ? 'bg-slate-900 dark:bg-slate-600' : 'bg-slate-200 dark:bg-slate-700'}`}
@@ -406,11 +398,11 @@ export default function AdminSettingsPage() {
                     <div className="space-y-4">
                         <div className="flex items-center gap-2 mb-4">
                             <FileText size={20} className="text-slate-600 dark:text-slate-400" />
-                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">CRM Pipeline Configuration</h3>
+                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t("CRM Pipeline Configuration")}</h3>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">Lead Stages</label>
+                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">{t("Lead Stages")}</label>
                             <div className="flex flex-wrap gap-2">
                                 {leadStages.map((stage, i) => (
                                     <div key={i} className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 dark:bg-slate-700 rounded-lg text-sm">
@@ -418,11 +410,11 @@ export default function AdminSettingsPage() {
                                     </div>
                                 ))}
                             </div>
-                            <p className="text-xs text-slate-400 mt-2">Contact admin to modify pipeline stages</p>
+                            <p className="text-xs text-slate-400 mt-2">{t("Contact admin to modify pipeline stages")}</p>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">Lost Reasons</label>
+                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">{t("Lost Reasons")}</label>
                             <div className="space-y-2">
                                 {lostReasons.map((reason, i) => (
                                     <div key={i} className="px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm">
@@ -439,23 +431,23 @@ export default function AdminSettingsPage() {
                     <div className="space-y-4">
                         <div className="flex items-center gap-2 mb-4">
                             <FileText size={20} className="text-slate-600 dark:text-slate-400" />
-                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">Invoice Configuration</h3>
+                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t("Invoice Configuration")}</h3>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Invoice Prefix</label>
+                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Invoice Prefix")}</label>
                             <input
                                 type="text"
                                 value={invoicePrefix}
                                 onChange={(e) => setInvoicePrefix(e.target.value)}
                                 className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-900"
-                                placeholder="e.g. INV"
+                                placeholder={t("e.g. INV")}
                             />
-                            <p className="text-xs text-slate-400 mt-1">Invoices will be numbered as {invoicePrefix}-0001, {invoicePrefix}-0002, etc.</p>
+                            <p className="text-xs text-slate-400 mt-1">{t("Invoices will be numbered as")}{' '}{invoicePrefix}-0001, {invoicePrefix}{t("-0002, etc.")}</p>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Default Tax Rate (%)</label>
+                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Default Tax Rate (%)")}</label>
                             <input
                                 type="number"
                                 value={taxRate}
@@ -466,12 +458,12 @@ export default function AdminSettingsPage() {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Default Payment Terms</label>
+                            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{t("Default Payment Terms")}</label>
                             <select className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-900">
-                                <option>Net 30 days</option>
-                                <option>Net 15 days</option>
-                                <option>Net 60 days</option>
-                                <option>Due on receipt</option>
+                                <option value="Net 30 days">{t("Net 30 days")}</option>
+                                <option value="Net 15 days">{t("Net 15 days")}</option>
+                                <option value="Net 60 days">{t("Net 60 days")}</option>
+                                <option value="Due on receipt">{t("Due on receipt")}</option>
                             </select>
                         </div>
                     </div>
@@ -482,14 +474,14 @@ export default function AdminSettingsPage() {
                     <div className="space-y-4">
                         <div className="flex items-center gap-2 mb-4">
                             <Bell size={20} className="text-slate-600 dark:text-slate-400" />
-                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">Notification Rules</h3>
+                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t("Notification Rules")}</h3>
                         </div>
 
                         <div className="space-y-3">
                             <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900 rounded-lg">
                                 <div>
-                                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">Task Reminders</div>
-                                    <div className="text-xs text-slate-500">Send reminders for upcoming tasks</div>
+                                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">{t("Task Reminders")}</div>
+                                    <div className="text-xs text-slate-500">{t("Send reminders for upcoming tasks")}</div>
                                 </div>
                                 <button
                                     onClick={() => setRemindersEnabled(!remindersEnabled)}
@@ -501,8 +493,8 @@ export default function AdminSettingsPage() {
 
                             <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900 rounded-lg">
                                 <div>
-                                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">Follow-up Alerts</div>
-                                    <div className="text-xs text-slate-500">Alert when follow-ups are due</div>
+                                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">{t("Follow-up Alerts")}</div>
+                                    <div className="text-xs text-slate-500">{t("Alert when follow-ups are due")}</div>
                                 </div>
                                 <button
                                     onClick={() => setFollowupAlertsEnabled(!followupAlertsEnabled)}
@@ -533,20 +525,18 @@ export default function AdminSettingsPage() {
                                 }}
                                 className="px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg disabled:opacity-50"
                             >
-                                {runningReminders ? 'Sending…' : 'Send due reminders now'}
+                                {runningReminders ? t("Sending…") : t("Send due reminders now")}
                             </button>
                             {reminderRunMsg && (
                                 <p className="text-xs text-slate-500">{reminderRunMsg}</p>
                             )}
                         </div>
-                        <p className="text-xs text-slate-400">
-                            Emails go to the assignee when SMTP is configured. The server sends reminders automatically once your administrator has turned on scheduled jobs.
-                        </p>
+                        <p className="text-xs text-slate-400">{t("Emails go to the assignee when SMTP is configured. The server sends reminders automatically once your administrator has turned on scheduled jobs.")}</p>
 
                         <div className="pt-4 mt-4 border-t border-slate-200 dark:border-slate-700">
                             <div className="mb-3">
-                                <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Personal Notification Preferences</p>
-                                <p className="text-xs text-slate-500">Control which in-app categories appear in your own inbox.</p>
+                                <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{t("Personal Notification Preferences")}</p>
+                                <p className="text-xs text-slate-500">{t("Control which in-app categories appear in your own inbox.")}</p>
                             </div>
                             <NotificationPreferencesPanel />
                         </div>
@@ -555,20 +545,20 @@ export default function AdminSettingsPage() {
 
                 {activeTab === 'fields' && (
                     <div className="space-y-4">
-                        <h3 className="text-base font-semibold text-slate-900 dark:text-white">Custom fields</h3>
-                        <p className="text-xs text-slate-500">Shown on leads, deals, and clients. Keys cannot be changed later.</p>
+                        <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t("Custom fields")}</h3>
+                        <p className="text-xs text-slate-500">{t("Shown on leads, deals, and clients. Keys cannot be changed later.")}</p>
                         <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
                             <select
                                 value={newField.entity_type}
                                 onChange={(e) => setNewField({ ...newField, entity_type: e.target.value })}
                                 className="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-900"
                             >
-                                <option value="lead">Lead</option>
-                                <option value="deal">Deal</option>
-                                <option value="client">Client</option>
+                                <option value="lead">{t("Lead")}</option>
+                                <option value="deal">{t("Deal")}</option>
+                                <option value="client">{t("Client")}</option>
                             </select>
                             <input
-                                placeholder="Name"
+                                placeholder={t("Name")}
                                 value={newField.name}
                                 onChange={(e) => setNewField({ ...newField, name: e.target.value })}
                                 className="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-900"
@@ -584,10 +574,10 @@ export default function AdminSettingsPage() {
                                 onChange={(e) => setNewField({ ...newField, field_type: e.target.value })}
                                 className="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-900"
                             >
-                                <option value="text">Text</option>
-                                <option value="number">Number</option>
-                                <option value="date">Date</option>
-                                <option value="picklist">Picklist</option>
+                                <option value="text">{t("Text")}</option>
+                                <option value="number">{t("Number")}</option>
+                                <option value="date">{t("Date")}</option>
+                                <option value="picklist">{t("Picklist")}</option>
                             </select>
                             <button
                                 type="button"
@@ -607,24 +597,22 @@ export default function AdminSettingsPage() {
                                         const fieldsRes = await api.get('/custom-fields');
                                         setFieldDefs(fieldsRes.data.items || []);
                                     } catch (err) {
-                                        alert(err.response?.data?.detail || 'Could not create field');
+                                        alert(err.response?.data?.detail || t("Could not create field"));
                                     }
                                 }}
                                 className="px-3 py-2 bg-slate-900 text-white rounded-lg text-sm"
-                            >
-                                Add
-                            </button>
+                            >{t("Add")}</button>
                         </div>
                         {newField.field_type === 'picklist' && (
                             <input
-                                placeholder="Options, comma separated"
+                                placeholder={t("Options, comma separated")}
                                 value={newField.options}
                                 onChange={(e) => setNewField({ ...newField, options: e.target.value })}
                                 className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-900"
                             />
                         )}
                         <ul className="divide-y divide-slate-100 dark:divide-slate-700 text-sm">
-                            {fieldDefs.length === 0 && <li className="py-2 text-slate-500">No custom fields yet.</li>}
+                            {fieldDefs.length === 0 && <li className="py-2 text-slate-500">{t("No custom fields yet.")}</li>}
                             {fieldDefs.map((f) => (
                                 <li key={f.id} className="py-2 flex justify-between gap-2">
                                     <span>{f.name} <span className="text-slate-400">({f.entity_type} · {f.field_key} · {f.field_type})</span></span>
@@ -638,15 +626,13 @@ export default function AdminSettingsPage() {
                 {activeTab !== 'fields' && (
                 <div className="flex items-center justify-between pt-5 mt-5 border-t border-slate-200 dark:border-slate-700">
                     <p className="text-xs text-slate-400">
-                        {saved ? 'Saved by Admin' : 'Changes will be applied system-wide'}
+                        {saved ? t("Saved by Admin") : t("Changes will be applied system-wide")}
                     </p>
                     <button
                         onClick={handleSave}
                         className="flex items-center gap-2 px-4 py-2 bg-slate-900 dark:bg-slate-700 text-white rounded-lg text-sm font-medium hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors"
                     >
-                        <Save size={16} />
-                        Save Changes
-                    </button>
+                        <Save size={16} />{t("Save Changes")}</button>
                 </div>
                 )}
             </div>

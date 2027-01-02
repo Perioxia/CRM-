@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loader2, TrendingUp } from 'lucide-react';
 import api from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
+import { useT } from '../../../contexts/LocaleContext';
 
 const MONTHS = [
   { value: 1, label: 'January' },
@@ -42,6 +43,7 @@ function parseError(err, fallback) {
 }
 
 export default function ForecastReportPage() {
+  const t = useT();
   const { user } = useAuth();
   const canEditQuota = ['admin', 'md', 'manager'].includes(user?.role);
 
@@ -83,7 +85,7 @@ export default function ForecastReportPage() {
     const raw = drafts[row.user_id];
     const amount = String(raw ?? '').trim();
     if (!amount || Number.isNaN(Number(amount)) || Number(amount) < 0) {
-      setError('Quota must be a number ≥ 0.');
+      setError(t("Quota must be a number ≥ 0."));
       return;
     }
     setSavingUserId(row.user_id);
@@ -117,8 +119,8 @@ export default function ForecastReportPage() {
             <TrendingUp size={20} className="text-violet-600 dark:text-violet-400" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-none">Forecast</h1>
-            <p className="text-[11px] text-slate-500 font-medium mt-0.5">Monthly quota vs closed-won and weighted pipeline (UTC)</p>
+            <h1 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-none">{t("Forecast")}</h1>
+            <p className="text-[11px] text-slate-500 font-medium mt-0.5">{t("Monthly quota vs closed-won and weighted pipeline (UTC)")}</p>
           </div>
         </div>
       </div>
@@ -127,15 +129,13 @@ export default function ForecastReportPage() {
         {error && (
           <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 flex items-center justify-between">
             <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-            <button type="button" onClick={loadReport} className="text-xs font-bold text-red-600 underline">Retry</button>
+            <button type="button" onClick={loadReport} className="text-xs font-bold text-red-600 underline">{t("Retry")}</button>
           </div>
         )}
 
         <section className="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700">
           <div className="flex flex-wrap gap-4">
-            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-              Year
-              <select
+            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t("Year")}<select
                 value={period.year}
                 onChange={(e) => setPeriod((p) => ({ ...p, year: Number(e.target.value) }))}
                 className="mt-1 block w-28 px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm"
@@ -145,15 +145,13 @@ export default function ForecastReportPage() {
                 ))}
               </select>
             </label>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-              Month
-              <select
+            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t("Month")}<select
                 value={period.month}
                 onChange={(e) => setPeriod((p) => ({ ...p, month: Number(e.target.value) }))}
                 className="mt-1 block w-40 px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm"
               >
                 {MONTHS.map((m) => (
-                  <option key={m.value} value={m.value}>{m.label}</option>
+                  <option key={m.value} value={m.value}>{t(m.label)}</option>
                 ))}
               </select>
             </label>
@@ -165,18 +163,18 @@ export default function ForecastReportPage() {
             <Loader2 className="animate-spin text-violet-500" />
           </div>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-slate-400 italic">No users in scope for this period.</p>
+          <p className="text-sm text-slate-400 italic">{t("No users in scope for this period.")}</p>
         ) : (
           <section className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="text-slate-500 text-[10px] font-black uppercase tracking-widest border-b border-slate-100 dark:border-slate-700">
-                  <th className="py-3 px-4">User</th>
-                  <th className="py-3 px-4">Quota</th>
-                  <th className="py-3 px-4">Closed won</th>
-                  <th className="py-3 px-4">Weighted pipeline</th>
-                  <th className="py-3 px-4">Closed %</th>
-                  <th className="py-3 px-4">Pipeline %</th>
+                  <th className="py-3 px-4">{t("User")}</th>
+                  <th className="py-3 px-4">{t("Quota")}</th>
+                  <th className="py-3 px-4">{t("Closed won")}</th>
+                  <th className="py-3 px-4">{t("Weighted pipeline")}</th>
+                  <th className="py-3 px-4">{t("Closed %")}</th>
+                  <th className="py-3 px-4">{t("Pipeline %")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">

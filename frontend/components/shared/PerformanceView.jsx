@@ -7,8 +7,10 @@ import {
     Calendar,
     Users
 } from 'lucide-react';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function PerformanceView({ data }) {
+  const t = useT();
     if (!data) return null;
 
     const { header, leadsMetrics, taskStatus, activity, footer } = data;
@@ -18,10 +20,10 @@ export default function PerformanceView({ data }) {
             <div className="page-header">
                 <div>
                     <h1 className="page-title">
-                        {header?.title || 'Performance'}
+                        {header?.title || t("Performance")}
                     </h1>
                     <p className="page-subtitle">
-                        {header?.subtitle || 'Metrics overview'}
+                        {header?.subtitle || t("Metrics overview")}
                     </p>
                 </div>
             </div>
@@ -56,14 +58,14 @@ export default function PerformanceView({ data }) {
                     <div className="panel p-4">
                         <h3 className="text-[13px] font-medium text-secondary mb-4 flex items-center gap-2">
                             <CheckCircle2 size={16} className="text-muted" />
-                            {taskStatus?.title || 'Task Completion Status'}
+                            {taskStatus?.title || t("Task Completion Status")}
                         </h3>
 
                         <div className="space-y-2">
                             <div className="flex items-center justify-between p-3 bg-surface-elevated rounded-lg border border-border">
                                 <div className="flex items-center gap-3">
                                     <div className="w-2 h-2 rounded-full bg-success" />
-                                    <span className="text-sm text-secondary">Completed</span>
+                                    <span className="text-sm text-secondary">{t("Completed")}</span>
                                 </div>
                                 <span className="text-sm font-semibold text-primary tabular-nums">{taskStatus?.completed}</span>
                             </div>
@@ -71,7 +73,7 @@ export default function PerformanceView({ data }) {
                             <div className="flex items-center justify-between p-3 bg-surface-elevated rounded-lg border border-border">
                                 <div className="flex items-center gap-3">
                                     <div className="w-2 h-2 rounded-full bg-accent" />
-                                    <span className="text-sm text-secondary">In Progress</span>
+                                    <span className="text-sm text-secondary">{t("In Progress")}</span>
                                 </div>
                                 <span className="text-sm font-semibold text-primary tabular-nums">{taskStatus?.inProgress}</span>
                             </div>
@@ -79,7 +81,7 @@ export default function PerformanceView({ data }) {
                             <div className="flex items-center justify-between p-3 bg-surface-elevated rounded-lg border border-border">
                                 <div className="flex items-center gap-3">
                                     <div className="w-2 h-2 rounded-full bg-error" />
-                                    <span className="text-sm text-secondary">Overdue</span>
+                                    <span className="text-sm text-secondary">{t("Overdue")}</span>
                                 </div>
                                 <span className="text-sm font-semibold text-error tabular-nums">{taskStatus?.overdue}</span>
                             </div>
@@ -89,13 +91,13 @@ export default function PerformanceView({ data }) {
                     <div className="panel p-4">
                         <h3 className="text-[13px] font-medium text-secondary mb-4 flex items-center gap-2">
                             <Calendar size={16} className="text-muted" />
-                            {activity?.title || 'Activity Breakdown'}
+                            {activity?.title || t("Activity Breakdown")}
                         </h3>
 
                         <div className="space-y-5">
                             <div>
                                 <p className="text-[11px] font-medium text-muted uppercase tracking-wide mb-2">
-                                    {activity?.section1?.title || 'Recent'}
+                                    {activity?.section1?.title || t("Recent")}
                                 </p>
                                 <div className="space-y-2 pl-3 border-l-2 border-border">
                                     {activity?.section1?.items.map((item, idx) => (
@@ -109,7 +111,7 @@ export default function PerformanceView({ data }) {
 
                             <div>
                                 <p className="text-[11px] font-medium text-muted uppercase tracking-wide mb-2">
-                                    {activity?.section2?.title || 'Historical'}
+                                    {activity?.section2?.title || t("Historical")}
                                 </p>
                                 <div className="space-y-2 pl-3 border-l-2 border-border">
                                     {activity?.section2?.items.map((item, idx) => (
@@ -125,7 +127,7 @@ export default function PerformanceView({ data }) {
                 </div>
 
                 <p className="text-center text-[12px] text-muted pt-2 border-t border-border">
-                    {footer?.text || 'Data reflects current snapshot'}
+                    {footer?.text || t("Data reflects current snapshot")}
                 </p>
             </div>
         </div>

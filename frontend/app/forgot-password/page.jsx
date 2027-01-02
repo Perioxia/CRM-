@@ -4,8 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function ForgotPasswordPage() {
+  const t = useT();
     const router = useRouter();
     const [step, setStep] = useState('email'); // 'email', 'otp', 'success'
     const [email, setEmail] = useState('');
@@ -26,7 +28,7 @@ export default function ForgotPasswordPage() {
             setMessage(res.data.message);
             setStep('otp');
         } catch (err) {
-            setError(err.response?.data?.detail || 'Failed to send reset code');
+            setError(err.response?.data?.detail || t("Failed to send reset code"));
         } finally {
             setLoading(false);
         }
@@ -37,11 +39,11 @@ export default function ForgotPasswordPage() {
         setError('');
 
         if (newPassword.length < 8) {
-            setError('Password must be at least 8 characters');
+            setError(t("Password must be at least 8 characters"));
             return;
         }
         if (newPassword !== confirmPassword) {
-            setError('Passwords do not match');
+            setError(t("Passwords do not match"));
             return;
         }
 
@@ -54,7 +56,7 @@ export default function ForgotPasswordPage() {
             });
             setStep('success');
         } catch (err) {
-            setError(err.response?.data?.detail || 'Failed to reset password');
+            setError(err.response?.data?.detail || t("Failed to reset password"));
         } finally {
             setLoading(false);
         }
@@ -70,14 +72,12 @@ export default function ForgotPasswordPage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                             </svg>
                         </div>
-                        <h2 className="text-xl font-bold text-primary mb-2">Password Reset!</h2>
-                        <p className="text-sm text-secondary mb-6">Your password has been updated. You can now log in.</p>
+                        <h2 className="text-xl font-bold text-primary mb-2">{t("Password Reset!")}</h2>
+                        <p className="text-sm text-secondary mb-6">{t("Your password has been updated. You can now log in.")}</p>
                         <Link
                             href="/login"
                             className="inline-block w-full py-3 px-4 bg-accent hover:opacity-90 text-page font-semibold rounded-lg text-center transition-all"
-                        >
-                            Go to Login
-                        </Link>
+                        >{t("Go to Login")}</Link>
                     </div>
                 </div>
             </div>
@@ -95,12 +95,12 @@ export default function ForgotPasswordPage() {
                             <span className="font-display text-[15px] font-semibold tracking-tight text-primary">Perioxia</span>
                         </Link>
                         <h2 className="page-title">
-                            {step === 'email' ? 'Forgot password' : 'Reset password'}
+                            {step === 'email' ? t("Forgot password") : t("Reset password")}
                         </h2>
                         <p className="page-subtitle">
                             {step === 'email'
-                                ? 'Enter your email and we’ll send a reset code.'
-                                : 'Enter the code and your new password.'}
+                                ? t("Enter your email and we’ll send a reset code.")
+                                : t("Enter the code and your new password.")}
                         </p>
                     </div>
 
@@ -125,9 +125,7 @@ export default function ForgotPasswordPage() {
                     {step === 'email' ? (
                         <form onSubmit={handleRequestCode} className="space-y-5">
                             <div>
-                                <label htmlFor="email" className="block text-sm font-semibold text-secondary mb-1.5">
-                                    Email address
-                                </label>
+                                <label htmlFor="email" className="block text-sm font-semibold text-secondary mb-1.5">{t("Email address")}</label>
                                 <input
                                     id="email"
                                     type="email"
@@ -143,15 +141,13 @@ export default function ForgotPasswordPage() {
                                 disabled={loading}
                                 className="w-full py-3 px-4 bg-accent hover:opacity-90 text-page font-semibold rounded-lg shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
                             >
-                                {loading ? 'Sending...' : 'Send Reset Code'}
+                                {loading ? t("Sending...") : t("Send Reset Code")}
                             </button>
                         </form>
                     ) : (
                         <form onSubmit={handleResetPassword} className="space-y-5">
                             <div>
-                                <label htmlFor="otp" className="block text-sm font-semibold text-secondary mb-1.5">
-                                    Reset Code
-                                </label>
+                                <label htmlFor="otp" className="block text-sm font-semibold text-secondary mb-1.5">{t("Reset Code")}</label>
                                 <input
                                     id="otp"
                                     type="text"
@@ -164,9 +160,7 @@ export default function ForgotPasswordPage() {
                                 />
                             </div>
                             <div>
-                                <label htmlFor="newPassword" className="block text-sm font-semibold text-secondary mb-1.5">
-                                    New Password
-                                </label>
+                                <label htmlFor="newPassword" className="block text-sm font-semibold text-secondary mb-1.5">{t("New Password")}</label>
                                 <div className="relative">
                                     <input
                                         id="newPassword"
@@ -174,7 +168,7 @@ export default function ForgotPasswordPage() {
                                         required
                                         minLength={8}
                                         className="w-full px-4 py-3 bg-surface border border-border rounded-lg text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/10 focus:border-accent transition-all shadow-sm"
-                                        placeholder="Min. 8 characters"
+                                        placeholder={t("Min. 8 characters")}
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
                                     />
@@ -183,21 +177,19 @@ export default function ForgotPasswordPage() {
                                         onClick={() => setShowPassword(!showPassword)}
                                         className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-accent hover:text-accent-hover transition-colors"
                                     >
-                                        {showPassword ? 'Hide' : 'Show'}
+                                        {showPassword ? t("Hide") : t("Show")}
                                     </button>
                                 </div>
                             </div>
                             <div>
-                                <label htmlFor="confirmPassword" className="block text-sm font-semibold text-secondary mb-1.5">
-                                    Confirm Password
-                                </label>
+                                <label htmlFor="confirmPassword" className="block text-sm font-semibold text-secondary mb-1.5">{t("Confirm Password")}</label>
                                 <input
                                     id="confirmPassword"
                                     type={showPassword ? 'text' : 'password'}
                                     required
                                     minLength={8}
                                     className="w-full px-4 py-3 bg-surface border border-border rounded-lg text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/10 focus:border-accent transition-all shadow-sm"
-                                    placeholder="Re-enter password"
+                                    placeholder={t("Re-enter password")}
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                 />
@@ -207,15 +199,13 @@ export default function ForgotPasswordPage() {
                                 disabled={loading}
                                 className="w-full py-3 px-4 bg-accent hover:opacity-90 text-page font-semibold rounded-lg shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
                             >
-                                {loading ? 'Resetting...' : 'Reset Password'}
+                                {loading ? t("Resetting...") : t("Reset Password")}
                             </button>
                         </form>
                     )}
 
                     <div className="mt-8 text-center text-sm">
-                        <Link href="/login" className="font-semibold text-accent hover:text-accent-hover hover:underline transition-colors">
-                            ← Back to Login
-                        </Link>
+                        <Link href="/login" className="font-semibold text-accent hover:text-accent-hover hover:underline transition-colors">{t("← Back to Login")}</Link>
                     </div>
 
                 </div>

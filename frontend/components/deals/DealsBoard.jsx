@@ -84,7 +84,7 @@ export default function DealsBoard() {
       if (!current) setLoading(false);
     } catch (err) {
       console.error('Failed to fetch pipelines', err);
-      setError('Unable to load deals. Please try again.');
+      setError(t("Unable to load deals. Please try again."));
       setLoading(false);
     }
   };
@@ -104,7 +104,7 @@ export default function DealsBoard() {
       setStages(Array.isArray(rawStages) ? rawStages : []);
     } catch (err) {
       console.error('Failed to fetch deals board', err);
-      setError('Unable to load deals. Please try again.');
+      setError(t("Unable to load deals. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -123,7 +123,7 @@ export default function DealsBoard() {
     if (amountStr === null) return;
     const amount = Number(amountStr);
     if (Number.isNaN(amount)) {
-      showToast('Amount must be a number', 'error');
+      showToast(t("Amount must be a number"), 'error');
       return;
     }
     setCreating(true);
@@ -131,11 +131,11 @@ export default function DealsBoard() {
       const payload = { title, amount };
       if (pipelineId != null) payload.pipeline_id = pipelineId;
       await api.post('/deals', payload);
-      showToast('Deal created', 'success');
+      showToast(t("Deal created"), 'success');
       await fetchBoard(pipelineId, view);
     } catch (err) {
       console.error('Failed to create deal', err);
-      showToast(err.response?.data?.detail || 'Failed to create deal', 'error');
+      showToast(err.response?.data?.detail || t("Failed to create deal"), 'error');
     } finally {
       setCreating(false);
     }
@@ -155,9 +155,9 @@ export default function DealsBoard() {
         filters,
       });
       setSavedFilters((prev) => [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name)));
-      showToast('View saved', 'success');
+      showToast(t("View saved"), 'success');
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Could not save view', 'error');
+      showToast(err.response?.data?.detail || t("Could not save view"), 'error');
     } finally {
       setSavingFilter(false);
     }
@@ -176,13 +176,13 @@ export default function DealsBoard() {
     if (!name) return;
     try {
       const res = await api.post('/deals/pipelines', { name });
-      showToast('Pipeline created', 'success');
+      showToast(t("Pipeline created"), 'success');
       const itemsRes = await api.get('/deals/pipelines');
       const items = itemsRes.data.items || [];
       setPipelines(items);
       setPipelineId(res.data.id);
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Failed to create pipeline', 'error');
+      showToast(err.response?.data?.detail || t("Failed to create pipeline"), 'error');
     }
   };
 
@@ -258,7 +258,7 @@ export default function DealsBoard() {
       <div className="flex items-center justify-center h-[calc(100vh-56px)] bg-page">
         <div className="flex flex-col items-center gap-3">
           <div className="text-[13px] text-error font-bold uppercase tracking-widest">{error}</div>
-          <button onClick={() => (pipelineId != null ? fetchBoard(pipelineId, view) : fetchPipelines())} className="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md text-[11px] font-black uppercase tracking-tight">Retry</button>
+          <button onClick={() => (pipelineId != null ? fetchBoard(pipelineId, view) : fetchPipelines())} className="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md text-[11px] font-black uppercase tracking-tight">{t("Retry")}</button>
         </div>
       </div>
     );
@@ -271,11 +271,11 @@ export default function DealsBoard() {
           <div>
                             <h1 className="page-title">{t('Deals')}</h1>
             <p className="page-subtitle">
-              {selected?.name || board?.pipeline_name || 'Opportunities by stage'}
+              {selected?.name || board?.pipeline_name || t("Opportunities by stage")}
             </p>
           </div>
           <div className="flex items-center gap-3 flex-wrap justify-end">
-            <div className="flex rounded-md border border-border overflow-hidden" role="group" aria-label="Deal view">
+            <div className="flex rounded-md border border-border overflow-hidden" role="group" aria-label={t("Deal view")}>
               {[
                 { id: '', label: 'All' },
                 { id: 'due_today', label: 'Due today' },
@@ -294,7 +294,7 @@ export default function DealsBoard() {
               ))}
             </div>
             <label className="flex items-center gap-2">
-              <span className="sr-only">Saved views</span>
+              <span className="sr-only">{t("Saved views")}</span>
               <select
                 value=""
                 onChange={(e) => {
@@ -318,7 +318,7 @@ export default function DealsBoard() {
               {t('Save view')}
             </button>
             <label className="flex items-center gap-2">
-              <span className="sr-only">Pipeline</span>
+              <span className="sr-only">{t("Pipeline")}</span>
               <select
                 value={pipelineId ?? ''}
                 onChange={(e) => setPipelineId(Number(e.target.value))}
@@ -412,8 +412,8 @@ export default function DealsBoard() {
                   <span className="text-[10px] font-bold text-muted bg-surface px-1.5 py-0.5 rounded border border-border">{stage.deals?.length || 0}</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[10px] font-bold text-muted uppercase tracking-wide">
-                  <span>Total {formatMoney(stage.stage_total)}</span>
-                  <span>Wtd {formatMoney(stage.weighted_value)}</span>
+                  <span>{t("Total")}{' '}{formatMoney(stage.stage_total)}</span>
+                  <span>{t("Wtd")}{' '}{formatMoney(stage.weighted_value)}</span>
                 </div>
                 {stage.required_fields?.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">
@@ -429,7 +429,7 @@ export default function DealsBoard() {
                 )}
                 {canConfigure && selected?.blueprint_enabled && (
                   <label className="mt-2 block">
-                    <span className="text-[9px] font-bold text-muted uppercase tracking-wide">Required to leave</span>
+                    <span className="text-[9px] font-bold text-muted uppercase tracking-wide">{t("Required to leave")}</span>
                     <select
                       multiple
                       value={stage.required_fields || []}
@@ -449,13 +449,13 @@ export default function DealsBoard() {
               </div>
               <div className="p-2 space-y-2 flex-1 min-h-[80px]">
                 {(stage.deals || []).length === 0 ? (
-                  <p className="text-[11px] text-muted italic text-center py-4">No deals in this stage</p>
+                  <p className="text-[11px] text-muted italic text-center py-4">{t("No deals in this stage")}</p>
                 ) : (
                   stage.deals.map((deal) => (
                     <div key={deal.id} className="bg-surface-elevated/40 border border-border rounded-md p-3 hover:border-accent/40 transition-colors">
                       <Link href={`${basePath}/${deal.id}`} className="block">
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-[12px] font-bold text-primary truncate">{deal.title}</p>
+                          <p className="text-[12px] font-bold text-primary truncate">{t(deal.title)}</p>
                           {deal.missing_next_activity && (
                             <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded">
                               {t('No next step')}

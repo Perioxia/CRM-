@@ -27,8 +27,10 @@ import {
 } from 'lucide-react';
 import KPICard from '../../../components/shared/KPICard';
 import OnboardingChecklist from '../../../components/onboarding/OnboardingChecklist';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function Dashboard() {
+  const t = useT();
   const [metrics, setMetrics] = useState({
     totalLeads: 0,
     closedLeads: 0,
@@ -64,7 +66,7 @@ export default function Dashboard() {
       setPriorityTasks(data.priority_tasks);
     } catch (error) {
       console.error('Dashboard fetch failed:', error);
-      setError('Unable to load sales dashboard. Please try again.');
+      setError(t("Unable to load sales dashboard. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -73,7 +75,7 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-56px)] bg-page">
-        <div className="text-[13px] text-muted animate-pulse">Loading dashboard…</div>
+        <div className="text-[13px] text-muted animate-pulse">{t("Loading dashboard…")}</div>
       </div>
     );
   }
@@ -86,9 +88,7 @@ export default function Dashboard() {
                     <button
                         onClick={fetchDashboardData}
                         className="btn btn-primary"
-                    >
-            Retry
-          </button>
+                    >{t("Retry")}</button>
         </div>
       </div>
     );
@@ -98,17 +98,13 @@ export default function Dashboard() {
         <div className="min-h-[calc(100vh-56px)] bg-page pb-8">
             <div className="page-header">
                 <div>
-                    <h1 className="page-title">Sales</h1>
-                    <p className="page-subtitle">What needs attention today</p>
+                    <h1 className="page-title">{t("Sales")}</h1>
+                    <p className="page-subtitle">{t("What needs attention today")}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Link href="/sales/leads" className="btn btn-secondary">
-                        View leads
-                    </Link>
+                    <Link href="/sales/leads" className="btn btn-secondary">{t("View leads")}</Link>
                     <Link href="/sales/leads?action=new" className="btn btn-primary">
-                        <Plus size={14} strokeWidth={2.25} />
-                        New lead
-                    </Link>
+                        <Plus size={14} strokeWidth={2.25} />{t("New lead")}</Link>
                 </div>
             </div>
 
@@ -117,25 +113,25 @@ export default function Dashboard() {
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <KPICard
-                        label="Total leads"
+                        label={t("Total leads")}
                         subValue="Active pipeline"
                         value={metrics.totalLeads}
                         icon={Users}
                     />
                     <KPICard
-                        label="Closed"
+                        label={t("Closed")}
                         subValue="Converted"
                         value={metrics.closedLeads}
                         icon={CheckCircle}
                     />
                     <KPICard
-                        label="Win rate"
+                        label={t("Win rate")}
                         subValue="Closed / total"
                         value={`${metrics.conversionRate}%`}
                         icon={Percent}
                     />
                     <KPICard
-                        label="Revenue"
+                        label={t("Revenue")}
                         subValue="Invoiced"
                         value={`₹${(metrics.totalRevenue / 1000).toFixed(1)}k`}
                     />
@@ -144,7 +140,7 @@ export default function Dashboard() {
                 {metrics.totalRevenue > 0 && (
                     <div className="panel p-4">
                         <div className="flex items-center justify-between mb-3">
-                            <h3 className="text-[13px] font-medium text-secondary">Revenue</h3>
+                            <h3 className="text-[13px] font-medium text-secondary">{t("Revenue")}</h3>
                             <span className="font-mono text-[13px] font-medium text-primary tabular-nums">₹{metrics.totalRevenue.toLocaleString()}</span>
                         </div>
                         <div className="flex h-1.5 rounded-full overflow-hidden bg-surface-elevated">
@@ -160,11 +156,11 @@ export default function Dashboard() {
                         <div className="flex items-center gap-4 mt-2.5">
                             <div className="flex items-center gap-1.5">
                                 <div className="w-1.5 h-1.5 rounded-full bg-success" />
-                                <span className="text-[12px] text-secondary">Paid ₹{metrics.paidRevenue.toLocaleString()}</span>
+                                <span className="text-[12px] text-secondary">{t("Paid ₹")}{metrics.paidRevenue.toLocaleString()}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                                 <div className="w-1.5 h-1.5 rounded-full bg-warning" />
-                                <span className="text-[12px] text-secondary">Outstanding ₹{metrics.outstandingRevenue.toLocaleString()}</span>
+                                <span className="text-[12px] text-secondary">{t("Outstanding ₹")}{metrics.outstandingRevenue.toLocaleString()}</span>
                             </div>
                         </div>
                     </div>
@@ -174,7 +170,7 @@ export default function Dashboard() {
                     <div className="panel-head">
                         <div className="flex items-center gap-2">
                             <ShieldAlert className="text-error" size={15} strokeWidth={2} />
-                            <h2 className="text-[13px] font-semibold text-primary">Needs attention</h2>
+                            <h2 className="text-[13px] font-semibold text-primary">{t("Needs attention")}</h2>
                         </div>
                         <span className="text-[12px] text-muted tabular-nums">
                             {priorityTasks.length}
@@ -185,8 +181,8 @@ export default function Dashboard() {
                         {priorityTasks.length === 0 ? (
                             <div className="p-10 text-center">
                                 <CheckCircle className="text-success mx-auto mb-2" size={20} />
-                                <h3 className="text-primary font-medium text-sm">You're caught up</h3>
-                                <p className="text-muted text-[13px] mt-1">No overdue or due-today tasks.</p>
+                                <h3 className="text-primary font-medium text-sm">{t("You're caught up")}</h3>
+                                <p className="text-muted text-[13px] mt-1">{t("No overdue or due-today tasks.")}</p>
                             </div>
                         ) : (
                             priorityTasks.map((task) => (
@@ -197,7 +193,7 @@ export default function Dashboard() {
                                 >
                                     <div className="flex-1 min-w-0 pr-6">
                                         <span className={`inline-block mb-1 badge ${task.statusReason === 'OVERDUE' ? 'badge-error' : 'badge-warning'}`}>
-                                            {task.statusReason === 'OVERDUE' ? 'Overdue' : task.statusReason}
+                                            {task.statusReason === 'OVERDUE' ? t("Overdue") : task.statusReason}
                                         </span>
                                         <h3 className="text-[13px] font-medium text-primary truncate">
                                             {task.title}
@@ -205,7 +201,7 @@ export default function Dashboard() {
                                     </div>
                                     <div className="flex items-center gap-4 shrink-0">
                                         <div className="text-right">
-                                            <p className="text-[11px] text-muted mb-0.5">Due</p>
+                                            <p className="text-[11px] text-muted mb-0.5">{t("Due")}</p>
                                             <div className="flex items-center justify-end gap-1.5 text-[13px] text-secondary tabular-nums">
                                                 <Clock size={12} className="text-muted" />
                                                 {task.dueDate}
@@ -219,8 +215,7 @@ export default function Dashboard() {
                     </div>
 
                     <div className="border-t border-border px-4 py-2.5">
-                        <Link href="/sales/tasks" className="text-[13px] font-medium text-muted hover:text-accent inline-flex items-center gap-1.5">
-                            All tasks <ArrowRight size={12} />
+                        <Link href="/sales/tasks" className="text-[13px] font-medium text-muted hover:text-accent inline-flex items-center gap-1.5">{t("All tasks")}{' '}<ArrowRight size={12} />
                         </Link>
                     </div>
                 </div>

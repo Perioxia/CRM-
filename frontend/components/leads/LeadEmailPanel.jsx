@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { Mail } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function LeadEmailPanel({ leadId, leadEmail, clientId, dealId, contactEmail, hideHistory, onChanged }) {
+  const t = useT();
   const toAddress = contactEmail || leadEmail;
   const [items, setItems] = useState([]);
   const [subject, setSubject] = useState('');
@@ -56,7 +58,7 @@ export default function LeadEmailPanel({ leadId, leadEmail, clientId, dealId, co
       await load();
       if (onChanged) onChanged();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not send email');
+      setError(err.response?.data?.detail || t("Could not send email"));
     } finally {
       setSending(false);
     }
@@ -66,24 +68,21 @@ export default function LeadEmailPanel({ leadId, leadEmail, clientId, dealId, co
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5">
-      <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-4">Email</h2>
+      <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-4">{t("Email")}</h2>
       {mailbox && !mailbox.connected && (
-        <p className="text-xs text-slate-500 mb-3">
-          Sending via company SMTP.{' '}
-          <Link href="/settings/email" className="underline">Connect Gmail or Outlook</Link>
-          {' '}to send from your mailbox and log replies.
-        </p>
+        <p className="text-xs text-slate-500 mb-3">{t("Sending via company SMTP.")}{' '}
+          <Link href="/settings/email" className="underline">{t("Connect Gmail or Outlook")}</Link>
+          {' '}{t("to send from your mailbox and log replies.")}</p>
       )}
       {mailbox?.connected && (
-        <p className="text-xs text-slate-500 mb-3">Sending from {mailbox.email}</p>
+        <p className="text-xs text-slate-500 mb-3">{t("Sending from")}{' '}{mailbox.email}</p>
       )}
       <form onSubmit={handleSend} className="space-y-2 mb-4">
-        <p className="text-xs text-slate-500">
-          To: {toAddress || 'enter an address'}
+        <p className="text-xs text-slate-500">{t("To:")}{' '}{toAddress || t("enter an address")}
         </p>
         {!toAddress && (
           <label className="block">
-            <span className="sr-only">To</span>
+            <span className="sr-only">{t("To")}</span>
             <input
               type="email"
               required
@@ -95,25 +94,25 @@ export default function LeadEmailPanel({ leadId, leadEmail, clientId, dealId, co
           </label>
         )}
         <label className="block">
-          <span className="sr-only">Subject</span>
+          <span className="sr-only">{t("Subject")}</span>
           <input
             type="text"
             required
             maxLength={200}
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="Subject"
+            placeholder={t("Subject")}
             className="w-full px-2 py-1.5 border border-slate-200 dark:border-slate-600 rounded text-sm bg-white dark:bg-slate-900"
           />
         </label>
         <label className="block">
-          <span className="sr-only">Message</span>
+          <span className="sr-only">{t("Message")}</span>
           <textarea
             required
             rows={4}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Message"
+            placeholder={t("Message")}
             className="w-full px-2 py-1.5 border border-slate-200 dark:border-slate-600 rounded text-sm bg-white dark:bg-slate-900"
           />
         </label>
@@ -124,7 +123,7 @@ export default function LeadEmailPanel({ leadId, leadEmail, clientId, dealId, co
           className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-900 text-white text-xs rounded-lg disabled:opacity-50"
         >
           <Mail size={12} />
-          {sending ? 'Sending…' : 'Send email'}
+          {sending ? t("Sending…") : t("Send email")}
         </button>
       </form>
       {!hideHistory && <div className="space-y-3">
@@ -155,7 +154,7 @@ export default function LeadEmailPanel({ leadId, leadEmail, clientId, dealId, co
           </div>
         ))}
         {items.length === 0 && (
-          <p className="text-xs text-slate-400 text-center py-2">No emails logged yet.</p>
+          <p className="text-xs text-slate-400 text-center py-2">{t("No emails logged yet.")}</p>
         )}
       </div>}
     </div>

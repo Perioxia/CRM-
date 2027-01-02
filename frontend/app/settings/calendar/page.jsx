@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Calendar, Unplug } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 function errorCopy(code) {
   if (code === 'denied') return 'Calendar connection was cancelled or denied.';
@@ -18,6 +19,7 @@ function isAdminOrMd(role) {
 }
 
 function CalendarSettingsInner() {
+  const t = useT();
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -48,7 +50,7 @@ function CalendarSettingsInner() {
       setHostId(bookRes.data?.host_user_id ? String(bookRes.data.host_user_id) : '');
       setHosts(usersRes.data?.items || []);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not load calendar status.');
+      setError(err.response?.data?.detail || t("Could not load calendar status."));
     } finally {
       setLoading(false);
     }
@@ -60,7 +62,7 @@ function CalendarSettingsInner() {
 
   useEffect(() => {
     if (searchParams.get('calendar') === 'success') {
-      setNotice('Calendar connected. New meetings will appear on this calendar.');
+      setNotice(t("Calendar connected. New meetings will appear on this calendar."));
     }
     const err = searchParams.get('calendar_error');
     if (err) setError(errorCopy(err));
@@ -75,10 +77,10 @@ function CalendarSettingsInner() {
     setError('');
     try {
       await api.delete('/calendar');
-      setNotice('Calendar disconnected.');
+      setNotice(t("Calendar disconnected."));
       await load();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not disconnect.');
+      setError(err.response?.data?.detail || t("Could not disconnect."));
     } finally {
       setBusy(false);
     }
@@ -96,9 +98,9 @@ function CalendarSettingsInner() {
       setBooking(res.data);
       setSlug(res.data?.slug || '');
       setHostId(res.data?.host_user_id ? String(res.data.host_user_id) : '');
-      setNotice(res.data?.is_live ? 'Booking page is live.' : 'Booking page is not live.');
+      setNotice(res.data?.is_live ? t("Booking page is live.") : t("Booking page is not live."));
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not save booking link.');
+      setError(err.response?.data?.detail || t("Could not save booking link."));
     } finally {
       setSaving(false);
     }
@@ -113,7 +115,7 @@ function CalendarSettingsInner() {
       const updated = res.data?.updated ?? 0;
       setNotice(`Pulled events: ${created} created, ${updated} updated.`);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not pull calendar events.');
+      setError(err.response?.data?.detail || t("Could not pull calendar events."));
     } finally {
       setPulling(false);
     }
@@ -128,13 +130,11 @@ function CalendarSettingsInner() {
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-4xl mx-auto">
           <p className="text-xs text-slate-400 mb-1">
-            <Link href="/settings" className="hover:underline">Settings</Link>
+            <Link href="/settings" className="hover:underline">{t("Settings")}</Link>
             {' / Calendar'}
           </p>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Calendar</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Push CRM meetings to Google Calendar or Outlook. CRM stays the source of truth.
-          </p>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("Calendar")}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("Push CRM meetings to Google Calendar or Outlook. CRM stays the source of truth.")}</p>
         </div>
       </div>
 
@@ -143,18 +143,17 @@ function CalendarSettingsInner() {
         {notice && <p className="text-sm text-emerald-700 dark:text-emerald-400">{notice}</p>}
 
         {loading ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="text-sm text-slate-500">{t("Loading…")}</p>
         ) : (
           <>
             <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-4">
               {status?.connected ? (
                 <>
-                  <p className="text-sm text-slate-800 dark:text-slate-100">
-                    Connected as <span className="font-semibold">{status.email}</span>
+                  <p className="text-sm text-slate-800 dark:text-slate-100">{t("Connected as")}{' '}<span className="font-semibold">{status.email}</span>
                     {status.provider ? ` (${status.provider})` : ''}
                   </p>
                   {status.status === 'error' && (
-                    <p className="text-xs text-red-600">Calendar reported an error. Reconnect and try again.</p>
+                    <p className="text-xs text-red-600">{t("Calendar reported an error. Reconnect and try again.")}</p>
                   )}
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -162,25 +161,19 @@ function CalendarSettingsInner() {
                       onClick={pullEvents}
                       disabled={pulling || status.status !== 'active'}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-900 text-white disabled:opacity-50"
-                    >
-                      Pull events from calendar
-                    </button>
+                    >{t("Pull events from calendar")}</button>
                     <button
                       type="button"
                       onClick={disconnect}
                       disabled={busy}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 disabled:opacity-50"
                     >
-                      <Unplug size={12} />
-                      Disconnect
-                    </button>
+                      <Unplug size={12} />{t("Disconnect")}</button>
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">
-                    No calendar connected{user?.email ? ` for ${user.email}` : ''}. Meetings still save in the CRM.
-                  </p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">{t("No calendar connected")}{user?.email ? ` for ${user.email}` : ''}{t(". Meetings still save in the CRM.")}</p>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -188,54 +181,43 @@ function CalendarSettingsInner() {
                       disabled={!status?.providers?.google}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-900 text-white disabled:opacity-50"
                     >
-                      <Calendar size={12} />
-                      Connect Google Calendar
-                    </button>
+                      <Calendar size={12} />{t("Connect Google Calendar")}</button>
                     <button
                       type="button"
                       onClick={() => connect('microsoft')}
                       disabled={!status?.providers?.microsoft}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-600 disabled:opacity-50"
-                    >
-                      Connect Outlook calendar
-                    </button>
+                    >{t("Connect Outlook calendar")}</button>
                   </div>
                   {!status?.providers?.google && !status?.providers?.microsoft && (
-                    <p className="text-xs text-slate-400">
-                      Calendar OAuth is not configured. Add Google/Microsoft client credentials and calendar callback URLs.
-                    </p>
+                    <p className="text-xs text-slate-400">{t("Calendar OAuth is not configured. Add Google/Microsoft client credentials and calendar callback URLs.")}</p>
                   )}
                 </>
               )}
             </div>
 
             <div className="p-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-4">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Booking page</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{t("Booking page")}</h2>
               {booking?.is_live && publicUrl && (
-                <p className="text-xs text-slate-500">
-                  Public link:{' '}
+                <p className="text-xs text-slate-500">{t("Public link:")}{' '}
                   <a href={booking.public_path} className="underline break-all">{publicUrl}</a>
                 </p>
               )}
               {canEditBooking ? (
                 <form onSubmit={saveBooking} className="space-y-3">
-                  <label className="block text-xs text-slate-500">
-                    Slug
-                    <input
+                  <label className="block text-xs text-slate-500">{t("Slug")}<input
                       value={slug}
                       onChange={(e) => setSlug(e.target.value)}
                       placeholder="site-visits"
                       className="mt-1 w-full text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-transparent px-2 py-1.5"
                     />
                   </label>
-                  <label className="block text-xs text-slate-500">
-                    Host
-                    <select
+                  <label className="block text-xs text-slate-500">{t("Host")}<select
                       value={hostId}
                       onChange={(e) => setHostId(e.target.value)}
                       className="mt-1 w-full text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-transparent px-2 py-1.5"
                     >
-                      <option value="">Select a host</option>
+                      <option value="">{t("Select a host")}</option>
                       {hosts.map((h) => (
                         <option key={h.id} value={h.id}>{h.full_name}</option>
                       ))}
@@ -245,15 +227,13 @@ function CalendarSettingsInner() {
                     type="submit"
                     disabled={saving}
                     className="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-900 text-white disabled:opacity-50"
-                  >
-                    Save booking link
-                  </button>
+                  >{t("Save booking link")}</button>
                 </form>
               ) : (
                 <p className="text-sm text-slate-500">
                   {booking?.is_live
                     ? `Live as /book/${booking.slug} with ${booking.host_name}.`
-                    : 'No booking page is live. Ask an admin to set a slug and host.'}
+                    : t("No booking page is live. Ask an admin to set a slug and host.")}
                 </p>
               )}
             </div>
@@ -265,8 +245,9 @@ function CalendarSettingsInner() {
 }
 
 export default function CalendarSettingsPage() {
+  const t = useT();
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-slate-500">Loading…</div>}>
+    <Suspense fallback={<div className="p-8 text-sm text-slate-500">{t("Loading…")}</div>}>
       <CalendarSettingsInner />
     </Suspense>
   );

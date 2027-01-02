@@ -1,17 +1,17 @@
 'use client';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useT } from '../../contexts/LocaleContext';
 
 const compact = (v) => new Intl.NumberFormat('en-IN', { notation: 'compact' }).format(v);
 
 export default function MomentumChart({ data }) {
+  const t = useT();
     if (!data || !Array.isArray(data) || data.length === 0) {
         return (
             <div
                 style={{ width: '100%', height: '220px' }}
                 className="flex items-center justify-center text-[10px] text-muted uppercase font-bold bg-surface-elevated/5 rounded"
-            >
-                No Data Available
-            </div>
+            >{t("No Data Available")}</div>
         );
     }
 

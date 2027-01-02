@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { X, Loader2, Calendar, User as UserIcon } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function TaskModal({ isOpen, onClose, onRefresh, currentLeadId = null, currentClientId = null }) {
+  const t = useT();
     const { user } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -88,7 +90,7 @@ export default function TaskModal({ isOpen, onClose, onRefresh, currentLeadId = 
             });
         } catch (err) {
             console.error("Create task failed", err);
-            setError(err.response?.data?.detail || "Failed to create task.");
+            setError(err.response?.data?.detail || t("Failed to create task."));
         } finally {
             setLoading(false);
         }
@@ -100,7 +102,7 @@ export default function TaskModal({ isOpen, onClose, onRefresh, currentLeadId = 
 
             <div className="relative bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden animate-in fade-in zoom-in duration-200">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700">
-                    <h2 className="text-lg font-bold text-slate-800 dark:text-white">Create New Task</h2>
+                    <h2 className="text-lg font-bold text-slate-800 dark:text-white">{t("Create New Task")}</h2>
                     <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full transition-colors">
                         <X size={20} />
                     </button>
@@ -114,7 +116,7 @@ export default function TaskModal({ isOpen, onClose, onRefresh, currentLeadId = 
                     )}
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Task Title *</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{t("Task Title *")}</label>
                         <input
                             required
                             type="text"
@@ -122,13 +124,13 @@ export default function TaskModal({ isOpen, onClose, onRefresh, currentLeadId = 
                             value={formData.title}
                             onChange={handleChange}
                             className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                            placeholder="e.g. Follow up on proposal"
+                            placeholder={t("e.g. Follow up on proposal")}
                         />
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Due Date</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{t("Due Date")}</label>
                             <div className="relative">
                                 <input
                                     type="date"
@@ -141,23 +143,23 @@ export default function TaskModal({ isOpen, onClose, onRefresh, currentLeadId = 
                             </div>
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Priority</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{t("Priority")}</label>
                             <select
                                 name="priority"
                                 value={formData.priority}
                                 onChange={handleChange}
                                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                             >
-                                <option value="low">Low</option>
-                                <option value="medium">Medium</option>
-                                <option value="high">High</option>
+                                <option value="low">{t("Low")}</option>
+                                <option value="medium">{t("Medium")}</option>
+                                <option value="high">{t("High")}</option>
                             </select>
                         </div>
                     </div>
 
                     {!String(user?.role || '').toLowerCase().includes('sales') && (
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Assign To (Optional)</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{t("Assign To (Optional)")}</label>
                             <div className="relative">
                                 <select
                                     name="assigned_to"
@@ -165,26 +167,26 @@ export default function TaskModal({ isOpen, onClose, onRefresh, currentLeadId = 
                                     onChange={handleChange}
                                     className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                                 >
-                                    <option value="">Self</option>
+                                    <option value="">{t("Self")}</option>
                                     {users.map(u => (
                                         <option key={u.id} value={u.id}>{u.full_name}</option>
                                     ))}
                                 </select>
                                 <UserIcon size={14} className="absolute left-3 top-3 text-slate-400" />
                             </div>
-                            <p className="text-[10px] text-slate-400 italic">Leave empty to assign to yourself.</p>
+                            <p className="text-[10px] text-slate-400 italic">{t("Leave empty to assign to yourself.")}</p>
                         </div>
                     )}
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Description</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{t("Description")}</label>
                         <textarea
                             name="description"
                             value={formData.description}
                             onChange={handleChange}
                             rows={2}
                             className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none"
-                            placeholder="Add details..."
+                            placeholder={t("Add details...")}
                         ></textarea>
                     </div>
 
@@ -193,15 +195,13 @@ export default function TaskModal({ isOpen, onClose, onRefresh, currentLeadId = 
                             type="button"
                             onClick={onClose}
                             className="flex-1 px-4 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-all"
-                        >
-                            Cancel
-                        </button>
+                        >{t("Cancel")}</button>
                         <button
                             type="submit"
                             disabled={loading}
                             className="flex-[2] px-4 py-2.5 bg-slate-800 dark:bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-slate-900 dark:hover:bg-blue-700 shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                         >
-                            {loading ? <Loader2 size={18} className="animate-spin" /> : "Create Task"}
+                            {loading ? <Loader2 size={18} className="animate-spin" /> : t("Create Task")}
                         </button>
                     </div>
                 </form>

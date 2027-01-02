@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { X, Loader2 } from 'lucide-react';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function LeadModal({ isOpen, onClose, onRefresh, onCreated }) {
+  const tr = useT();
     const pathname = usePathname();
     const isManager = pathname?.startsWith('/manager') || pathname?.startsWith('/md');
 
@@ -97,7 +99,7 @@ export default function LeadModal({ isOpen, onClose, onRefresh, onCreated }) {
             });
         } catch (err) {
             console.error("Create lead failed", err);
-            setError(err.response?.data?.detail || "Failed to create lead. Please try again.");
+            setError(err.response?.data?.detail || tr("Failed to create lead. Please try again."));
         } finally {
             setLoading(false);
         }
@@ -114,7 +116,7 @@ export default function LeadModal({ isOpen, onClose, onRefresh, onCreated }) {
             {/* Modal Content */}
             <div className="relative bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden animate-in fade-in zoom-in duration-200">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700">
-                    <h2 className="text-lg font-bold text-slate-800 dark:text-white">Add New Lead</h2>
+                    <h2 className="text-lg font-bold text-slate-800 dark:text-white">{tr("Add New Lead")}</h2>
                     <button
                         onClick={onClose}
                         className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full transition-colors"
@@ -132,7 +134,7 @@ export default function LeadModal({ isOpen, onClose, onRefresh, onCreated }) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Full Name *</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{tr("Full Name *")}</label>
                             <input
                                 required
                                 type="text"
@@ -140,25 +142,25 @@ export default function LeadModal({ isOpen, onClose, onRefresh, onCreated }) {
                                 value={formData.name}
                                 onChange={handleChange}
                                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                                placeholder="e.g. John Doe"
+                                placeholder={tr("e.g. John Doe")}
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Company</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{tr("Company")}</label>
                             <input
                                 type="text"
                                 name="company"
                                 value={formData.company}
                                 onChange={handleChange}
                                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                                placeholder="e.g. Acme Corp"
+                                placeholder={tr("e.g. Acme Corp")}
                             />
                         </div>
                     </div>
 
                     {teams.length > 0 && (
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Team *</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{tr("Team *")}</label>
                             <select
                                 required
                                 name="team_id"
@@ -177,27 +179,27 @@ export default function LeadModal({ isOpen, onClose, onRefresh, onCreated }) {
 
                     {isManager && (
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Assign To</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{tr("Assign To")}</label>
                             <select
                                 name="assigned_to_id"
                                 value={formData.assigned_to_id}
                                 onChange={handleChange}
                                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                             >
-                                <option value="">Open to Anyone</option>
+                                <option value="">{tr("Open to Anyone")}</option>
                                 {teamMembers.map((m) => (
                                     <option key={m.id} value={String(m.id)}>
                                         {m.full_name} ({m.email})
                                     </option>
                                 ))}
                             </select>
-                            <p className="text-[10px] text-slate-400">&ldquo;Open to Anyone&rdquo; lets any sales exec in the team claim this lead.</p>
+                            <p className="text-[10px] text-slate-400">{tr("“Open to Anyone” lets any sales exec in the team claim this lead.")}</p>
                         </div>
                     )}
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Email Address</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{tr("Email Address")}</label>
                             <input
                                 type="email"
                                 name="email"
@@ -208,7 +210,7 @@ export default function LeadModal({ isOpen, onClose, onRefresh, onCreated }) {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Phone Number</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{tr("Phone Number")}</label>
                             <input
                                 type="tel"
                                 name="phone"
@@ -222,43 +224,43 @@ export default function LeadModal({ isOpen, onClose, onRefresh, onCreated }) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Lead Source</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{tr("Lead Source")}</label>
                             <select
                                 name="source"
                                 value={formData.source}
                                 onChange={handleChange}
                                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                             >
-                                <option value="">Select Source</option>
-                                <option value="Website">Website</option>
-                                <option value="Referral">Referral</option>
-                                <option value="Cold Call">Cold Call</option>
+                                <option value="">{tr("Select Source")}</option>
+                                <option value="Website">{tr("Website")}</option>
+                                <option value="Referral">{tr("Referral")}</option>
+                                <option value="Cold Call">{tr("Cold Call")}</option>
                                 <option value="LinkedIn">LinkedIn</option>
-                                <option value="Other">Other</option>
+                                <option value="Other">{tr("Other")}</option>
                             </select>
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Service Interested In</label>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{tr("Service Interested In")}</label>
                             <input
                                 type="text"
                                 name="service_type"
                                 value={formData.service_type}
                                 onChange={handleChange}
                                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                                placeholder="e.g. Cloud Migration"
+                                placeholder={tr("e.g. Cloud Migration")}
                             />
                         </div>
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Initial Note</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{tr("Initial Note")}</label>
                         <textarea
                             name="notes"
                             value={formData.notes}
                             onChange={handleChange}
                             rows={3}
                             className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none"
-                            placeholder="Any additional context..."
+                            placeholder={tr("Any additional context...")}
                         ></textarea>
                     </div>
 
@@ -267,15 +269,13 @@ export default function LeadModal({ isOpen, onClose, onRefresh, onCreated }) {
                             type="button"
                             onClick={onClose}
                             className="flex-1 px-4 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-all"
-                        >
-                            Cancel
-                        </button>
+                        >{tr("Cancel")}</button>
                         <button
                             type="submit"
                             disabled={loading}
                             className="flex-[2] px-4 py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                         >
-                            {loading ? <Loader2 size={18} className="animate-spin" /> : "Create Lead"}
+                            {loading ? <Loader2 size={18} className="animate-spin" /> : tr("Create Lead")}
                         </button>
                     </div>
                 </form>

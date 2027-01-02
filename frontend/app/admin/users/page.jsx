@@ -13,8 +13,10 @@ import {
     Clock,
     X
 } from 'lucide-react';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function AdminUsersPage() {
+  const tr = useT();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [users, setUsers] = useState([]);
@@ -61,7 +63,7 @@ export default function AdminUsersPage() {
             setTeams(teamsRes.data.teams || []);
         } catch (err) {
             console.error('Failed to fetch users:', err);
-            setError('Failed to load users');
+            setError(tr("Failed to load users"));
         } finally {
             setLoading(false);
         }
@@ -119,7 +121,7 @@ export default function AdminUsersPage() {
             setInviteTeam('');
             setInviteManager('');
             fetchUsers();
-            alert('Invite sent successfully!');
+            alert(tr("Invite sent successfully!"));
         } catch (err) {
             console.error('Failed to create invite:', err);
             const detail = err.response?.data?.detail;
@@ -158,16 +160,14 @@ export default function AdminUsersPage() {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Users</h1>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Invite and manage system users</p>
+                    <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{tr("Users")}</h1>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{tr("Invite and manage system users")}</p>
                 </div>
                 <button
                     onClick={() => setShowInviteModal(true)}
                     className="flex items-center gap-2 px-3 py-2 bg-slate-900 dark:bg-slate-700 text-white rounded-lg text-sm font-medium hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors"
                 >
-                    <Plus size={16} />
-                    Invite Member
-                </button>
+                    <Plus size={16} />{tr("Invite Member")}</button>
             </div>
 
             {/* Filters Row */}
@@ -179,7 +179,7 @@ export default function AdminUsersPage() {
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search by name, email, or ID..."
+                        placeholder={tr("Search by name, email, or ID...")}
                         className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400"
                     />
                 </div>
@@ -191,7 +191,7 @@ export default function AdminUsersPage() {
                     className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400"
                 >
                     {statuses.map(status => (
-                        <option key={status} value={status}>{status === 'All' ? 'All Statuses' : status}</option>
+                        <option key={status} value={status}>{status === 'All' ? tr("All Statuses") : status}</option>
                     ))}
                 </select>
 
@@ -201,7 +201,7 @@ export default function AdminUsersPage() {
                     className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400"
                 >
                     {roles.map(role => (
-                        <option key={role} value={role}>{role === 'All' ? 'All Roles' : role}</option>
+                        <option key={role} value={role}>{role === 'All' ? tr("All Roles") : role}</option>
                     ))}
                 </select>
 
@@ -211,7 +211,7 @@ export default function AdminUsersPage() {
                     className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400"
                 >
                     {teamOptions.map(team => (
-                        <option key={team} value={team}>{team === 'All' ? 'All Teams' : team}</option>
+                        <option key={team} value={team}>{team === 'All' ? tr("All Teams") : team}</option>
                     ))}
                 </select>
             </div>
@@ -223,14 +223,14 @@ export default function AdminUsersPage() {
                         <thead>
                             <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
                                 <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">ID</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Name</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Contact</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Role</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Team</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Status</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Joined</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Last Active</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs text-right">Action</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{tr("Name")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{tr("Contact")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{tr("Role")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{tr("Team")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{tr("Status")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{tr("Joined")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{tr("Last Active")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs text-right">{tr("Action")}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -251,11 +251,11 @@ export default function AdminUsersPage() {
                                             onChange={(e) => handleUpdateUser(user.rawId, { role: e.target.value })}
                                             className="bg-transparent border-none text-[10px] font-medium focus:ring-0 p-0 cursor-pointer"
                                         >
-                                            <option value="sales">Sales</option>
-                                            <option value="manager">Manager</option>
-                                            <option value="md">MD</option>
-                                            <option value="purchase">Purchase</option>
-                                            <option value="admin">Admin</option>
+                                            <option value="sales">{tr("Sales")}</option>
+                                            <option value="manager">{tr("Manager")}</option>
+                                            <option value="md">{tr("MD")}</option>
+                                            <option value="purchase">{tr("Purchase")}</option>
+                                            <option value="admin">{tr("Admin")}</option>
                                         </select>
                                     </td>
                                     <td className="px-4 py-2.5">
@@ -264,7 +264,7 @@ export default function AdminUsersPage() {
                                             onChange={(e) => handleUpdateUser(user.rawId, { team_id: Number(e.target.value) })}
                                             className="bg-transparent border-none text-[10px] font-medium focus:ring-0 p-0 cursor-pointer max-w-[100px] truncate"
                                         >
-                                            <option value="">No Team</option>
+                                            <option value="">{tr("No Team")}</option>
                                             {teams.map(t => (
                                                 <option key={t.id} value={t.id}>{t.name}</option>
                                             ))}
@@ -276,9 +276,9 @@ export default function AdminUsersPage() {
                                             onChange={(e) => handleUpdateUser(user.rawId, { status: e.target.value })}
                                             className="bg-transparent border-none text-[10px] font-medium focus:ring-0 p-0 cursor-pointer"
                                         >
-                                            <option value="active">Active</option>
-                                            <option value="disabled">Disabled</option>
-                                            <option value="pending">Pending</option>
+                                            <option value="active">{tr("Active")}</option>
+                                            <option value="disabled">{tr("Disabled")}</option>
+                                            <option value="pending">{tr("Pending")}</option>
                                         </select>
                                     </td>
                                     <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400 text-xs">{user.joinedAt}</td>
@@ -301,7 +301,7 @@ export default function AdminUsersPage() {
                                                             : 'text-emerald-500 border-emerald-500/30'
                                                     }`}
                                                 >
-                                                    {isActive ? 'Disable' : 'Enable'}
+                                                    {isActive ? tr("Disable") : tr("Enable")}
                                                 </button>
                                             );
                                         })()}
@@ -313,9 +313,7 @@ export default function AdminUsersPage() {
                 </div>
 
                 {filteredUsers.length === 0 && (
-                    <div className="flex items-center justify-center h-32 text-slate-500 dark:text-slate-400 text-sm">
-                        No users found
-                    </div>
+                    <div className="flex items-center justify-center h-32 text-slate-500 dark:text-slate-400 text-sm">{tr("No users found")}</div>
                 )}
             </div>
 
@@ -325,7 +323,7 @@ export default function AdminUsersPage() {
                     <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowInviteModal(false)}></div>
                     <div className="relative bg-white dark:bg-slate-900 rounded-lg shadow-xl p-5 w-full max-w-md">
                         <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Invite Member</h3>
+                            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{tr("Invite Member")}</h3>
                             <button onClick={() => setShowInviteModal(false)} className="text-slate-400 hover:text-slate-600">
                                 <X size={20} />
                             </button>
@@ -333,7 +331,7 @@ export default function AdminUsersPage() {
 
                         <div className="space-y-3 mb-5">
                             <div>
-                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Email *</label>
+                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{tr("Email *")}</label>
                                 <input
                                     type="email"
                                     value={inviteEmail}
@@ -343,7 +341,7 @@ export default function AdminUsersPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Full Name *</label>
+                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{tr("Full Name *")}</label>
                                 <input
                                     type="text"
                                     value={inviteName}
@@ -353,7 +351,7 @@ export default function AdminUsersPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Phone *</label>
+                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{tr("Phone *")}</label>
                                 <input
                                     type="tel"
                                     value={invitePhone}
@@ -363,29 +361,29 @@ export default function AdminUsersPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Role *</label>
+                                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{tr("Role *")}</label>
                                 <select
                                     value={inviteRole}
                                     onChange={(e) => setInviteRole(e.target.value)}
                                     className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400"
                                 >
-                                    <option value="">Select role...</option>
-                                    <option value="Sales Executive">Sales Executive</option>
-                                    <option value="Manager">Manager</option>
-                                    <option value="MD">Managing Director</option>
-                                    <option value="Purchase">Purchase</option>
-                                    <option value="Admin">Admin</option>
+                                    <option value="">{tr("Select role...")}</option>
+                                    <option value="Sales Executive">{tr("Sales Executive")}</option>
+                                    <option value="Manager">{tr("Manager")}</option>
+                                    <option value="MD">{tr("Managing Director")}</option>
+                                    <option value="Purchase">{tr("Purchase")}</option>
+                                    <option value="Admin">{tr("Admin")}</option>
                                 </select>
                             </div>
                             {['Sales Executive', 'Manager'].includes(inviteRole) && (
                                 <div>
-                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Team</label>
+                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{tr("Team")}</label>
                                     <select
                                         value={inviteTeam}
                                         onChange={(e) => setInviteTeam(e.target.value)}
                                         className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400"
                                     >
-                                        <option value="">No team</option>
+                                        <option value="">{tr("No team")}</option>
                                         {teams.map(t => (
                                             <option key={t.id} value={t.id}>{t.name}</option>
                                         ))}
@@ -398,15 +396,13 @@ export default function AdminUsersPage() {
                             <button
                                 onClick={() => setShowInviteModal(false)}
                                 className="flex-1 px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg font-medium text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                            >
-                                Cancel
-                            </button>
+                            >{tr("Cancel")}</button>
                             <button
                                 onClick={handleInvite}
                                 disabled={!inviteEmail || !inviteName || !invitePhone || !inviteRole || inviteLoading}
                                 className="flex-1 px-4 py-2 bg-slate-900 dark:bg-slate-700 text-white rounded-lg font-medium text-sm hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {inviteLoading ? 'Sending...' : 'Send Invite'}
+                                {inviteLoading ? tr("Sending...") : tr("Send Invite")}
                             </button>
                         </div>
                     </div>
@@ -433,32 +429,29 @@ function RoleBadge({ role }) {
 }
 
 function StatusBadge({ status }) {
+  const t = useT();
     if (status === 'Active') {
         return (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded text-[10px] font-medium">
-                <CheckCircle size={10} /> Active
-            </span>
+                <CheckCircle size={10} />{' '}{t("Active")}</span>
         );
     }
     if (status === 'Disabled') {
         return (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 rounded text-[10px] font-medium">
-                <XCircle size={10} /> Disabled
-            </span>
+                <XCircle size={10} />{' '}{t("Disabled")}</span>
         );
     }
     if (status === 'Invite Pending') {
         return (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded text-[10px] font-medium">
-                <Mail size={10} /> Pending
-            </span>
+                <Mail size={10} />{' '}{t("Pending")}</span>
         );
     }
     if (status === 'Invite Expired') {
         return (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded text-[10px] font-medium">
-                <Clock size={10} /> Expired
-            </span>
+                <Clock size={10} />{' '}{t("Expired")}</span>
         );
     }
     return <span className="text-xs text-slate-400">{status}</span>;

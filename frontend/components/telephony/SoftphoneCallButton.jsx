@@ -4,8 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Phone } from 'lucide-react';
 import { useSoftphone } from '../../contexts/SoftphoneContext';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function SoftphoneCallButton({ leadId, clientId, dealId, toPhone, label, onPlaced }) {
+  const t = useT();
   const { enabled, ready, status, placeCall, error: softphoneError } = useSoftphone();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -13,12 +15,10 @@ export default function SoftphoneCallButton({ leadId, clientId, dealId, toPhone,
   if (!enabled) {
     return (
       <div className="rounded-lg border border-dashed border-slate-200 dark:border-slate-600 p-3 space-y-1">
-        <p className="text-xs font-medium text-slate-700 dark:text-slate-200">Browser calling</p>
+        <p className="text-xs font-medium text-slate-700 dark:text-slate-200">{t("Browser calling")}</p>
         <p className="text-xs text-slate-500">
-          {softphoneError || 'Twilio is not configured yet.'}{' '}
-          <Link href="/settings/telephony" className="text-emerald-700 dark:text-emerald-400 underline">
-            Open Telephony settings
-          </Link>
+          {softphoneError || t("Twilio is not configured yet.")}{' '}
+          <Link href="/settings/telephony" className="text-emerald-700 dark:text-emerald-400 underline">{t("Open Telephony settings")}</Link>
         </p>
       </div>
     );
@@ -34,7 +34,7 @@ export default function SoftphoneCallButton({ leadId, clientId, dealId, toPhone,
       if (onPlaced) onPlaced(call);
     } catch (err) {
       const detail = err?.response?.data?.detail || err.message;
-      setError(typeof detail === 'string' ? detail : 'Call failed');
+      setError(typeof detail === 'string' ? detail : t("Call failed"));
     } finally {
       setBusy(false);
     }
@@ -50,12 +50,12 @@ export default function SoftphoneCallButton({ leadId, clientId, dealId, toPhone,
       >
         <Phone size={14} />
         {!toPhone
-          ? 'Add a phone number first'
+          ? t("Add a phone number first")
           : !ready
-            ? 'Connecting phone…'
+            ? t("Connecting phone…")
             : busy || status !== 'idle'
-              ? 'In a call…'
-              : 'Call from browser'}
+              ? t("In a call…")
+              : t("Call from browser")}
       </button>
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>

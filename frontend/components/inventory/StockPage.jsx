@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
 import { Package, Plus, Minus, Search, AlertTriangle, Trash2 } from 'lucide-react';
+import { useT } from '../../contexts/LocaleContext';
 
 const STOCK_POLL_INTERVAL_MS = 30000;
 
 export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
+  const t = useT();
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -55,7 +57,7 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
 
     const handleCreate = async () => {
         if (!newItem.name.trim()) {
-            alert('Item name is required');
+            alert(t("Item name is required"));
             return;
         }
         try {
@@ -77,7 +79,7 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
             fetchItems(false);
         } catch (err) {
             const detail = err.response?.data?.detail;
-            alert(typeof detail === 'string' ? detail : 'Failed to create stock item');
+            alert(typeof detail === 'string' ? detail : t("Failed to create stock item"));
         }
     };
 
@@ -86,7 +88,7 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
         if (raw === null) return;
         const abs = Number(raw);
         if (!Number.isFinite(abs) || abs <= 0) {
-            alert('Enter a valid positive number');
+            alert(t("Enter a valid positive number"));
             return;
         }
         const qty = delta > 0 ? abs : -abs;
@@ -95,7 +97,7 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
             fetchItems(false);
         } catch (err) {
             const detail = err.response?.data?.detail;
-            alert(typeof detail === 'string' ? detail : 'Failed to update quantity');
+            alert(typeof detail === 'string' ? detail : t("Failed to update quantity"));
         }
     };
 
@@ -108,7 +110,7 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
             fetchItems(false);
         } catch (err) {
             const detail = err.response?.data?.detail;
-            alert(typeof detail === 'string' ? detail : 'Failed to delete stock item');
+            alert(typeof detail === 'string' ? detail : t("Failed to delete stock item"));
         }
     };
 
@@ -125,8 +127,8 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
         <div className="bg-page min-h-screen">
             <div className="page-header">
                 <div>
-                    <h1 className="page-title">Stock</h1>
-                    <p className="page-subtitle">Inventory for {roleLabel.toLowerCase()}</p>
+                    <h1 className="page-title">{t("Stock")}</h1>
+                    <p className="page-subtitle">{t("Inventory for")}{' '}{roleLabel.toLowerCase()}</p>
                 </div>
             </div>
 
@@ -137,25 +139,24 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
                     <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search by name, SKU, or category"
+                        placeholder={t("Search by name, SKU, or category")}
                         className="input pl-9"
                     />
                 </div>
                 <span className="text-[13px] text-muted tabular-nums whitespace-nowrap">
-                    {filtered.length} items
-                </span>
+                    {filtered.length}{' '}{t("items")}</span>
             </div>
 
             {canManage && (
                 <div className="panel p-5">
-                    <h2 className="text-[13px] font-semibold text-primary mb-4">Add item</h2>
+                    <h2 className="text-[13px] font-semibold text-primary mb-4">{t("Add item")}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-7 gap-4 items-end">
                         <div className="space-y-1.5 md:col-span-2">
-                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">Item Name</label>
+                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">{t("Item Name")}</label>
                             <input
-                                aria-label="Name"
+                                aria-label={t("Name")}
                                 className="w-full px-4 py-2.5 bg-surface-elevated border border-border/60 rounded-lg text-sm text-primary placeholder:text-muted/40 focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all font-medium"
-                                placeholder="Name"
+                                placeholder={t("Name")}
                                 value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} />
                         </div>
                         <div className="space-y-1.5">
@@ -167,38 +168,38 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
                                 value={newItem.sku} onChange={(e) => setNewItem({ ...newItem, sku: e.target.value })} />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">Category</label>
+                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">{t("Category")}</label>
                             <input
-                                aria-label="Category"
+                                aria-label={t("Category")}
                                 className="w-full px-4 py-2.5 bg-surface-elevated border border-border/60 rounded-lg text-sm text-primary placeholder:text-muted/40 focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all font-medium"
-                                placeholder="Category"
+                                placeholder={t("Category")}
                                 value={newItem.category} onChange={(e) => setNewItem({ ...newItem, category: e.target.value })} />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">Price</label>
+                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">{t("Price")}</label>
                             <input
-                                aria-label="Price"
+                                aria-label={t("Price")}
                                 type="number"
                                 className="w-full px-4 py-2.5 bg-surface-elevated border border-border/60 rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all font-medium"
-                                placeholder="Price"
+                                placeholder={t("Price")}
                                 value={newItem.unit_price} onChange={(e) => setNewItem({ ...newItem, unit_price: e.target.value })} />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">Qty</label>
+                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">{t("Qty")}</label>
                             <input
-                                aria-label="Qty"
+                                aria-label={t("Qty")}
                                 type="number"
                                 className="w-full px-4 py-2.5 bg-surface-elevated border border-border/60 rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all font-medium"
-                                placeholder="Qty"
+                                placeholder={t("Qty")}
                                 value={newItem.quantity} onChange={(e) => setNewItem({ ...newItem, quantity: e.target.value })} />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">Reorder</label>
+                            <label className="text-[10px] font-bold text-muted uppercase tracking-widest ml-1">{t("Reorder")}</label>
                             <input
-                                aria-label="Reorder"
+                                aria-label={t("Reorder")}
                                 type="number"
                                 className="w-full px-4 py-2.5 bg-surface-elevated border border-border/60 rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all font-medium"
-                                placeholder="Reorder"
+                                placeholder={t("Reorder")}
                                 value={newItem.reorder_level}
                                 onChange={(e) => setNewItem({ ...newItem, reorder_level: e.target.value })}
                             />
@@ -207,8 +208,7 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
                             onClick={handleCreate}
                             className="btn btn-primary w-full"
                         >
-                            <Plus size={14} /> Add
-                        </button>
+                            <Plus size={14} />{' '}{t("Add")}</button>
                     </div>
                 </div>
             )}
@@ -218,13 +218,13 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
                     <table className="w-full text-left">
                         <thead>
                             <tr className="border-b border-border bg-surface-elevated/40">
-                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Item</th>
+                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Item")}</th>
                                 <th className="py-2.5 px-4 text-[12px] font-medium text-muted">SKU</th>
-                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Category</th>
-                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Unit price</th>
-                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Available</th>
-                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Status</th>
-                                {canManage && <th className="py-2.5 px-4 text-[12px] font-medium text-muted text-right">Actions</th>}
+                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Category")}</th>
+                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Unit price")}</th>
+                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Available")}</th>
+                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Status")}</th>
+                                {canManage && <th className="py-2.5 px-4 text-[12px] font-medium text-muted text-right">{t("Actions")}</th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border/30">
@@ -245,7 +245,7 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
                                     </td>
                                     <td className="py-4 px-6">
                                         <span className="text-xs font-medium text-secondary bg-surface-elevated/30 px-2.5 py-1 rounded-full border border-border/20">
-                                            {item.category || 'General'}
+                                            {item.category || t("General")}
                                         </span>
                                     </td>
                                     <td className="py-4 px-6">
@@ -256,18 +256,15 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
                                     <td className="py-4 px-6">
                                         <div className="flex flex-col">
                                             <span className="text-sm font-black tabular-nums text-primary">{item.quantity}</span>
-                                            <span className="text-[10px] font-bold text-muted uppercase tracking-tighter opacity-60">{item.unit || 'pcs'}</span>
+                                            <span className="text-[10px] font-bold text-muted uppercase tracking-tighter opacity-60">{item.unit || t("pcs")}</span>
                                         </div>
                                     </td>
                                     <td className="py-4 px-6">
                                         {item.is_low_stock ? (
                                             <span className="badge badge-warning">
-                                                <AlertTriangle size={10} /> Low
-                                            </span>
+                                                <AlertTriangle size={10} />{' '}{t("Low")}</span>
                                         ) : (
-                                            <span className="badge badge-success">
-                                                In stock
-                                            </span>
+                                            <span className="badge badge-success">{t("In stock")}</span>
                                         )}
                                     </td>
                                     {canManage && (
@@ -275,21 +272,21 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
                                                     onClick={() => adjustQty(item.id, +1)}
-                                                    title="Add Stock"
+                                                    title={t("Add Stock")}
                                                     className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-surface-elevated hover:bg-success/10 hover:border-success/30 hover:text-success transition-all"
                                                 >
                                                     <Plus size={14} />
                                                 </button>
                                                 <button
                                                     onClick={() => adjustQty(item.id, -1)}
-                                                    title="Remove Stock"
+                                                    title={t("Remove Stock")}
                                                     className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-surface-elevated hover:bg-warning/10 hover:border-warning/30 hover:text-warning transition-all"
                                                 >
                                                     <Minus size={14} />
                                                 </button>
                                                 <button
                                                     onClick={() => deleteItem(item.id, item.name)}
-                                                    title="Delete Item"
+                                                    title={t("Delete Item")}
                                                     className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-surface-elevated hover:bg-error/10 hover:border-error/30 hover:text-error transition-all"
                                                 >
                                                     <Trash2 size={14} />
@@ -305,8 +302,8 @@ export default function StockPage({ canManage = false, roleLabel = 'Team' }) {
                 {filtered.length === 0 && (
                     <div className="py-16 text-center">
                         <Package size={28} className="mx-auto text-muted mb-3" />
-                        <h3 className="text-sm font-medium text-primary">No stock items</h3>
-                        <p className="text-[13px] text-muted mt-1">Nothing matches this search.</p>
+                        <h3 className="text-sm font-medium text-primary">{t("No stock items")}</h3>
+                        <p className="text-[13px] text-muted mt-1">{t("Nothing matches this search.")}</p>
                     </div>
                 )}
             </div>

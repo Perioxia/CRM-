@@ -439,9 +439,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                                     type="button"
                                     onClick={fetchLedgers}
                                     className="text-xs font-medium text-red-600 dark:text-red-400 hover:underline"
-                                >
-                                    Retry
-                                </button>
+                                >{t("Retry")}</button>
                             </div>
                         )}
                         {navigation.map((item, idx) => {

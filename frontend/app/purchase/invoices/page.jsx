@@ -17,8 +17,10 @@ import {
     Trash2
 } from 'lucide-react';
 import CreateOrderModal from '../../../components/shared/CreateOrderModal';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function PurchaseInvoicesPage() {
+  const t = useT();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [invoices, setInvoices] = useState([]);
@@ -48,7 +50,7 @@ export default function PurchaseInvoicesPage() {
             setInvoices(mappedInvoices);
         } catch (err) {
             console.error("Failed to fetch purchase invoices", err);
-            setError(err?.response?.data?.detail || err?.message || 'Failed to load invoices.');
+            setError(err?.response?.data?.detail || err?.message || t("Failed to load invoices."));
             setInvoices([]);
         } finally {
             setLoading(false);
@@ -70,9 +72,7 @@ export default function PurchaseInvoicesPage() {
                         onClick={fetchInvoices}
                         className="inline-flex items-center gap-2 px-4 py-2 bg-surface-elevated border border-border rounded-md text-[12px] font-bold uppercase tracking-tight hover:bg-surface text-secondary transition-all"
                     >
-                        <Search size={14} />
-                        Retry
-                    </button>
+                        <Search size={14} />{t("Retry")}</button>
                 </div>
             </div>
         );
@@ -101,32 +101,30 @@ export default function PurchaseInvoicesPage() {
             {/* Header: Fiscal Control Plane */}
             <div className="flex items-center justify-between py-4 border-b border-border">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-primary">Purchase Invoices</h1>
-                    <p className="text-[13px] text-muted font-bold uppercase tracking-widest mt-0.5 opacity-80">Forensic Settlement Ledger</p>
+                    <h1 className="text-2xl font-bold tracking-tight text-primary">{t("Purchase Invoices")}</h1>
+                    <p className="text-[13px] text-muted font-bold uppercase tracking-widest mt-0.5 opacity-80">{t("Forensic Settlement Ledger")}</p>
                 </div>
                 <div className="flex items-center gap-2.5">
                     {statusCounts.Overdue > 0 && (
                         <div className="flex items-center gap-2 px-3 py-1.5 bg-error/10 border border-error/20 rounded-md">
                             <AlertTriangle size={14} className="text-error" strokeWidth={2.5} />
-                            <span className="text-[12px] font-black text-error uppercase tracking-tight">{statusCounts.Overdue} Critical Lag</span>
+                            <span className="text-[12px] font-black text-error uppercase tracking-tight">{statusCounts.Overdue}{' '}{t("Critical Lag")}</span>
                         </div>
                     )}
                     <button
                         onClick={() => setShowCreateModal(true)}
                         className="flex items-center gap-2 px-3 py-1.5 bg-accent hover:bg-accent-hover text-white rounded-md text-[12px] font-black uppercase tracking-tight transition-all shadow-sm shadow-accent/10"
                     >
-                        <FileText size={14} strokeWidth={2.5} />
-                        New Entry
-                    </button>
+                        <FileText size={14} strokeWidth={2.5} />{t("New Entry")}</button>
                 </div>
             </div>
 
             {/* Section A: KPI Matrix (Condensed) */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <KPIMini label="Total Volume" value={invoices.length} sub="Active Items" />
-                <KPIMini label="Settled" value={statusCounts.Paid} sub="Verification Complete" color="text-success" />
-                <KPIMini label="Pending" value={statusCounts.Pending + statusCounts.Sent} sub="In-Transit" color="text-warning" />
-                <KPIMini label="Overdue" value={statusCounts.Overdue} sub="Action Required" color="text-error" />
+                <KPIMini label={t("Total Volume")} value={invoices.length} sub={t("Active Items")} />
+                <KPIMini label={t("Settled")} value={statusCounts.Paid} sub={t("Verification Complete")} color="text-success" />
+                <KPIMini label={t("Pending")} value={statusCounts.Pending + statusCounts.Sent} sub={t("In-Transit")} color="text-warning" />
+                <KPIMini label={t("Overdue")} value={statusCounts.Overdue} sub={t("Action Required")} color="text-error" />
             </div>
 
             {/* Section B: Filter & Control Strip */}
@@ -153,7 +151,7 @@ export default function PurchaseInvoicesPage() {
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="SEARCH FORENSICS..."
+                            placeholder={t("SEARCH FORENSICS...")}
                             className="pl-9 pr-4 py-1.5 bg-surface-elevated border border-border rounded-md text-[11px] font-bold uppercase tracking-widest placeholder:text-muted/50 focus:outline-none focus:ring-1 focus:ring-accent min-w-[240px]"
                         />
                     </div>
@@ -166,14 +164,14 @@ export default function PurchaseInvoicesPage() {
                     <table className="w-full text-left">
                         <thead>
                             <tr className="border-b border-border bg-surface-elevated/20">
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Identifier</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Counterparty</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Sales Rep</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Fiscal Value</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Lifecycle</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Maturity Date</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Issued</th>
-                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">Settlement</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Identifier")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Counterparty")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Sales Rep")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Fiscal Value")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Lifecycle")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Maturity Date")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Issued")}</th>
+                                <th className="py-3 px-5 text-[10px] font-black text-muted uppercase tracking-widest">{t("Settlement")}</th>
                                 <th className="py-3 px-5"></th>
                             </tr>
                         </thead>
@@ -192,7 +190,7 @@ export default function PurchaseInvoicesPage() {
                                                 {invoice.sales_rep_name ? invoice.sales_rep_name.charAt(0) : 'S'}
                                             </span>
                                             <span className="text-[12px] font-bold text-muted">
-                                                {invoice.sales_rep_name || 'System'}
+                                                {invoice.sales_rep_name || t("System")}
                                             </span>
                                         </div>
                                     </td>
@@ -221,7 +219,7 @@ export default function PurchaseInvoicesPage() {
                         <div className="w-12 h-12 rounded-full bg-surface-elevated border border-border flex items-center justify-center mb-4">
                             <Search size={20} className="text-muted/30" />
                         </div>
-                        <p className="text-[13px] font-bold text-muted uppercase tracking-widest">No matching records found</p>
+                        <p className="text-[13px] font-bold text-muted uppercase tracking-widest">{t("No matching records found")}</p>
                     </div>
                 )}
             </div>
@@ -271,11 +269,12 @@ function InvoiceStatusBadge({ status }) {
 }
 
 function PaymentStatusBadge({ status }) {
+  const t = useT();
     if (status === 'Settled') {
         return (
             <div className="flex items-center gap-1.5">
                 <div className="w-1 h-1 rounded-full bg-success"></div>
-                <span className="text-[11px] font-black text-success uppercase tracking-widest">Settled</span>
+                <span className="text-[11px] font-black text-success uppercase tracking-widest">{t("Settled")}</span>
             </div>
         );
     }
@@ -283,7 +282,7 @@ function PaymentStatusBadge({ status }) {
         return (
             <div className="flex items-center gap-1.5 text-muted/60">
                 <div className="w-1 h-1 rounded-full bg-current"></div>
-                <span className="text-[11px] font-black uppercase tracking-widest">Awaiting</span>
+                <span className="text-[11px] font-black uppercase tracking-widest">{t("Awaiting")}</span>
             </div>
         );
     }

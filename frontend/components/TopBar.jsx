@@ -8,6 +8,7 @@ import ThemeToggle from './ThemeToggle';
 import SearchDropdown from './SearchDropdown';
 import NotificationDropdown from './NotificationDropdown';
 import TeamSwitcher from './TeamSwitcher';
+import { useT } from '../contexts/LocaleContext';
 
 const ROLE_LABEL = {
     md: 'Managing Director',
@@ -18,6 +19,7 @@ const ROLE_LABEL = {
 };
 
 export default function TopBar() {
+  const t = useT();
     const { user, logout } = useAuth();
     const router = useRouter();
     const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -49,7 +51,7 @@ export default function TopBar() {
                 <button
                     onClick={() => router.push(settingsHref)}
                     className="p-2 text-secondary hover:text-primary hover:bg-surface-elevated rounded-md transition-colors"
-                    aria-label="Settings"
+                    aria-label={t("Settings")}
                 >
                     <Settings size={16} />
                 </button>
@@ -99,9 +101,7 @@ export default function TopBar() {
                                         }}
                                         className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-secondary hover:bg-surface-elevated"
                                     >
-                                        <User size={15} className="text-muted" />
-                                        Profile
-                                    </button>
+                                        <User size={15} className="text-muted" />{t("Profile")}</button>
                                     <button
                                         onClick={() => {
                                             router.push(settingsHref);
@@ -109,25 +109,19 @@ export default function TopBar() {
                                         }}
                                         className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-secondary hover:bg-surface-elevated"
                                     >
-                                        <Settings size={15} className="text-muted" />
-                                        Settings
-                                    </button>
+                                        <Settings size={15} className="text-muted" />{t("Settings")}</button>
                                     <button
                                         onClick={() => {
                                             router.push('/settings/telephony');
                                             setDropdownOpen(false);
                                         }}
                                         className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-secondary hover:bg-surface-elevated"
-                                    >
-                                        Softphone
-                                    </button>
+                                    >{t("Softphone")}</button>
                                     <button
                                         onClick={handleLogout}
                                         className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-error hover:bg-surface-elevated"
                                     >
-                                        <LogOut size={15} />
-                                        Sign out
-                                    </button>
+                                        <LogOut size={15} />{t("Sign out")}</button>
                                 </div>
                             </div>
                         </>

@@ -16,7 +16,7 @@ export default function ManagerSettingsPage() {
     useEffect(() => {
         api.get('/manager/monitoring')
             .then((res) => setTeam({ name: res.data.team_name, members: res.data.team_members }))
-            .catch(() => setError('Could not load your team.'));
+            .catch(() => setError(t("Could not load your team.")));
     }, []);
 
     return (

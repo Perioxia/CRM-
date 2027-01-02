@@ -8,8 +8,10 @@ import {
     Shield,
     ArrowRight
 } from 'lucide-react';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function AdminAuditPage() {
+  const t = useT();
     const [loading, setLoading] = useState(true);
     const [logs, setLogs] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -38,7 +40,7 @@ export default function AdminAuditPage() {
             setLogs(logsData);
         } catch (err) {
             console.error('Failed to fetch audit logs:', err);
-            setError('Failed to load audit logs');
+            setError(t("Failed to load audit logs"));
             setLogs([]);
         } finally {
             setLoading(false);
@@ -64,8 +66,8 @@ export default function AdminAuditPage() {
 
             {/* Header */}
             <div>
-                <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Audit Logs</h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Track admin actions and changes</p>
+                <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{t("Audit Logs")}</h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{t("Track admin actions and changes")}</p>
             </div>
 
             {/* Filters */}
@@ -77,7 +79,7 @@ export default function AdminAuditPage() {
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search by entity or admin..."
+                        placeholder={t("Search by entity or admin...")}
                         className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400"
                     />
                 </div>
@@ -89,14 +91,14 @@ export default function AdminAuditPage() {
                     className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-400"
                 >
                     {actionTypes.map(action => (
-                        <option key={action} value={action}>{action === 'All' ? 'All Actions' : action}</option>
+                        <option key={action} value={action}>{action === 'All' ? t("All Actions") : action}</option>
                     ))}
                 </select>
 
                 {/* Date Range (placeholder) */}
                 <button className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
                     <Calendar size={14} />
-                    <span>Last 30 days</span>
+                    <span>{t("Last 30 days")}</span>
                 </button>
             </div>
 
@@ -106,11 +108,11 @@ export default function AdminAuditPage() {
                     <table className="w-full text-left text-sm whitespace-nowrap">
                         <thead>
                             <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Timestamp</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Admin</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Action</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Entity</th>
-                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">Change</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{t("Timestamp")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{t("Admin")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{t("Action")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{t("Entity")}</th>
+                                <th className="px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide text-xs">{t("Change")}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -143,15 +145,11 @@ export default function AdminAuditPage() {
                 </div>
 
                 {filteredLogs.length === 0 && (
-                    <div className="flex items-center justify-center h-32 text-slate-500 dark:text-slate-400 text-sm">
-                        No audit logs found
-                    </div>
+                    <div className="flex items-center justify-center h-32 text-slate-500 dark:text-slate-400 text-sm">{t("No audit logs found")}</div>
                 )}
             </div>
 
-            <p className="text-xs text-slate-400 text-center">
-                Showing {filteredLogs.length} of {logs.length} entries • Read-only
-            </p>
+            <p className="text-xs text-slate-400 text-center">{t("Showing")}{' '}{filteredLogs.length}{' '}{t("of")}{' '}{logs.length}{' '}{t("entries • Read-only")}</p>
         </div>
     );
 }

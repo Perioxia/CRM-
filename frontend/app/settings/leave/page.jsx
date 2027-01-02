@@ -5,10 +5,12 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, FileText, CheckCircle, XCircle, AlertCircle, ChevronRight } from 'lucide-react';
 import api from '../../../services/api';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useT } from '../../../contexts/LocaleContext';
 
 // --- COMPONENTS ---
 
 const LeaveRequestForm = ({ onSubmit, isLoading }) => {
+  const t = useT();
     const [formData, setFormData] = useState({
         type: 'Annual',
         start: '',
@@ -31,16 +33,14 @@ const LeaveRequestForm = ({ onSubmit, isLoading }) => {
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden mb-8">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800">
                 <h2 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                    <Calendar size={16} className="text-blue-600 dark:text-blue-400" />
-                    New Leave Request
-                </h2>
+                    <Calendar size={16} className="text-blue-600 dark:text-blue-400" />{t("New Leave Request")}</h2>
             </div>
 
             <div className="p-6">
                 <form onSubmit={handleSubmit} className="space-y-6 max-w-xl">
 
                     <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Leave Type</label>
+                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{t("Leave Type")}</label>
                         <div className="relative">
                             <select
                                 name="type"
@@ -49,10 +49,10 @@ const LeaveRequestForm = ({ onSubmit, isLoading }) => {
                                 className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-none appearance-none"
                                 required
                             >
-                                <option value="Annual">Annual Leave</option>
-                                <option value="Sick">Sick Leave</option>
-                                <option value="Compassionate">Compassionate Leave</option>
-                                <option value="Unpaid">Unpaid Leave</option>
+                                <option value="Annual">{t("Annual Leave")}</option>
+                                <option value="Sick">{t("Sick Leave")}</option>
+                                <option value="Compassionate">{t("Compassionate Leave")}</option>
+                                <option value="Unpaid">{t("Unpaid Leave")}</option>
                             </select>
                             <ChevronRight className="absolute right-3 top-3 text-slate-400 rotate-90 pointer-events-none" size={14} />
                         </div>
@@ -60,7 +60,7 @@ const LeaveRequestForm = ({ onSubmit, isLoading }) => {
 
                     <div className="grid grid-cols-2 gap-6">
                         <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Start Date</label>
+                            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{t("Start Date")}</label>
                             <input
                                 type="date"
                                 name="start"
@@ -71,7 +71,7 @@ const LeaveRequestForm = ({ onSubmit, isLoading }) => {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">End Date</label>
+                            <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{t("End Date")}</label>
                             <input
                                 type="date"
                                 name="end"
@@ -84,13 +84,13 @@ const LeaveRequestForm = ({ onSubmit, isLoading }) => {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Reason (Optional)</label>
+                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{t("Reason (Optional)")}</label>
                         <textarea
                             name="reason"
                             value={formData.reason}
                             onChange={handleChange}
                             rows={3}
-                            placeholder="e.g. Family vacation"
+                            placeholder={t("e.g. Family vacation")}
                             className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-none resize-none"
                         />
                     </div>
@@ -101,7 +101,7 @@ const LeaveRequestForm = ({ onSubmit, isLoading }) => {
                             disabled={isLoading}
                             className="px-6 py-2.5 bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-none flex items-center gap-2"
                         >
-                            {isLoading ? 'Processing...' : 'Submit Request'}
+                            {isLoading ? t("Processing...") : t("Submit Request")}
                         </button>
                     </div>
                 </form>
@@ -111,25 +111,23 @@ const LeaveRequestForm = ({ onSubmit, isLoading }) => {
 };
 
 const LeaveRequestList = ({ requests }) => {
+  const t = useT();
     const getStatusBadge = (status) => {
         switch (status) {
             case 'Approved':
                 return (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded border border-emerald-100 dark:border-emerald-800">
-                        <CheckCircle size={10} /> Approved
-                    </span>
+                        <CheckCircle size={10} />{' '}{t("Approved")}</span>
                 );
             case 'Rejected':
                 return (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 text-xs font-semibold rounded border border-rose-100 dark:border-rose-800">
-                        <XCircle size={10} /> Rejected
-                    </span>
+                        <XCircle size={10} />{' '}{t("Rejected")}</span>
                 );
             default:
                 return (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold rounded border border-slate-200 dark:border-slate-700">
-                        <Clock size={10} /> Pending
-                    </span>
+                        <Clock size={10} />{' '}{t("Pending")}</span>
                 );
         }
     };
@@ -138,9 +136,7 @@ const LeaveRequestList = ({ requests }) => {
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800">
                 <h2 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                    <FileText size={16} className="text-slate-400" />
-                    Request History
-                </h2>
+                    <FileText size={16} className="text-slate-400" />{t("Request History")}</h2>
             </div>
 
             {requests.length === 0 ? (
@@ -148,16 +144,16 @@ const LeaveRequestList = ({ requests }) => {
                     <div className="w-12 h-12 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-3">
                         <FileText className="text-slate-300" size={24} />
                     </div>
-                    <p className="text-slate-500 text-sm">No leave requests found.</p>
+                    <p className="text-slate-500 text-sm">{t("No leave requests found.")}</p>
                 </div>
             ) : (
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm whitespace-nowrap">
                         <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
                             <tr>
-                                <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">Type</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">Dates</th>
-                                <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">Status</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">{t("Type")}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">{t("Dates")}</th>
+                                <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">{t("Status")}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -188,13 +184,12 @@ const LeaveRequestList = ({ requests }) => {
 };
 
 const LeaveApprovalList = ({ requests, onAction }) => {
+  const t = useT();
     return (
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden mb-8">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800">
                 <h2 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                    <CheckCircle size={16} className="text-emerald-600 dark:text-emerald-400" />
-                    Pending Approvals
-                </h2>
+                    <CheckCircle size={16} className="text-emerald-600 dark:text-emerald-400" />{t("Pending Approvals")}</h2>
                 <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs font-bold">
                     {requests.length}
                 </span>
@@ -204,10 +199,10 @@ const LeaveApprovalList = ({ requests, onAction }) => {
                 <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
                         <tr>
-                            <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">Employee</th>
-                            <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">Reason</th>
-                            <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">Dates</th>
-                            <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">Action</th>
+                            <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">{t("Employee")}</th>
+                            <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">{t("Reason")}</th>
+                            <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">{t("Dates")}</th>
+                            <th className="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">{t("Action")}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -223,15 +218,11 @@ const LeaveApprovalList = ({ requests, onAction }) => {
                                         <button
                                             onClick={() => onAction(req.id, 'Approved')}
                                             className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded transition-colors"
-                                        >
-                                            Approve
-                                        </button>
+                                        >{t("Approve")}</button>
                                         <button
                                             onClick={() => onAction(req.id, 'Rejected')}
                                             className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold rounded transition-colors dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
-                                        >
-                                            Reject
-                                        </button>
+                                        >{t("Reject")}</button>
                                     </div>
                                 </td>
                             </tr>
@@ -246,6 +237,7 @@ const LeaveApprovalList = ({ requests, onAction }) => {
 // --- MAIN PAGE ---
 
 export default function LeaveRequestsPage() {
+  const t = useT();
     const { user } = useAuth();
     const [history, setHistory] = useState([]);
     const [pendingApprovals, setPendingApprovals] = useState([]);
@@ -276,7 +268,7 @@ export default function LeaveRequestsPage() {
             }
         } catch (error) {
             console.error("Failed to load leave data", error);
-            setError('Unable to load leave records. Please try again.');
+            setError(t("Unable to load leave records. Please try again."));
         } finally {
             setLoading(false);
         }
@@ -301,7 +293,7 @@ export default function LeaveRequestsPage() {
             window.scrollTo(0, 0);
         } catch (error) {
             console.error('Failed to submit');
-            setError('Failed to submit leave request. Please try again.');
+            setError(t("Failed to submit leave request. Please try again."));
         } finally {
             setSubmitting(false);
         }
@@ -313,7 +305,7 @@ export default function LeaveRequestsPage() {
             fetchData();
         } catch (error) {
             console.error('Failed to update status');
-            setError('Failed to update leave status. Please try again.');
+            setError(t("Failed to update leave status. Please try again."));
         }
     };
 
@@ -324,12 +316,8 @@ export default function LeaveRequestsPage() {
                 {/* Header Section */}
                 <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-8 mb-8">
                     <div className="max-w-4xl mx-0"> {/* Strictly left aligned */}
-                        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
-                            Leave Management
-                        </h1>
-                        <p className="text-slate-500 dark:text-slate-400 text-base max-w-2xl">
-                            Submit leave requests for administrative approval. Please ensure all dates are correct before submission as this action cannot be undone.
-                        </p>
+                        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">{t("Leave Management")}</h1>
+                        <p className="text-slate-500 dark:text-slate-400 text-base max-w-2xl">{t("Submit leave requests for administrative approval. Please ensure all dates are correct before submission as this action cannot be undone.")}</p>
                     </div>
                 </div>
 
@@ -343,16 +331,12 @@ export default function LeaveRequestsPage() {
                                 <button
                                     onClick={fetchData}
                                     className="ml-4 px-3 py-1 bg-red-600 text-white rounded-md text-[11px] font-bold uppercase tracking-tight"
-                                >
-                                    Retry
-                                </button>
+                                >{t("Retry")}</button>
                             </div>
                         )}
 
                         {loading ? (
-                            <div className="p-8 text-center text-slate-500 text-sm animate-pulse">
-                                Accessing administrative records...
-                            </div>
+                            <div className="p-8 text-center text-slate-500 text-sm animate-pulse">{t("Accessing administrative records...")}</div>
                         ) : (
                             <>
                                 {/* Section 1: Form (Conditional) */}

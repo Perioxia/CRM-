@@ -4,8 +4,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import api from '../../../services/api';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function AcceptInvitePage() {
+  const t = useT();
     const router = useRouter();
     const params = useParams();
     const token = params.token;
@@ -63,8 +65,8 @@ export default function AcceptInvitePage() {
             <div className="min-h-screen bg-page flex items-center justify-center">
                 <div className="bg-surface rounded-2xl shadow-xl border border-border p-8 sm:p-10 text-center max-w-md w-full">
                     <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                    <h2 className="text-xl font-bold text-primary mb-2">Setting Up Your Account</h2>
-                    <p className="text-sm text-secondary">Please wait while we create your account...</p>
+                    <h2 className="text-xl font-bold text-primary mb-2">{t("Setting Up Your Account")}</h2>
+                    <p className="text-sm text-secondary">{t("Please wait while we create your account...")}</p>
                 </div>
             </div>
         );
@@ -80,8 +82,8 @@ export default function AcceptInvitePage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                             </svg>
                         </div>
-                        <h2 className="text-xl font-bold text-primary mb-2">Account Created!</h2>
-                        <p className="text-sm text-secondary">Your account has been set up. Redirecting to your dashboard...</p>
+                        <h2 className="text-xl font-bold text-primary mb-2">{t("Account Created!")}</h2>
+                        <p className="text-sm text-secondary">{t("Your account has been set up. Redirecting to your dashboard...")}</p>
                     </div>
                 </div>
             </div>
@@ -98,13 +100,9 @@ export default function AcceptInvitePage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                             </svg>
                         </div>
-                        <h2 className="text-xl font-bold text-primary mb-2">Invitation accepted</h2>
-                        <p className="text-sm text-secondary mb-6">
-                            Your account is ready. Log in with your email and the password you received with your invitation.
-                        </p>
-                        <Link href="/login" className="btn-primary inline-flex justify-center w-full">
-                            Go to login
-                        </Link>
+                        <h2 className="text-xl font-bold text-primary mb-2">{t("Invitation accepted")}</h2>
+                        <p className="text-sm text-secondary mb-6">{t("Your account is ready. Log in with your email and the password you received with your invitation.")}</p>
+                        <Link href="/login" className="btn-primary inline-flex justify-center w-full">{t("Go to login")}</Link>
                     </div>
                 </div>
             </div>
@@ -124,9 +122,7 @@ export default function AcceptInvitePage() {
                         </div>
                     )}
                     <div className="mt-4">
-                        <Link href="/login" className="font-semibold text-accent hover:text-accent-hover hover:underline transition-colors">
-                            Go to Login
-                        </Link>
+                        <Link href="/login" className="font-semibold text-accent hover:text-accent-hover hover:underline transition-colors">{t("Go to Login")}</Link>
                     </div>
                 </div>
             </div>

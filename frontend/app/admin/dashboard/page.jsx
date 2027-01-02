@@ -11,8 +11,10 @@ import {
     AlertCircle,
     ChevronRight
 } from 'lucide-react';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function AdminDashboard() {
+  const t = useT();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState(null);
@@ -40,7 +42,7 @@ export default function AdminDashboard() {
                 setData(dashData);
             } catch (err) {
                 console.error('Failed to fetch dashboard data:', err);
-                setError('Failed to load dashboard data. Please retry.');
+                setError(t("Failed to load dashboard data. Please retry."));
                 setData(null);
             } finally {
                 setLoading(false);
@@ -60,9 +62,7 @@ export default function AdminDashboard() {
                     <button
                         onClick={() => window.location.reload()}
                         className="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded-md text-[11px] font-black uppercase tracking-tight"
-                    >
-                        Retry
-                    </button>
+                    >{t("Retry")}</button>
                 </div>
             </div>
         );
@@ -72,8 +72,8 @@ export default function AdminDashboard() {
         <div className="mx-auto max-w-[1360px] space-y-4 pb-8 px-4 sm:px-6 text-primary">
 
             <div>
-                <h1 className="text-2xl font-semibold tracking-tight text-primary">Admin</h1>
-                <p className="text-sm text-muted mt-0.5">Users, teams, and approvals</p>
+                <h1 className="text-2xl font-semibold tracking-tight text-primary">{t("Admin")}</h1>
+                <p className="text-sm text-muted mt-0.5">{t("Users, teams, and approvals")}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -96,12 +96,12 @@ export default function AdminDashboard() {
                 <div className="bg-surface rounded-lg border border-border">
                     <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
                         <AlertCircle size={16} className="text-warning" />
-                        <h3 className="text-sm font-semibold text-primary">Action Required</h3>
+                        <h3 className="text-sm font-semibold text-primary">{t("Action Required")}</h3>
                     </div>
                     <div className="divide-y divide-border">
                         {data.actionRequired.length === 0 ? (
                             <div className="px-4 py-10 text-center">
-                                <p className="text-sm text-muted">Nothing waiting right now</p>
+                                <p className="text-sm text-muted">{t("Nothing waiting right now")}</p>
                             </div>
                         ) : data.actionRequired.map((item) => (
                             <div
@@ -124,19 +124,17 @@ export default function AdminDashboard() {
                     <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                         <div className="flex items-center gap-2">
                             <Clock size={16} className="text-muted" />
-                            <h3 className="text-sm font-semibold text-primary">Recent Activity</h3>
+                            <h3 className="text-sm font-semibold text-primary">{t("Recent Activity")}</h3>
                         </div>
                         <button
                             onClick={() => router.push('/admin/audit')}
                             className="text-xs font-medium text-muted hover:text-primary"
-                        >
-                            View All
-                        </button>
+                        >{t("View All")}</button>
                     </div>
                     <div className="divide-y divide-border max-h-[280px] overflow-y-auto">
                         {data.recentActivity.length === 0 ? (
                             <div className="px-4 py-10 text-center">
-                                <p className="text-sm text-muted">No recent activity</p>
+                                <p className="text-sm text-muted">{t("No recent activity")}</p>
                             </div>
                         ) : data.recentActivity.map((item) => (
                             <div key={item.id} className="px-4 py-2">

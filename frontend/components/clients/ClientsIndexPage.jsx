@@ -7,8 +7,10 @@ import Link from 'next/link';
 import { ChevronRight, Briefcase, Loader2, Upload, Undo2 } from 'lucide-react';
 import api from '../../services/api';
 import CsvImportModal, { useImportUndo } from '../shared/CsvImportModal';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function ClientsPage() {
+  const t = useT();
     const pathname = usePathname();
     const isManager = pathname?.startsWith('/manager');
     const basePath = clientsHomePath(pathname);
@@ -26,7 +28,7 @@ export default function ClientsPage() {
             setClients(Array.isArray(raw) ? raw : []);
         } catch (err) {
             console.error('Failed to fetch clients:', err);
-            setError('Failed to load clients');
+            setError(t("Failed to load clients"));
         } finally {
             setLoading(false);
         }
@@ -58,9 +60,9 @@ export default function ClientsPage() {
         <div className="bg-page min-h-full">
             <div className="page-header">
                 <div>
-                    <h1 className="page-title">Clients</h1>
+                    <h1 className="page-title">{t("Clients")}</h1>
                     <p className="page-subtitle">
-                        {isManager ? 'Team accounts' : 'Converted leads and ongoing work'}
+                        {isManager ? t("Team accounts") : t("Converted leads and ongoing work")}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -71,23 +73,21 @@ export default function ClientsPage() {
                             disabled={undoing}
                             className="btn btn-secondary disabled:opacity-50"
                         >
-                            <Undo2 size={14} /> Undo last import
-                        </button>
+                            <Undo2 size={14} />{' '}{t("Undo last import")}</button>
                     )}
                     <button
                         type="button"
                         onClick={() => setImportOpen(true)}
                         className="btn btn-primary"
                     >
-                        <Upload size={14} /> Import CSV
-                    </button>
+                        <Upload size={14} />{' '}{t("Import CSV")}</button>
                 </div>
             </div>
 
             <div className="page-body">
                 {clients.length === 0 ? (
                     <div className="panel p-12 text-center">
-                        <p className="text-[13px] text-muted">No clients yet</p>
+                        <p className="text-[13px] text-muted">{t("No clients yet")}</p>
                     </div>
                 ) : (
                     <div className="panel divide-y divide-border">
@@ -103,7 +103,7 @@ export default function ClientsPage() {
                                             <span className="text-[14px] font-medium text-primary truncate">
                                                 {client.name}
                                             </span>
-                                            <span className="badge badge-success">Active</span>
+                                            <span className="badge badge-success">{t("Active")}</span>
                                         </div>
 
                                         <div className="flex items-center text-[13px] text-muted gap-2">
@@ -131,8 +131,7 @@ export default function ClientsPage() {
                                     <div className="flex items-center gap-6">
                                         {client.created_at && (
                                             <div className="hidden md:block text-right">
-                                                <div className="text-[12px] text-muted">
-                                                    Since {client.created_at}
+                                                <div className="text-[12px] text-muted">{t("Since")}{' '}{client.created_at}
                                                 </div>
                                             </div>
                                         )}
@@ -148,7 +147,7 @@ export default function ClientsPage() {
 
                 <div className="mt-6 text-center">
                     <p className="text-[13px] text-muted">
-                        {clients.length} client{clients.length !== 1 ? 's' : ''}
+                        {clients.length}{' '}{t("client")}{clients.length !== 1 ? 's' : ''}
                     </p>
                 </div>
             </div>

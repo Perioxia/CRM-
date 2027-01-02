@@ -15,8 +15,10 @@ import {
 import { motion } from 'framer-motion';
 import { financeService } from '../../services/financeService';
 import LedgerEntryModal from './LedgerEntryModal';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function LedgerView({ data }) {
+  const t = useT();
     const { ledger, ledger_name, can_edit, columns, rows: initialRows } = data;
     const [rows, setRows] = useState(initialRows);
     const [searchQuery, setSearchQuery] = useState('');
@@ -44,14 +46,14 @@ export default function LedgerView({ data }) {
     };
 
     const handleDelete = async (rowId) => {
-        if (!confirm("Are you sure you want to delete this entry?")) return;
+        if (!confirm(t("Are you sure you want to delete this entry?"))) return;
 
         try {
             await financeService.deleteEntry(ledger, rowId);
             setRows(prev => prev.filter(r => r.id !== rowId));
         } catch (error) {
             console.error("Failed to delete entry", error);
-            alert("Failed to delete entry");
+            alert(t("Failed to delete entry"));
         }
     };
 
@@ -70,7 +72,7 @@ export default function LedgerView({ data }) {
             setIsModalOpen(false);
         } catch (error) {
             console.error("Failed to save entry", error);
-            alert("Failed to save entry. Please try again.");
+            alert(t("Failed to save entry. Please try again."));
         } finally {
             setIsSaving(false);
         }
@@ -81,11 +83,10 @@ export default function LedgerView({ data }) {
             {/* Header Toolbar - Compact & Solid */}
             <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-white dark:bg-slate-900 shrink-0">
                 <div className="flex items-center gap-4">
-                    <h1 className="text-lg font-bold text-primary tracking-tight">{ledger_name || 'Ledger'}</h1>
+                    <h1 className="text-lg font-bold text-primary tracking-tight">{ledger_name || t("Ledger")}</h1>
                     {!can_edit && (
                         <div className="flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-muted bg-surface-elevated border border-border rounded">
-                            <Lock size={12} /> Read Only
-                        </div>
+                            <Lock size={12} />{' '}{t("Read Only")}</div>
                     )}
                 </div>
 
@@ -94,7 +95,7 @@ export default function LedgerView({ data }) {
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted group-focus-within:text-accent transition-colors" size={14} />
                         <input
                             type="text"
-                            placeholder="Search..."
+                            placeholder={t("Search...")}
                             className="pl-8 pr-3 py-1.5 text-[13px] bg-surface-elevated border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent w-48 transition-all"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
@@ -102,16 +103,14 @@ export default function LedgerView({ data }) {
                     </div>
 
                     <button className="flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] font-medium text-secondary hover:bg-surface-elevated border border-border rounded-md transition-colors">
-                        <Download size={14} /> Export
-                    </button>
+                        <Download size={14} />{' '}{t("Export")}</button>
 
                     {can_edit && (
                         <button
                             onClick={handleAdd}
                             className="flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold text-white bg-accent hover:bg-accent-hover rounded-md shadow-sm transition-all"
                         >
-                            <Plus size={14} strokeWidth={2.5} /> Add Entry
-                        </button>
+                            <Plus size={14} strokeWidth={2.5} />{' '}{t("Add Entry")}</button>
                     )}
                 </div>
             </div>
@@ -131,9 +130,7 @@ export default function LedgerView({ data }) {
                                 </th>
                             ))}
                             {can_edit && (
-                                <th className="px-4 py-2 text-[11px] font-bold text-muted uppercase tracking-wider border-b border-border w-16 text-center">
-                                    Actions
-                                </th>
+                                <th className="px-4 py-2 text-[11px] font-bold text-muted uppercase tracking-wider border-b border-border w-16 text-center">{t("Actions")}</th>
                             )}
                         </tr>
                     </thead>
@@ -174,9 +171,7 @@ export default function LedgerView({ data }) {
                             ))
                         ) : (
                             <tr>
-                                <td colSpan={columns.length + (can_edit ? 1 : 0)} className="px-4 py-10 text-center text-muted italic text-[13px]">
-                                    No records found in this ledger.
-                                </td>
+                                <td colSpan={columns.length + (can_edit ? 1 : 0)} className="px-4 py-10 text-center text-muted italic text-[13px]">{t("No records found in this ledger.")}</td>
                             </tr>
                         )}
                     </tbody>
@@ -186,13 +181,13 @@ export default function LedgerView({ data }) {
             {/* Status Footer - Minimalist */}
             <div className="px-6 py-1.5 border-t border-border bg-white dark:bg-slate-900 text-[11px] font-medium text-muted flex justify-between items-center shrink-0">
                 <div className="flex items-center gap-4">
-                    <span>{filteredRows.length} records found</span>
+                    <span>{filteredRows.length}{' '}{t("records found")}</span>
                     <span className="w-1 h-1 bg-border rounded-full" />
-                    <span>Scanned in 12ms</span>
+                    <span>{t("Scanned in 12ms")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                     <div className={`w-1.5 h-1.5 rounded-full ${can_edit ? 'bg-success' : 'bg-warning'}`} />
-                    <span className="uppercase tracking-wider">{can_edit ? 'Full Access' : 'View Only'}</span>
+                    <span className="uppercase tracking-wider">{can_edit ? t("Full Access") : t("View Only")}</span>
                 </div>
             </div>
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import api from '../../services/api';
+import { useT } from '../../contexts/LocaleContext';
 
 const FIELDS = [
   { name: 'name', label: 'Full Name *', type: 'text', required: true },
@@ -21,6 +22,7 @@ function detailsFrom(lead) {
 }
 
 export default function LeadEditModal({ isOpen, onClose, onSaved, lead }) {
+  const t = useT();
   const [form, setForm] = useState(detailsFrom(lead));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -43,7 +45,7 @@ export default function LeadEditModal({ isOpen, onClose, onSaved, lead }) {
       await onSaved();
       onClose();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not save this lead.');
+      setError(err.response?.data?.detail || t("Could not save this lead."));
     } finally {
       setSaving(false);
     }
@@ -54,8 +56,8 @@ export default function LeadEditModal({ isOpen, onClose, onSaved, lead }) {
       <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose}></div>
       <div className="relative bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700">
-          <h2 className="text-lg font-bold text-slate-800 dark:text-white">Edit Lead</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full transition-colors">
+          <h2 className="text-lg font-bold text-slate-800 dark:text-white">{t("Edit Lead")}</h2>
+          <button type="button" aria-label={t("Close")} onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -66,7 +68,7 @@ export default function LeadEditModal({ isOpen, onClose, onSaved, lead }) {
           {FIELDS.map((field) => (
             <div key={field.name} className="space-y-1.5">
               <label htmlFor={`lead-edit-${field.name}`} className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                {field.label}
+                {t(field.label)}
               </label>
               <input
                 id={`lead-edit-${field.name}`}
@@ -80,11 +82,9 @@ export default function LeadEditModal({ isOpen, onClose, onSaved, lead }) {
             </div>
           ))}
           <div className="pt-2 flex gap-3">
-            <button type="button" onClick={onClose} className="flex-1 px-4 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-all">
-              Cancel
-            </button>
+            <button type="button" onClick={onClose} className="flex-1 px-4 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-all">{t("Cancel")}</button>
             <button type="submit" disabled={saving} className="flex-[2] px-4 py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-              {saving ? <Loader2 size={18} className="animate-spin" /> : 'Save Changes'}
+              {saving ? <Loader2 size={18} className="animate-spin" /> : t("Save Changes")}
             </button>
           </div>
         </form>

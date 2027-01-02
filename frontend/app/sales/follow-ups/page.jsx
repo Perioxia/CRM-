@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 export default function FollowUps() {
+  const t = useT();
   const [followUps, setFollowUps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // all, today, overdue, pending
@@ -122,10 +123,10 @@ export default function FollowUps() {
     >
       <motion.div variants={VARIANTS.header} className="page-header">
         <div>
-          <h1 className="page-title">Follow-ups</h1>
-          <p className="page-subtitle">Due, overdue, and upcoming</p>
+          <h1 className="page-title">{t("Follow-ups")}</h1>
+          <p className="page-subtitle">{t("Due, overdue, and upcoming")}</p>
         </div>
-        <div className="flex items-center gap-1 p-1 rounded-lg border border-border bg-surface" role="group" aria-label="Filter follow-ups">
+        <div className="flex items-center gap-1 p-1 rounded-lg border border-border bg-surface" role="group" aria-label={t("Filter follow-ups")}>
           {['all', 'today', 'overdue'].map((f) => (
             <button
               key={f}
@@ -158,7 +159,7 @@ export default function FollowUps() {
                 <motion.div key="overdue-section" variants={VARIANTS.container} className="space-y-2">
                   <div className="flex items-center gap-2 mb-3">
                     <span className="flex h-2 w-2 rounded-full bg-rose-500 animate-pulse"></span>
-                    <h2 className="text-sm font-bold text-rose-600 uppercase tracking-widest">Overdue Requirements</h2>
+                    <h2 className="text-sm font-bold text-rose-600 uppercase tracking-widest">{t("Overdue Requirements")}</h2>
                   </div>
                   <div className="space-y-2">
                     {groupedData.overdue.map((item) => (
@@ -180,7 +181,7 @@ export default function FollowUps() {
                 <motion.div key="today-section" variants={VARIANTS.container} className="space-y-2">
                   <div className="flex items-center gap-2 mb-3">
                     <span className="flex h-2 w-2 rounded-full bg-indigo-500"></span>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest">Today's Focus</h2>
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest">{t("Today's Focus")}</h2>
                   </div>
                   <div className="space-y-2">
                     {groupedData.today.map((item) => (
@@ -202,7 +203,7 @@ export default function FollowUps() {
                 <motion.div key="upcoming-section" variants={VARIANTS.container} className="space-y-2">
                   <div className="flex items-center gap-2 mb-3 opacity-60">
                     <Calendar size={14} className="text-slate-500" />
-                    <h2 className="text-sm font-bold text-slate-500 uppercase tracking-widest">Upcoming</h2>
+                    <h2 className="text-sm font-bold text-slate-500 uppercase tracking-widest">{t("Upcoming")}</h2>
                   </div>
                   <div className="space-y-2">
                     {groupedData.upcoming.map((item) => (
@@ -221,7 +222,7 @@ export default function FollowUps() {
             {/* COMPLETED SECTION */}
             {groupedData.completed.length > 0 && (
               <motion.div variants={VARIANTS.container} className="pt-8 opacity-60 hover:opacity-100 transition-opacity">
-                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Completed Recently</h3>
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">{t("Completed Recently")}</h3>
                 <div className="space-y-2">
                   {groupedData.completed.map((item) => (
                     <FollowUpCard
@@ -307,7 +308,7 @@ function FollowUpCard({ item, type, onComplete }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-4">
           <h3 className={`text-sm font-bold text-slate-900 dark:text-white truncate ${isCompleted ? 'line-through text-slate-500' : ''}`}>
-            {item.channel ? `${item.channel.toUpperCase()} · ` : ''}{item.notes || 'Contact Lead'}
+            {item.channel ? `${item.channel.toUpperCase()} · ` : ''}{item.notes || t("Contact Lead")}
           </h3>
           {isOverdue && (
             <span className="flex-shrink-0 text-[10px] font-black bg-rose-100 dark:bg-rose-900 text-rose-600 dark:text-rose-400 px-1.5 py-0.5 rounded">
@@ -322,7 +323,7 @@ function FollowUpCard({ item, type, onComplete }) {
           </span>
           <span>•</span>
           <span className={`flex items-center gap-1 ${isOverdue ? 'text-error font-semibold' : ''}`}>
-            {isTodayDate ? 'Today' : (date ? format(date, 'MMM d') : (item.scheduled_date || '—'))}
+            {isTodayDate ? t("Today") : (date ? format(date, 'MMM d') : (item.scheduled_date || '—'))}
             {item.scheduled_time && ` @ ${item.scheduled_time}`}
           </span>
         </div>
@@ -363,13 +364,14 @@ function FollowUpCard({ item, type, onComplete }) {
 }
 
 function EmptyState() {
+  const t = useT();
   return (
     <div className="panel flex flex-col items-center justify-center py-16 text-center">
       <div className="w-10 h-10 bg-success/10 rounded-full flex items-center justify-center mb-3">
         <CheckCircle2 size={18} className="text-success" />
       </div>
-      <h3 className="text-sm font-medium text-primary">All clear</h3>
-      <p className="text-[13px] text-muted max-w-[220px] mt-1">No follow-ups need attention in this view.</p>
+      <h3 className="text-sm font-medium text-primary">{t("All clear")}</h3>
+      <p className="text-[13px] text-muted max-w-[220px] mt-1">{t("No follow-ups need attention in this view.")}</p>
     </div>
   );
 }

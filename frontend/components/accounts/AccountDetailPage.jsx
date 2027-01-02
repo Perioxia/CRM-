@@ -7,8 +7,10 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { accountsHomePath, clientsHomePath } from '../../lib/leadsPaths';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function AccountDetailPage() {
+  const t = useT();
     const params = useParams();
     const pathname = usePathname();
     const router = useRouter();
@@ -31,7 +33,7 @@ export default function AccountDetailPage() {
             setName(res.data.name || '');
             setError(null);
         } catch (err) {
-            setError(err.response?.status === 404 ? 'Account not found' : 'Failed to load account');
+            setError(err.response?.status === 404 ? t("Account not found") : t("Failed to load account"));
             setAccount(null);
         } finally {
             setLoading(false);
@@ -51,7 +53,7 @@ export default function AccountDetailPage() {
             await load();
         } catch (err) {
             const detail = err.response?.data?.detail;
-            alert(typeof detail === 'string' ? detail : 'Could not save');
+            alert(typeof detail === 'string' ? detail : t("Could not save"));
         } finally {
             setSaving(false);
         }
@@ -64,20 +66,20 @@ export default function AccountDetailPage() {
             await load();
         } catch (err) {
             const detail = err.response?.data?.detail;
-            alert(typeof detail === 'string' ? detail : 'Could not enrich');
+            alert(typeof detail === 'string' ? detail : t("Could not enrich"));
         } finally {
             setEnriching(false);
         }
     };
 
     const remove = async () => {
-        if (!window.confirm('Delete this account? Contacts must be unlinked first.')) return;
+        if (!window.confirm(t("Delete this account? Contacts must be unlinked first."))) return;
         try {
             await api.delete(`/accounts/${params.id}`);
             router.push(basePath);
         } catch (err) {
             const detail = err.response?.data?.detail;
-            alert(typeof detail === 'string' ? detail : 'Could not delete');
+            alert(typeof detail === 'string' ? detail : t("Could not delete"));
         }
     };
 
@@ -92,8 +94,8 @@ export default function AccountDetailPage() {
     if (error || !account) {
         return (
             <div className="p-8">
-                <p className="text-red-500">{error || 'Account not found'}</p>
-                <Link href={basePath} className="text-sm text-blue-600 mt-4 inline-block">Back to accounts</Link>
+                <p className="text-red-500">{error || t("Account not found")}</p>
+                <Link href={basePath} className="text-sm text-blue-600 mt-4 inline-block">{t("Back to accounts")}</Link>
             </div>
         );
     }
@@ -102,10 +104,9 @@ export default function AccountDetailPage() {
         <div className="bg-slate-50 dark:bg-slate-900 min-h-full p-8">
             <div className="max-w-3xl mx-auto">
                 <Link href={basePath} className="inline-flex items-center gap-1 text-sm text-slate-500 mb-6">
-                    <ArrowLeft size={14} /> Accounts
-                </Link>
+                    <ArrowLeft size={14} />{' '}{t("Accounts")}</Link>
                 <form onSubmit={save} className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-6 mb-6">
-                    <label htmlFor="account-name" className="block text-xs font-semibold text-slate-400 uppercase mb-1">Name</label>
+                    <label htmlFor="account-name" className="block text-xs font-semibold text-slate-400 uppercase mb-1">{t("Name")}</label>
                     <div className="flex gap-2">
                         <input
                             id="account-name"
@@ -116,7 +117,7 @@ export default function AccountDetailPage() {
                         />
                         {canEdit && (
                             <button type="submit" disabled={saving} className="px-3 py-2 text-sm font-semibold rounded-md bg-slate-900 text-white disabled:opacity-50">
-                                {saving ? 'Saving…' : 'Save'}
+                                {saving ? t("Saving…") : t("Save")}
                             </button>
                         )}
                     </div>
@@ -131,19 +132,17 @@ export default function AccountDetailPage() {
                         <>
                             <div className="mt-4 flex gap-3">
                                 <button type="button" onClick={enrich} disabled={enriching} className="text-sm font-medium text-slate-800 dark:text-slate-200 disabled:opacity-50">
-                                    {enriching ? 'Enriching…' : 'Enrich'}
+                                    {enriching ? t("Enriching…") : t("Enrich")}
                                 </button>
                             </div>
-                            <button type="button" onClick={remove} className="mt-6 text-sm text-red-600">
-                                Delete account
-                            </button>
+                            <button type="button" onClick={remove} className="mt-6 text-sm text-red-600">{t("Delete account")}</button>
                         </>
                     )}
                 </form>
                 <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-6">
-                    <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">Contacts</h2>
+                    <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">{t("Contacts")}</h2>
                     {(account.contacts || []).length === 0 ? (
-                        <p className="text-sm text-slate-500">No clients linked yet</p>
+                        <p className="text-sm text-slate-500">{t("No clients linked yet")}</p>
                     ) : (
                         <ul className="divide-y divide-slate-100 dark:divide-slate-700">
                             {account.contacts.map((c) => (

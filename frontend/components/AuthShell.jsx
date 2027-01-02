@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useT } from '../contexts/LocaleContext';
 
 /**
  * Split auth chrome: teal blotter + desk mock on the left, form on the right.
  * Signature: stacked quote → paid invoice — the product metaphor, not generic SaaS glow.
  */
 export default function AuthShell({ children, eyebrow = 'CRM for service businesses' }) {
+  const t = useT();
     return (
         <div className="auth-shell">
             <aside className="auth-panel" aria-hidden="false">
@@ -18,14 +20,8 @@ export default function AuthShell({ children, eyebrow = 'CRM for service busines
 
                     <div className="auth-panel-copy">
                         <p className="auth-panel-eyebrow">{eyebrow}</p>
-                        <h1 className="auth-panel-headline">
-                            Leads to paid invoices,
-                            <br />
-                            on one desk.
-                        </h1>
-                        <p className="auth-panel-sub">
-                            Capture the job, send the quote, collect with GST — without hopping tools.
-                        </p>
+                        <h1 className="auth-panel-headline">{t("Leads to paid invoices,")}<br />{t("on one desk.")}</h1>
+                        <p className="auth-panel-sub">{t("Capture the job, send the quote, collect with GST — without hopping tools.")}</p>
                     </div>
 
                     <div className="auth-desk" aria-hidden="true">
@@ -33,15 +29,15 @@ export default function AuthShell({ children, eyebrow = 'CRM for service busines
                             <div className="auth-paper auth-paper--quote">
                                 <div className="auth-paper-top">
                                     <span>QUO-1092</span>
-                                    <span className="auth-paper-chip auth-paper-chip--muted">Sent</span>
+                                    <span className="auth-paper-chip auth-paper-chip--muted">{t("Sent")}</span>
                                 </div>
                                 <p className="auth-paper-client">Sharma Interiors</p>
                                 <div className="auth-paper-line">
-                                    <span>GEO Pro — monthly</span>
+                                    <span>{t("GEO Pro — monthly")}</span>
                                     <span>₹8,500</span>
                                 </div>
                                 <div className="auth-paper-line auth-paper-line--faint">
-                                    <span>Valid 5 days</span>
+                                    <span>{t("Valid 5 days")}</span>
                                     <span>GST 18%</span>
                                 </div>
                             </div>
@@ -49,19 +45,19 @@ export default function AuthShell({ children, eyebrow = 'CRM for service busines
                             <div className="auth-paper auth-paper--invoice">
                                 <div className="auth-paper-top">
                                     <span>INV-2841</span>
-                                    <span className="auth-paper-chip auth-paper-chip--paid">Paid</span>
+                                    <span className="auth-paper-chip auth-paper-chip--paid">{t("Paid")}</span>
                                 </div>
-                                <p className="auth-paper-client">Kitchen remodel · GST invoice</p>
+                                <p className="auth-paper-client">{t("Kitchen remodel · GST invoice")}</p>
                                 <div className="auth-paper-line">
-                                    <span>Remodel deposit</span>
+                                    <span>{t("Remodel deposit")}</span>
                                     <span className="amt">₹48,000</span>
                                 </div>
                                 <div className="auth-paper-line">
-                                    <span>Site survey</span>
+                                    <span>{t("Site survey")}</span>
                                     <span className="amt">₹2,500</span>
                                 </div>
                                 <div className="auth-paper-total">
-                                    <span>Total collected</span>
+                                    <span>{t("Total collected")}</span>
                                     <span>₹50,500</span>
                                 </div>
                                 <div className="auth-paper-meta">
@@ -73,17 +69,11 @@ export default function AuthShell({ children, eyebrow = 'CRM for service busines
 
                         <ol className="auth-flow">
                             <li>
-                                <span className="auth-flow-dot" />
-                                Lead
-                            </li>
+                                <span className="auth-flow-dot" />{t("Lead")}</li>
                             <li>
-                                <span className="auth-flow-dot" />
-                                Quote
-                            </li>
+                                <span className="auth-flow-dot" />{t("Quote")}</li>
                             <li className="is-done">
-                                <span className="auth-flow-dot" />
-                                Paid
-                            </li>
+                                <span className="auth-flow-dot" />{t("Paid")}</li>
                         </ol>
                     </div>
                 </div>

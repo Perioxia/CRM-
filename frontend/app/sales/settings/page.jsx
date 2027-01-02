@@ -12,8 +12,10 @@ import {
 import { useAuth } from '../../../contexts/AuthContext';
 import Link from 'next/link';
 import NotificationPreferencesPanel from '../../../components/shared/NotificationPreferencesPanel';
+import { useT } from '../../../contexts/LocaleContext';
 
 export default function SettingsPage() {
+  const t = useT();
   const { user } = useAuth();
 
   // Profile data from authenticated user context (read-only display)
@@ -30,27 +32,19 @@ export default function SettingsPage() {
       {/* --- HEADER --- */}
       <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-8 py-6 mb-8">
         <div className="max-w-3xl mx-auto">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
-            Settings
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Manage your personal profile and preferences
-          </p>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-1">{t("Settings")}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t("Manage your personal profile and preferences")}</p>
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto px-8 space-y-8">
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-          Profile and security controls on this page are currently read-only. Notification preferences are active.
-        </div>
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">{t("Profile and security controls on this page are currently read-only. Notification preferences are active.")}</div>
 
         {/* --- SECTION 1: PROFILE INFORMATION --- */}
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
-              <User size={16} className="text-blue-500" />
-              Profile Information
-            </h2>
+              <User size={16} className="text-blue-500" />{t("Profile Information")}</h2>
           </div>
 
           <div className="p-6">
@@ -62,7 +56,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   disabled
-                  title="Profile photo upload is not connected yet"
+                  title={t("Profile photo upload is not connected yet")}
                   className="absolute bottom-0 right-0 p-1.5 bg-blue-600/70 rounded-full text-white shadow-sm border-2 border-white dark:border-slate-800 cursor-not-allowed"
                 >
                   <Camera size={12} />
@@ -76,7 +70,7 @@ export default function SettingsPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Full Name</label>
+                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("Full Name")}</label>
                 <input
                   type="text"
                   value={profile.name}
@@ -85,7 +79,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Email Address</label>
+                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("Email Address")}</label>
                 <div className="relative">
                   <Mail size={14} className="absolute left-3 top-2.5 text-slate-400" />
                   <input
@@ -97,7 +91,7 @@ export default function SettingsPage() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Phone Number</label>
+                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("Phone Number")}</label>
                 <div className="relative">
                   <Phone size={14} className="absolute left-3 top-2.5 text-slate-400" />
                   <input
@@ -111,7 +105,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="mt-4">
-              <p className="text-xs text-slate-400">Contact your administrator to update profile information.</p>
+              <p className="text-xs text-slate-400">{t("Contact your administrator to update profile information.")}</p>
             </div>
           </div>
         </div>
@@ -120,33 +114,29 @@ export default function SettingsPage() {
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
-              <Lock size={16} className="text-slate-400" />
-              Security
-            </h2>
+              <Lock size={16} className="text-slate-400" />{t("Security")}</h2>
           </div>
 
           <div className="p-6">
-            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-300">
-              Password change is currently disabled here. Use the dedicated auth reset flow or contact admin.
-            </div>
+            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-300">{t("Password change is currently disabled here. Use the dedicated auth reset flow or contact admin.")}</div>
             <div className="max-w-md space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Current Password</label>
+                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("Current Password")}</label>
                 <input disabled type="password" placeholder="********" className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-sm opacity-70 cursor-not-allowed" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">New Password</label>
+                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("New Password")}</label>
                   <input disabled type="password" placeholder="********" className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-sm opacity-70 cursor-not-allowed" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Confirm Password</label>
+                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("Confirm Password")}</label>
                   <input disabled type="password" placeholder="********" className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-sm opacity-70 cursor-not-allowed" />
                 </div>
               </div>
 
               <div className="pt-2">
-                <button disabled className="px-4 py-2 border border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400 text-sm font-medium rounded-lg cursor-not-allowed">Update Password (Coming Soon)</button>
+                <button disabled className="px-4 py-2 border border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400 text-sm font-medium rounded-lg cursor-not-allowed">{t("Update Password (Coming Soon)")}</button>
               </div>
             </div>
           </div>
@@ -156,9 +146,7 @@ export default function SettingsPage() {
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
-              <Calendar size={16} className="text-slate-400" />
-              Administrative
-            </h2>
+              <Calendar size={16} className="text-slate-400" />{t("Administrative")}</h2>
           </div>
 
           <div className="p-6">
@@ -171,12 +159,8 @@ export default function SettingsPage() {
                   <Phone size={20} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                    Softphone / Telephony
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Browser calling prefs — ring mobile, personal Twilio number
-                  </p>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">{t("Softphone / Telephony")}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t("Browser calling prefs — ring mobile, personal Twilio number")}</p>
                 </div>
               </div>
               <div className="text-slate-400 group-hover:translate-x-1 transition-transform">
@@ -192,12 +176,8 @@ export default function SettingsPage() {
                   <Mail size={20} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                    Email mailbox
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Connect Gmail or Outlook to send and log mail on records
-                  </p>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{t("Email mailbox")}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t("Connect Gmail or Outlook to send and log mail on records")}</p>
                 </div>
               </div>
               <div className="text-slate-400 group-hover:translate-x-1 transition-transform">
@@ -213,12 +193,8 @@ export default function SettingsPage() {
                   <Calendar size={20} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                    Calendar
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Push meetings to Google Calendar or Outlook
-                  </p>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{t("Calendar")}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t("Push meetings to Google Calendar or Outlook")}</p>
                 </div>
               </div>
               <div className="text-slate-400 group-hover:translate-x-1 transition-transform">
@@ -234,12 +210,8 @@ export default function SettingsPage() {
                   <Calendar size={20} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                    Leave Requests
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Submit leave requests and view application history
-                  </p>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{t("Leave Requests")}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t("Submit leave requests and view application history")}</p>
                 </div>
               </div>
               <div className="text-slate-400 group-hover:translate-x-1 transition-transform">
@@ -253,9 +225,7 @@ export default function SettingsPage() {
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
-              <SettingsIcon size={16} className="text-slate-400" />
-              Preferences
-            </h2>
+              <SettingsIcon size={16} className="text-slate-400" />{t("Preferences")}</h2>
           </div>
 
           <div className="p-6 divide-y divide-slate-100 dark:divide-slate-700/50">

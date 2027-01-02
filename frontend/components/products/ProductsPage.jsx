@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
 import { ShoppingBag, Plus, Search, Trash2, Ban, Package, Wrench, Repeat } from 'lucide-react';
+import { useT } from '../../contexts/LocaleContext';
 
 const KINDS = [
     { value: 'goods', label: 'Goods', hint: 'Physical / inventory', Icon: Package },
@@ -46,6 +47,7 @@ function emptyForm(kind) {
 }
 
 export default function ProductsPage({ canManage = false, roleLabel = 'Team', manageKinds }) {
+  const t = useT();
     const writableKinds = manageKinds ?? (canManage ? ALL_KIND_VALUES : []);
     const canWrite = writableKinds.length > 0;
     const defaultKind = writableKinds.includes('goods') ? 'goods' : (writableKinds[0] || 'goods');
@@ -77,7 +79,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
         } catch (err) {
             console.error('Failed to fetch products', err);
             setItems([]);
-            setError(err.response?.data?.detail || 'Unable to load products. Please try again.');
+            setError(err.response?.data?.detail || t("Unable to load products. Please try again."));
         } finally {
             if (showLoader) {
                 setLoading(false);
@@ -121,7 +123,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
             setNewItem(emptyForm(defaultKind));
             fetchItems(false);
         } catch (err) {
-            setError(err.response?.data?.detail || 'Failed to create product.');
+            setError(err.response?.data?.detail || t("Failed to create product."));
         }
     };
 
@@ -131,7 +133,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
             await api.patch(`/products/${id}`, { is_active: false });
             fetchItems(false);
         } catch (err) {
-            setError(err.response?.data?.detail || 'Failed to deactivate.');
+            setError(err.response?.data?.detail || t("Failed to deactivate."));
         }
     };
 
@@ -141,7 +143,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
             await api.delete(`/products/${id}`);
             fetchItems(false);
         } catch (err) {
-            setError(err.response?.data?.detail || 'Failed to delete.');
+            setError(err.response?.data?.detail || t("Failed to delete."));
         }
     };
 
@@ -167,13 +169,12 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
             <div className="page-header">
                 <div>
                     <p className="text-[11px] font-medium text-muted uppercase tracking-[0.12em] mb-1">
-                        {roleLabel} · Catalog
-                    </p>
-                    <h1 className="page-title">Products</h1>
+                        {roleLabel}{' '}{t("· Catalog")}</p>
+                    <h1 className="page-title">{t("Products")}</h1>
                     <p className="page-subtitle">
                         {writableKinds.includes('goods')
-                            ? 'Goods, services, and subscriptions. Stock links only apply to goods.'
-                            : 'Services and subscriptions you sell. Physical inventory is on Stock.'}
+                            ? t("Goods, services, and subscriptions. Stock links only apply to goods.")
+                            : t("Services and subscriptions you sell. Physical inventory is on Stock.")}
                     </p>
                 </div>
             </div>
@@ -188,25 +189,23 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                 <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
                     <div className="relative flex-1 max-w-md">
                         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-                        <label htmlFor="products-search" className="sr-only">Search products</label>
+                        <label htmlFor="products-search" className="sr-only">{t("Search products")}</label>
                         <input
                             id="products-search"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search by name, SKU, HSN, or type"
+                            placeholder={t("Search by name, SKU, HSN, or type")}
                             className="input pl-9"
                         />
                     </div>
-                    <div className="flex items-center gap-1 p-1 rounded-lg border border-border bg-surface" role="group" aria-label="Filter by type">
+                    <div className="flex items-center gap-1 p-1 rounded-lg border border-border bg-surface" role="group" aria-label={t("Filter by type")}>
                         <button
                             type="button"
                             onClick={() => setKindFilter('all')}
                             className={`px-3 py-1.5 text-[12px] font-medium rounded-md transition-colors ${
                                 kindFilter === 'all' ? 'bg-accent/15 text-accent' : 'text-muted hover:text-primary'
                             }`}
-                        >
-                            All
-                        </button>
+                        >{t("All")}</button>
                         {KINDS.map((k) => (
                             <button
                                 key={k.value}
@@ -216,20 +215,19 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                     kindFilter === k.value ? 'bg-accent/15 text-accent' : 'text-muted hover:text-primary'
                                 }`}
                             >
-                                {k.label}
+                                {t(k.label)}
                             </button>
                         ))}
                     </div>
                     <span className="text-[13px] text-muted tabular-nums whitespace-nowrap">
-                        {filtered.length} items
-                    </span>
+                        {filtered.length}{' '}{t("items")}</span>
                 </div>
 
                 {canWrite && (
                     <div className="panel p-5 space-y-4">
-                        <h2 className="text-[13px] font-semibold text-primary">Add catalog item</h2>
+                        <h2 className="text-[13px] font-semibold text-primary">{t("Add catalog item")}</h2>
 
-                        <div className="flex flex-wrap gap-2" role="group" aria-label="Product type">
+                        <div className="flex flex-wrap gap-2" role="group" aria-label={t("Product type")}>
                             {addKinds.map(({ value, label, hint, Icon }) => {
                                 const selected = newItem.kind === value;
                                 return (
@@ -255,11 +253,11 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
 
                         <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-8 gap-4 items-end">
                             <div className="space-y-1.5 md:col-span-2">
-                                <label htmlFor="product-name" className="text-[12px] font-medium text-muted ml-0.5">Name</label>
+                                <label htmlFor="product-name" className="text-[12px] font-medium text-muted ml-0.5">{t("Name")}</label>
                                 <input
                                     id="product-name"
                                     className="w-full px-4 py-2.5 bg-surface-elevated border border-border/60 rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all font-medium"
-                                    placeholder="Name"
+                                    placeholder={t("Name")}
                                     value={newItem.name}
                                     onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
                                 />
@@ -275,18 +273,18 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label htmlFor="product-unit" className="text-[12px] font-medium text-muted ml-0.5">Unit</label>
+                                <label htmlFor="product-unit" className="text-[12px] font-medium text-muted ml-0.5">{t("Unit")}</label>
                                 <input
                                     id="product-unit"
                                     className="w-full px-4 py-2.5 bg-surface-elevated border border-border/60 rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all font-medium"
-                                    placeholder={DEFAULT_UNITS[newItem.kind] || 'unit'}
+                                    placeholder={DEFAULT_UNITS[newItem.kind] || t("unit")}
                                     value={newItem.unit}
                                     onChange={(e) => setNewItem({ ...newItem, unit: e.target.value })}
                                 />
                             </div>
                             <div className="space-y-1.5">
                                 <label htmlFor="product-price" className="text-[12px] font-medium text-muted ml-0.5">
-                                    {newItem.kind === 'subscription' ? 'Price / period' : 'Price'}
+                                    {newItem.kind === 'subscription' ? t("Price / period") : t("Price")}
                                 </label>
                                 <input
                                     id="product-price"
@@ -299,7 +297,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label htmlFor="product-tax" className="text-[12px] font-medium text-muted ml-0.5">Tax %</label>
+                                <label htmlFor="product-tax" className="text-[12px] font-medium text-muted ml-0.5">{t("Tax %")}</label>
                                 <input
                                     id="product-tax"
                                     type="number"
@@ -326,7 +324,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
 
                             {newItem.kind === 'subscription' && (
                                 <div className="space-y-1.5">
-                                    <label htmlFor="product-billing" className="text-[12px] font-medium text-muted ml-0.5">Billing</label>
+                                    <label htmlFor="product-billing" className="text-[12px] font-medium text-muted ml-0.5">{t("Billing")}</label>
                                     <select
                                         id="product-billing"
                                         className="w-full px-4 py-2.5 bg-surface-elevated border border-border/60 rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all font-medium"
@@ -334,7 +332,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                         onChange={(e) => setNewItem({ ...newItem, billing_interval: e.target.value })}
                                     >
                                         {BILLING_INTERVALS.map((b) => (
-                                            <option key={b.value} value={b.value}>{b.label}</option>
+                                            <option key={b.value} value={b.value}>{t(b.label)}</option>
                                         ))}
                                     </select>
                                 </div>
@@ -342,19 +340,17 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
 
                             {newItem.kind === 'goods' && (
                                 <div className="space-y-1.5 lg:col-span-2">
-                                    <label htmlFor="product-stock" className="text-[12px] font-medium text-muted ml-0.5">
-                                        Stock link (optional)
-                                    </label>
+                                    <label htmlFor="product-stock" className="text-[12px] font-medium text-muted ml-0.5">{t("Stock link (optional)")}</label>
                                     <select
                                         id="product-stock"
                                         className="w-full px-4 py-2.5 bg-surface-elevated border border-border/60 rounded-lg text-sm text-primary focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all font-medium"
                                         value={newItem.stock_item_id}
                                         onChange={(e) => setNewItem({ ...newItem, stock_item_id: e.target.value })}
                                     >
-                                        <option value="">None — no inventory deduction</option>
+                                        <option value="">{t("None — no inventory deduction")}</option>
                                         {stockItems.map((s) => (
                                             <option key={s.id} value={s.id}>
-                                                {s.name}{s.sku ? ` (${s.sku})` : ''} — {s.quantity} {s.unit || 'pcs'}
+                                                {s.name}{s.sku ? ` (${s.sku})` : ''} — {s.quantity} {s.unit || t("pcs")}
                                             </option>
                                         ))}
                                     </select>
@@ -366,25 +362,24 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                 onClick={handleCreate}
                                 className="btn btn-primary w-full"
                             >
-                                <Plus size={14} aria-hidden="true" /> Add
-                            </button>
+                                <Plus size={14} aria-hidden="true" />{' '}{t("Add")}</button>
                         </div>
                     </div>
                 )}
 
                 <div className="bg-surface/40 backdrop-blur-sm rounded-xl border border-border/60 overflow-hidden shadow-sm">
                     {loading ? (
-                        <div className="py-16 text-center text-[13px] text-muted">Loading catalog…</div>
+                        <div className="py-16 text-center text-[13px] text-muted">{t("Loading catalog…")}</div>
                     ) : isEmptyCatalog ? (
                         <div className="py-24 text-center">
                             <ShoppingBag size={28} className="mx-auto text-muted mb-3" aria-hidden="true" />
-                            <h3 className="text-sm font-medium text-primary">No catalog items</h3>
+                            <h3 className="text-sm font-medium text-primary">{t("No catalog items")}</h3>
                             <p className="text-[13px] text-muted mt-1">
                                 {canWrite
                                     ? (writableKinds.includes('goods')
-                                        ? 'Add goods, a service, or a subscription above.'
-                                        : 'Add a service or subscription above. Physical stock stays on Stock.')
-                                    : 'Ask an admin to add catalog items.'}
+                                        ? t("Add goods, a service, or a subscription above.")
+                                        : t("Add a service or subscription above. Physical stock stays on Stock."))
+                                    : t("Ask an admin to add catalog items.")}
                             </p>
                         </div>
                     ) : (
@@ -393,15 +388,15 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                 <table className="w-full text-left">
                                     <thead>
                                         <tr className="border-b border-border bg-surface-elevated/40">
-                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Item</th>
-                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Type</th>
+                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Item")}</th>
+                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Type")}</th>
                                             <th className="py-2.5 px-4 text-[12px] font-medium text-muted">SKU</th>
-                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Unit</th>
-                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Price</th>
-                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Tax %</th>
-                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">Status</th>
+                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Unit")}</th>
+                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Price")}</th>
+                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Tax %")}</th>
+                                            <th className="py-2.5 px-4 text-[12px] font-medium text-muted">{t("Status")}</th>
                                             {canWrite && (
-                                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted text-right">Actions</th>
+                                                <th className="py-2.5 px-4 text-[12px] font-medium text-muted text-right">{t("Actions")}</th>
                                             )}
                                         </tr>
                                     </thead>
@@ -423,9 +418,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                                             <div>
                                                                 <span className="text-sm font-semibold text-primary block">{item.name}</span>
                                                                 {item.stock_item_id != null && (
-                                                                    <span className="text-[11px] text-muted">
-                                                                        Linked stock
-                                                                        {item.stock_quantity != null ? ` · qty ${item.stock_quantity}` : ''}
+                                                                    <span className="text-[11px] text-muted">{t("Linked stock")}{item.stock_quantity != null ? ` · qty ${item.stock_quantity}` : ''}
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -433,7 +426,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                                     </td>
                                                     <td className="py-3 px-4">
                                                         <span className="badge badge-neutral">
-                                                            {meta.label}
+                                                            {t(meta.label)}
                                                             {interval ? ` · ${interval}` : ''}
                                                         </span>
                                                     </td>
@@ -442,7 +435,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                                             {item.sku || '—'}
                                                         </span>
                                                     </td>
-                                                    <td className="py-3 px-4 text-sm text-secondary">{item.unit || 'unit'}</td>
+                                                    <td className="py-3 px-4 text-sm text-secondary">{item.unit || t("unit")}</td>
                                                     <td className="py-3 px-4">
                                                         <span className="text-sm font-semibold text-primary tabular-nums">
                                                             ₹{Number(item.unit_price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -454,9 +447,9 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                                     <td className="py-3 px-4 text-sm tabular-nums text-primary">{Number(item.tax_rate || 0)}%</td>
                                                     <td className="py-3 px-4">
                                                         {item.is_active ? (
-                                                            <span className="badge badge-success">Active</span>
+                                                            <span className="badge badge-success">{t("Active")}</span>
                                                         ) : (
-                                                            <span className="badge badge-neutral">Inactive</span>
+                                                            <span className="badge badge-neutral">{t("Inactive")}</span>
                                                         )}
                                                     </td>
                                                     {canWrite && (
@@ -467,21 +460,21 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => deactivateItem(item.id, item.name)}
-                                                                        title="Deactivate"
+                                                                        title={t("Deactivate")}
                                                                         className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-surface-elevated hover:bg-warning/10 hover:border-warning/30 hover:text-warning focus:outline-none focus:ring-2 focus:ring-accent/40 transition-all"
                                                                     >
                                                                         <Ban size={14} aria-hidden="true" />
-                                                                        <span className="sr-only">Deactivate {item.name}</span>
+                                                                        <span className="sr-only">{t("Deactivate")}{' '}{item.name}</span>
                                                                     </button>
                                                                 )}
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => deleteItem(item.id, item.name)}
-                                                                    title="Delete"
+                                                                    title={t("Delete")}
                                                                     className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-surface-elevated hover:bg-error/10 hover:border-error/30 hover:text-error focus:outline-none focus:ring-2 focus:ring-accent/40 transition-all"
                                                                 >
                                                                     <Trash2 size={14} aria-hidden="true" />
-                                                                    <span className="sr-only">Delete {item.name}</span>
+                                                                    <span className="sr-only">{t("Delete")}{' '}{item.name}</span>
                                                                 </button>
                                                             </div>
                                                             ) : null}
@@ -495,7 +488,7 @@ export default function ProductsPage({ canManage = false, roleLabel = 'Team', ma
                             </div>
                             {filtered.length === 0 && (
                                 <div className="py-16 text-center">
-                                    <p className="text-xs text-muted">No products match your current filters.</p>
+                                    <p className="text-xs text-muted">{t("No products match your current filters.")}</p>
                                 </div>
                             )}
                         </>

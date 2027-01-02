@@ -13,8 +13,10 @@ import {
     CheckCircle,
     Loader2
 } from 'lucide-react';
+import { useT } from '../../contexts/LocaleContext';
 
 export default function ProfilePage() {
+  const t = useT();
     const { user, fetchUser } = useAuth();
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState({ type: '', text: '' });
@@ -64,8 +66,8 @@ export default function ProfilePage() {
     return (
         <div className="max-w-4xl mx-auto space-y-8 pb-12">
             <div>
-                <h1 className="text-2xl font-bold text-primary">User Profile</h1>
-                <p className="text-secondary">Manage your account settings and security</p>
+                <h1 className="text-2xl font-bold text-primary">{t("User Profile")}</h1>
+                <p className="text-secondary">{t("Manage your account settings and security")}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -85,20 +87,17 @@ export default function ProfilePage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <div className="space-y-1">
                                 <label className="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                                    <Mail size={12} /> Email Address
-                                </label>
+                                    <Mail size={12} />{' '}{t("Email Address")}</label>
                                 <p className="text-secondary font-medium">{user.email}</p>
                             </div>
                             <div className="space-y-1">
                                 <label className="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                                    <Phone size={12} /> Phone Number
-                                </label>
-                                <p className="text-secondary font-medium">{user.phone || 'Not provided'}</p>
+                                    <Phone size={12} />{' '}{t("Phone Number")}</label>
+                                <p className="text-secondary font-medium">{user.phone || t("Not provided")}</p>
                             </div>
                             <div className="space-y-1">
                                 <label className="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-2">
-                                    <Shield size={12} /> Role
-                                </label>
+                                    <Shield size={12} />{' '}{t("Role")}</label>
                                 <div className="flex items-center gap-2">
                                     <span className="px-2 py-0.5 bg-accent/10 text-accent rounded text-xs font-bold uppercase tracking-tight">
                                         {user.role}
@@ -112,7 +111,7 @@ export default function ProfilePage() {
                     <section className="bg-surface border border-border rounded-xl p-6 shadow-sm">
                         <div className="flex items-center gap-2 mb-6">
                             <Key size={20} className="text-primary" />
-                            <h2 className="text-lg font-semibold text-primary">Security</h2>
+                            <h2 className="text-lg font-semibold text-primary">{t("Security")}</h2>
                         </div>
 
                         <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
@@ -126,7 +125,7 @@ export default function ProfilePage() {
                             )}
 
                             <div>
-                                <label className="block text-sm font-medium text-secondary mb-1">Current Password</label>
+                                <label className="block text-sm font-medium text-secondary mb-1">{t("Current Password")}</label>
                                 <input
                                     type="password"
                                     required
@@ -136,7 +135,7 @@ export default function ProfilePage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-secondary mb-1">New Password</label>
+                                <label className="block text-sm font-medium text-secondary mb-1">{t("New Password")}</label>
                                 <input
                                     type="password"
                                     required
@@ -145,10 +144,10 @@ export default function ProfilePage() {
                                     onChange={(e) => setPwData({...pwData, new_password: e.target.value})}
                                     className="w-full px-4 py-2 bg-page border border-border rounded-lg focus:ring-2 focus:ring-accent outline-none transition-all"
                                 />
-                                <p className="mt-1 text-xs text-muted">Must be at least 8 characters long.</p>
+                                <p className="mt-1 text-xs text-muted">{t("Must be at least 8 characters long.")}</p>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-secondary mb-1">Confirm New Password</label>
+                                <label className="block text-sm font-medium text-secondary mb-1">{t("Confirm New Password")}</label>
                                 <input
                                     type="password"
                                     required
@@ -163,9 +162,7 @@ export default function ProfilePage() {
                                 disabled={loading}
                                 className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-page rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
                             >
-                                {loading && <Loader2 size={16} className="animate-spin" />}
-                                Change Password
-                            </button>
+                                {loading && <Loader2 size={16} className="animate-spin" />}{t("Change Password")}</button>
                         </form>
                     </section>
                 </div>
@@ -173,13 +170,9 @@ export default function ProfilePage() {
                 {/* Sidebar Info */}
                 <div className="space-y-6">
                     <div className="bg-accent/5 border border-accent/10 rounded-xl p-6">
-                        <h3 className="font-semibold text-primary mb-2">Need Help?</h3>
-                        <p className="text-sm text-secondary mb-4">
-                            If you're having trouble with your account or permissions, please contact your organization's admin.
-                        </p>
-                        <a href="mailto:support@perioxia.com" className="text-sm font-semibold text-accent hover:underline">
-                            Contact Support
-                        </a>
+                        <h3 className="font-semibold text-primary mb-2">{t("Need Help?")}</h3>
+                        <p className="text-sm text-secondary mb-4">{t("If you're having trouble with your account or permissions, please contact your organization's admin.")}</p>
+                        <a href="mailto:support@perioxia.com" className="text-sm font-semibold text-accent hover:underline">{t("Contact Support")}</a>
                     </div>
                 </div>
             </div>
